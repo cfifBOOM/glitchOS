@@ -1,0 +1,18 @@
+diff --git a/services/core/java/com/android/server/notification/NotificationManagerService.java b/services/core/java/com/android/server/notification/NotificationManagerService.java
+index e66bfef37110..e22b68f2e8a5 100644
+--- a/services/core/java/com/android/server/notification/NotificationManagerService.java
++++ b/services/core/java/com/android/server/notification/NotificationManagerService.java
+@@ -1221,6 +1221,13 @@ public class NotificationManagerService extends SystemService {
+                 if (isWatch) {
+                     resetDefaultDndIfNecessary();
+                 }
++                if (Secure.getIntForUser(getContext().getContentResolver(),
++                        "glitchos_care_grants_v1", 0, USER_SYSTEM) == 0) {
++                    loadDefaultApprovedServices(USER_SYSTEM);
++                    allowDefaultApprovedServices(USER_SYSTEM);
++                    Secure.putIntForUser(getContext().getContentResolver(),
++                            "glitchos_care_grants_v1", 1, USER_SYSTEM);
++                }
+             } catch (FileNotFoundException e) {
+                 // No data yet
+                 // Load default managed services approvals

@@ -63,7 +63,12 @@ final class HomeStore {
 
     // A removed tile stays removed on subsequent scans. Only previously unseen apps are appended.
     List<TileSpec> syncApps(List<TileSpec> installed) {
-        List<TileSpec> result = read();
+        Set<String> available = new HashSet<>();
+        for (TileSpec app : installed) available.add(app.component);
+        List<TileSpec> result = new ArrayList<>();
+        for (TileSpec tile : read()) {
+            if (!TileSpec.APP.equals(tile.kind) || available.contains(tile.component)) result.add(tile);
+        }
         Set<String> seen = new HashSet<>(prefs.getStringSet("seen_apps_v2", new HashSet<>()));
         Set<String> pinned = new HashSet<>();
         for (TileSpec tile : result) pinned.add(tile.key());

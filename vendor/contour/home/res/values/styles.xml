@@ -1,16 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="ContourTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="ContourTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:windowBackground">#090D12</item>
+        <item name="android:colorBackground">#090D12</item>
         <item name="android:colorAccent">#BBF2CF</item>
+        <item name="android:colorPrimary">#161D25</item>
         <item name="android:statusBarColor">#090D12</item>
         <item name="android:navigationBarColor">#090D12</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:alertDialogTheme">@style/GlitchDialog</item>
     </style>
+
+    <style name="GlitchDialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_glitch_dialog</item>
+        <item name="android:colorBackground">#131A23</item>
+        <item name="android:colorAccent">#BBF2CF</item>
+        <item name="android:textColorPrimary">#EFF4F8</item>
+        <item name="android:textColorSecondary">#A2B0BD</item>
+        <item name="android:dialogCornerRadius">18dp</item>
+    </style>
+
     <string name="app_name">glitchOS</string>
     <string name="quiet_tile">Пауза анимации</string>
+    <string name="home_settings_title">Рабочий стол glitchOS</string>
+    <string name="home_settings_summary">Плитки, свайпы, анимация и гличи</string>
 </resources>

@@ -1,0 +1,23 @@
+prebuilt_etc {
+    name: "privapp-permissions-contourhome.xml",
+    product_specific: true,
+    sub_dir: "permissions",
+    src: "privapp-permissions-contourhome.xml",
+    filename_from_src: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-contourhome.xml",
+    product_specific: true,
+    sub_dir: "default-permissions",
+    src: "default-permissions-contourhome.xml",
+    filename_from_src: true,
+}
+
+prebuilt_etc {
+    name: "init.glitchos.rc",
+    product_specific: true,
+    sub_dir: "init",
+    src: "init.glitchos.rc",
+    filename_from_src: true,
+}

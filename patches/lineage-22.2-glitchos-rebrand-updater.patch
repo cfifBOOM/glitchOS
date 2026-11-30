@@ -1,0 +1,75 @@
+diff --git a/app/src/main/res/values-ru/strings.xml b/app/src/main/res/values-ru/strings.xml
+index 9ed00f4..bcd13f9 100644
+--- a/app/src/main/res/values-ru/strings.xml
++++ b/app/src/main/res/values-ru/strings.xml
+@@ -69,11 +69,11 @@
+     <string name="snack_download_verification_failed">Ошибка проверки обновления.</string>
+     <string name="snack_download_verified">Загрузка завершена.</string>
+     <string name="snack_update_not_installable">Это обновление не может быть установлено поверх текущей сборки.</string>
+-    <string name="header_title_text">LineageOS\n%1$s</string>
++    <string name="header_title_text">glitchOS\n%1$s</string>
+     <string name="header_android_version">Android <xliff:g id="version" example="7.1.2">%1$s</xliff:g></string>
+     <string name="header_last_updates_check">Поиск обновлений выполнялся <xliff:g id="date" example="1 January 1970">%1$s</xliff:g> в <xliff:g id="time" example="01:23">%2$s</xliff:g></string>
+-    <string name="list_build_version">LineageOS <xliff:g id="version" example="14.1">%1$s</xliff:g></string>
+-    <string name="list_build_version_date">LineageOS <xliff:g id="version" example="14.1">%1$s</xliff:g> - <xliff:g id="date" example="July 11, 2017">%2$s</xliff:g></string>
++    <string name="list_build_version">glitchOS <xliff:g id="version" example="14.1">%1$s</xliff:g></string>
++    <string name="list_build_version_date">glitchOS <xliff:g id="version" example="14.1">%1$s</xliff:g> - <xliff:g id="date" example="July 11, 2017">%2$s</xliff:g></string>
+     <string name="list_download_progress_newer"><xliff:g id="filesize_without_unit" example="12.2">%1$s</xliff:g> из <xliff:g id="filesize_without_unit" example="310 MB">%2$s</xliff:g></string>
+     <string name="list_download_progress_eta_newer"><xliff:g id="filesize_without_unit" example="12.2">%1$s</xliff:g> из <xliff:g id="filesize_without_unit" example="310 MB">%2$s</xliff:g> (<xliff:g id="eta" example="3 minutes left">%3$s</xliff:g>)</string>
+     <string name="list_verifying_update">Проверка обновлений</string>
+@@ -127,7 +127,7 @@
+     <string name="ongoing_channel_title">Текущие загрузки</string>
+     <string name="update_failed_channel_title">Сбой обновления</string>
+     <string name="info_dialog_title">Знаете ли вы?</string>
+-    <string name="info_dialog_message">Обновления LineageOS представляют собой полные установочные пакеты. Это означает, что вы всегда можете установить только последнее обновление, даже если вы пропустили некоторые из них!</string>
++    <string name="info_dialog_message">Обновления glitchOS представляют собой полные установочные пакеты. Это означает, что вы всегда можете установить только последнее обновление, даже если вы пропустили некоторые из них!</string>
+     <string name="info_dialog_ok">Спасибо за информацию!</string>
+     <string name="local_update_import">Локальное обновление</string>
+     <string name="local_update_import_progress">Импорт локального обновления\u2026</string>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 023d0b3..c477457 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -24,7 +24,7 @@
+ 
+     <!-- Directory where the downloads will be exported to.
+          The path is relative to the root of the external storage.-->
+-    <string name="export_path" translatable="false">LineageOS updates/</string>
++    <string name="export_path" translatable="false">glitchOS updates/</string>
+ 
+     <!--
+         Optional placeholders replaced at runtime:
+@@ -32,7 +32,7 @@
+           {type} - Build type
+           {incr} - Incremental version
+     -->
+-    <string name="updater_server_url" translatable="false">https://download.lineageos.org/api/v1/{device}/{type}/{incr}</string>
++    <string name="updater_server_url" translatable="false">https://raw.githubusercontent.com/cfifBOOM/glitchOS/main/fajita.json</string>
+ 
+     <string name="verification_failed_notification">Verification failed</string>
+     <string name="verifying_download_notification">Verifying update</string>
+@@ -99,12 +99,12 @@
+ 
+     <string name="snack_update_not_installable">This update can\'t be installed on top of the current build.</string>
+ 
+-    <string name="header_title_text">LineageOS\n%1$s</string>
++    <string name="header_title_text">glitchOS\n%1$s</string>
+     <string name="header_android_version">Android <xliff:g id="version" example="7.1.2">%1$s</xliff:g></string>
+     <string name="header_last_updates_check">Last checked: <xliff:g id="date" example="1 January 1970">%1$s</xliff:g> (<xliff:g id="time" example="01:23">%2$s</xliff:g>)</string>
+ 
+-    <string name="list_build_version">LineageOS <xliff:g id="version" example="14.1">%1$s</xliff:g></string>
+-    <string name="list_build_version_date">LineageOS <xliff:g id="version" example="14.1">%1$s</xliff:g> - <xliff:g id="date" example="July 11, 2017">%2$s</xliff:g></string>
++    <string name="list_build_version">glitchOS <xliff:g id="version" example="14.1">%1$s</xliff:g></string>
++    <string name="list_build_version_date">glitchOS <xliff:g id="version" example="14.1">%1$s</xliff:g> - <xliff:g id="date" example="July 11, 2017">%2$s</xliff:g></string>
+     <string name="list_download_progress_newer"><xliff:g id="filesize_without_unit" example="12.2">%1$s</xliff:g> of <xliff:g id="filesize_without_unit" example="310 MB">%2$s</xliff:g></string>
+     <string name="list_download_progress_eta_newer"><xliff:g id="filesize_without_unit" example="12.2">%1$s</xliff:g> of <xliff:g id="filesize_without_unit" example="310 MB">%2$s</xliff:g> (<xliff:g id="eta" example="3 minutes left">%3$s</xliff:g>)</string>
+     <string name="list_verifying_update">Verifying update</string>
+@@ -164,7 +164,7 @@
+     <string name="update_failed_channel_title">Update failed</string>
+ 
+     <string name="info_dialog_title">Did you know?</string>
+-    <string name="info_dialog_message">LineageOS updates are full installation packages. That means you can always install only the latest update, even if you skipped some in between!</string>
++    <string name="info_dialog_message">glitchOS updates are full installation packages. That means you can always install only the latest update, even if you skipped some in between!</string>
+     <string name="info_dialog_ok">Thanks for the info!</string>
+ 
+     <string name="local_update_import">Local update</string>

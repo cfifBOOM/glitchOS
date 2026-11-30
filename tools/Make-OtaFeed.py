@@ -69,7 +69,7 @@ def main():
         parser.error("repository must be OWNER/REPO")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.tag):
         parser.error("use a tag such as fajita-v0.1.1")
-    if not re.fullmatch(r"lineage-22\.2-[A-Za-z0-9_.-]+-UNOFFICIAL(?:-[A-Za-z0-9_.-]+)?-fajita\.zip",
+    if not re.fullmatch(r"(?:lineage-22\.2-[A-Za-z0-9_.-]+-UNOFFICIAL(?:-[A-Za-z0-9_.-]+)?|glitchOS-[A-Za-z0-9_.-]+)-fajita\.zip",
                         args.package.name):
         parser.error("expected the original LineageOS 22.2 UNOFFICIAL fajita ZIP name")
     try:

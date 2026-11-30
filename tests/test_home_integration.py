@@ -58,6 +58,22 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(target.read_text(),'version 2')
             self.assertGreaterEqual(target.stat().st_mtime_ns,started)
             self.assertEqual((self.tree/m.DEST/'stable.txt').stat().st_mtime_ns,stable_timestamp)
+    def test_retired_file_is_backed_up_and_unrelated_files_survive(self):
+        m.install(self.tree)
+        dest = self.tree / m.DEST
+        retired = dest / 'old.java'
+        retired.write_text('shipped')
+        with patch.object(m, 'OLD_ALARM_FILES', {'old.java': m.sha(retired)}):
+            backup = m.install(self.tree)
+            self.assertFalse(retired.exists())
+            self.assertEqual((dest / 'owner.txt').read_text(), 'keep')
+            self.assertIsNone(m.install(self.tree))
+            m.restore(backup)
+            self.assertEqual(retired.read_text(), 'shipped')
+            retired.write_text('owner edit')
+            with self.assertRaisesRegex(RuntimeError, 'local changes'):
+                m.install(self.tree)
+            self.assertEqual(retired.read_text(), 'owner edit')
     def test_symlink_and_unknown_tree_refused(self):
         (self.tree/m.DEST/'owner.txt').unlink()
         (self.tree/m.DEST/'link').symlink_to(self.tree/'vendor/lineage-priv/keys/marker')

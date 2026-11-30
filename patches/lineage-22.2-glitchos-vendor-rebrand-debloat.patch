@@ -1,0 +1,129 @@
+diff --git a/bootanimation/Android.bp b/bootanimation/Android.bp
+index bcd8e3fa..20ec4f90 100644
+--- a/bootanimation/Android.bp
++++ b/bootanimation/Android.bp
+@@ -49,7 +49,7 @@ genrule {
+ 
+ prebuilt_media {
+     name: "bootanimation.zip",
+-    src: ":gen-bootanimation.zip",
++    src: ":glitchos_bootanimation_file",
+     product_specific: true,
+ }
+ 
+diff --git a/build/tasks/bacon.mk b/build/tasks/bacon.mk
+index 272a4b8e..817e5032 100644
+--- a/build/tasks/bacon.mk
++++ b/build/tasks/bacon.mk
+@@ -16,7 +16,7 @@
+ # -----------------------------------------------------------------
+ # Lineage OTA update package
+ 
+-LINEAGE_TARGET_PACKAGE := $(PRODUCT_OUT)/lineage-$(LINEAGE_VERSION).zip
++LINEAGE_TARGET_PACKAGE := $(if $(GLITCHOS_VERSION),$(PRODUCT_OUT)/glitchOS-$(GLITCHOS_VERSION)-$(LINEAGE_BUILD_DATE)-$(LINEAGE_BUILD).zip,$(PRODUCT_OUT)/lineage-$(LINEAGE_VERSION).zip)
+ 
+ SHA256 := prebuilts/build-tools/path/$(HOST_PREBUILT_TAG)/sha256sum
+ 
+diff --git a/config/common.mk b/config/common.mk
+index 5265427b..42060c4a 100644
+--- a/config/common.mk
++++ b/config/common.mk
+@@ -122,15 +122,12 @@ endif
+ # Bootanimation
+ TARGET_SCREEN_WIDTH ?= 1080
+ TARGET_SCREEN_HEIGHT ?= 1920
+-PRODUCT_PACKAGES += \
+-    bootanimation.zip \
+-    bootanimation-dark.zip
++PRODUCT_PACKAGES +=
+ 
+ # Lineage packages
+ ifeq ($(PRODUCT_IS_ATV),)
+ PRODUCT_PACKAGES += \
+-    ExactCalculator \
+-    Jelly
++    ExactCalculator
+ endif
+ 
+ ifeq ($(PRODUCT_IS_AUTOMOTIVE),)
+diff --git a/config/common_mobile.mk b/config/common_mobile.mk
+index 08619d9d..6ac9aba2 100644
+--- a/config/common_mobile.mk
++++ b/config/common_mobile.mk
+@@ -16,7 +16,6 @@ PRODUCT_PRODUCT_PROPERTIES += \
+ # Apps
+ PRODUCT_PACKAGES += \
+     AvatarPicker \
+-    Backgrounds \
+     Glimpse \
+     LatinIME
+ 
+@@ -90,8 +89,7 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+     media.recorder.show_manufacturer_and_model=true
+ 
+ # SystemUI plugins
+-PRODUCT_PACKAGES += \
+-    QuickAccessWallet
++PRODUCT_PACKAGES +=
+ 
+ # TextClassifier
+ PRODUCT_PACKAGES += \
+diff --git a/config/common_mobile_full.mk b/config/common_mobile_full.mk
+index 22b1acf2..55089c6b 100644
+--- a/config/common_mobile_full.mk
++++ b/config/common_mobile_full.mk
+@@ -9,12 +9,8 @@ $(call inherit-product-if-exists, external/google-fonts/rubik/fonts.mk)
+ 
+ # Apps
+ PRODUCT_PACKAGES += \
+-    Camelot \
+-    Etar \
+     Profiles \
+-    Recorder \
+-    Seedvault \
+-    Twelve
++    Seedvault
+ 
+ ifneq ($(PRODUCT_NO_CAMERA),true)
+ PRODUCT_PACKAGES += \
+@@ -22,8 +18,7 @@ PRODUCT_PACKAGES += \
+ endif
+ 
+ ifneq ($(TARGET_EXCLUDES_AUDIOFX),true)
+-PRODUCT_PACKAGES += \
+-    AudioFX
++PRODUCT_PACKAGES +=
+ endif
+ 
+ # Extra cmdline tools
+diff --git a/config/version.mk b/config/version.mk
+index a142fdb2..8704890a 100644
+--- a/config/version.mk
++++ b/config/version.mk
+@@ -37,9 +37,10 @@ LINEAGE_VERSION := $(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR)-$(LINEAGE_V
+ # Display version
+ LINEAGE_DISPLAY_VERSION := $(PRODUCT_VERSION_MAJOR)-$(LINEAGE_VERSION_SUFFIX)
+ 
+-# LineageOS version properties
++# glitchOS version properties
++GLITCHOS_DISPLAY := $(if $(GLITCHOS_VERSION),glitchOS $(GLITCHOS_VERSION) ($(LINEAGE_BUILD_DATE)),$(LINEAGE_VERSION))
+ PRODUCT_SYSTEM_PROPERTIES += \
+-    ro.lineage.version=$(LINEAGE_VERSION) \
+-    ro.lineage.display.version=$(LINEAGE_DISPLAY_VERSION) \
++    ro.lineage.version=$(GLITCHOS_DISPLAY) \
++    ro.lineage.display.version=$(GLITCHOS_DISPLAY) \
+     ro.lineage.build.version=$(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR) \
+     ro.lineage.releasetype=$(LINEAGE_BUILDTYPE)
+diff --git a/prebuilt/common/bin/backuptool_ab.sh b/prebuilt/common/bin/backuptool_ab.sh
+index ef2da79c..72418ab4 100755
+--- a/prebuilt/common/bin/backuptool_ab.sh
++++ b/prebuilt/common/bin/backuptool_ab.sh
+@@ -36,6 +36,8 @@ preserve_addon_d() {
+       fi
+     done
+ 
++    # glitchOS ships minimal Google Play natively; do not restore legacy MindTheGapps bloat
++    rm -f /postinstall/tmp/addon.d/*gapps*.sh
+     chmod 755 /postinstall/tmp/addon.d/*.sh
+   fi
+ }

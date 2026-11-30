@@ -1,0 +1,26 @@
+diff --git a/res/values-ru/cm_strings.xml b/res/values-ru/cm_strings.xml
+index 73112d4d306..2de9d62f8d6 100644
+--- a/res/values-ru/cm_strings.xml
++++ b/res/values-ru/cm_strings.xml
+@@ -23,7 +23,7 @@
+     <string name="backup_transport_title">Выберите поставщика резервного копирования</string>
+     <string name="berry_black_theme_title">Натурально черный</string>
+     <string name="berry_black_theme_summary">Натурально черный фон для темной темы</string>
+-    <string name="lineagelicense_title">Политика конфиденциальности LineageOS</string>
++    <string name="lineagelicense_title">Правовая информация glitchOS</string>
+     <string name="show_dev_countdown_cm">{count, plural,
+       =1      {Вы в # шаге от включения настроек разработчика.}
+       other   {Вы в # шагах от включения настроек разработчика.}
+diff --git a/res/values/cm_strings.xml b/res/values/cm_strings.xml
+index b3e7df2a079..fa2dc711cc8 100644
+--- a/res/values/cm_strings.xml
++++ b/res/values/cm_strings.xml
+@@ -37,7 +37,7 @@
+     <string name="berry_black_theme_summary">Pure black background for dark theme</string>
+ 
+     <!-- Device Info screen. LineageOS legal. -->
+-    <string name="lineagelicense_title">LineageOS legal</string>
++    <string name="lineagelicense_title">glitchOS legal</string>
+ 
+     <!-- [CHAR LIMIT=NONE] Device Info screen. Countdown for user taps to enable development settings -->
+     <string name="show_dev_countdown_cm">{count, plural,

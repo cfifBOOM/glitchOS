@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="shade_scrim_background_dark">#FF090D12</color>
+    <color name="notification_divider_color">#FF090D12</color>
+    <color name="global_actions_separated_background">#FF161D25</color>
+    <color name="global_actions_grid_background">#FF1E2733</color>
+    <color name="global_actions_text">#FFEFF4F8</color>
+    <color name="biometric_dialog_accent">#FFBBF2CF</color>
+</resources>

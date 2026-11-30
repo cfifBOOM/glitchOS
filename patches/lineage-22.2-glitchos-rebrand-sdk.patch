@@ -1,0 +1,54 @@
+diff --git a/lineage/res/res/values-ru/strings.xml b/lineage/res/res/values-ru/strings.xml
+index d20ac2f1..18f3ca93 100644
+--- a/lineage/res/res/values-ru/strings.xml
++++ b/lineage/res/res/values-ru/strings.xml
+@@ -5,7 +5,7 @@
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+-    <string name="lineageos_system_label">Система LineageOS</string>
++    <string name="lineageos_system_label">Система glitchOS</string>
+     <string name="permlab_modifyProfiles">Изменение профилей системы</string>
+     <string name="permdesc_modifyProfiles">Приложение сможет изменять настройки системных профилей.</string>
+     <string name="permlab_useHardwareFramework">Взаимодействие с оборудованием</string>
+@@ -56,9 +56,9 @@
+     <string name="permlab_manageRemotePrefs">управление удаленными параметрами</string>
+     <string name="permdesc_manageRemotePrefs">Приложение сможет управлять удаленными параметрами</string>
+     <string name="build_date">Дата сборки</string>
+-    <string name="lineage_api_level">Версия API LineageOS</string>
+-    <string name="lineage_updates">Обновления LineageOS</string>
+-    <string name="lineage_version">Версия LineageOS</string>
++    <string name="lineage_api_level">Версия API glitchOS</string>
++    <string name="lineage_updates">Обновления glitchOS</string>
++    <string name="lineage_version">Версия glitchOS</string>
+     <string name="lineage_vendor_security_patch">Состояние исправлений безопасности от производителя</string>
+     <string name="unknown">Неизвестно</string>
+     <string name="app_killed_message">Приложение завершено</string>
+diff --git a/lineage/res/res/values/strings.xml b/lineage/res/res/values/strings.xml
+index a88c7ba0..9611fade 100644
+--- a/lineage/res/res/values/strings.xml
++++ b/lineage/res/res/values/strings.xml
+@@ -6,7 +6,7 @@
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <!-- Label for the LineageOS system components when they are shown to the user. -->
+-    <string name="lineageos_system_label">LineageOS System</string>
++    <string name="lineageos_system_label">glitchOS System</string>
+ 
+     <!-- Labels for the MODIFY_PROFILES permission. -->
+     <string name="permlab_modifyProfiles">modify system profiles</string>
+@@ -85,11 +85,11 @@
+     <!-- About device screen, build date -->
+     <string name="build_date">Build date</string>
+     <!-- About device screen, LineageOS API Level -->
+-    <string name="lineage_api_level">LineageOS API level</string>
++    <string name="lineage_api_level">glitchOS API level</string>
+     <!-- About device screen, LineageOS updates -->
+-    <string name="lineage_updates">LineageOS updates</string>
++    <string name="lineage_updates">glitchOS updates</string>
+     <!-- About device screen, LineageOS version -->
+-    <string name="lineage_version">LineageOS version</string>
++    <string name="lineage_version">glitchOS version</string>
+     <!-- About device screen, vendor security patch -->
+     <string name="lineage_vendor_security_patch">Vendor security patch level</string>
+ 

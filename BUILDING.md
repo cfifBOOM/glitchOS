@@ -1,7 +1,7 @@
-# Сборка glitchOS 0.5.0 для OnePlus 6T
+# Сборка glitchOS для OnePlus 6T
 
 Дерево Android: `/home/cfifboom/android/lineage`. Рабочие исходники помощницы:
-`/home/cfifboom/android/glitchos-development`. Результат: `../out/fajita`.
+`/home/cfifboom/android/glitchos-dialog`. Результат: `../out/fajita`.
 База — LineageOS 22.2 / Android 15, `lineage_fajita-userdebug`, release `bp1a`.
 Действующие ключи находятся в `vendor/lineage-priv/keys`; сохранять их.
 
@@ -20,17 +20,30 @@ Quickstep предоставляет список недавних прилож�
 
 Перед первым применением каждого патча использовать `git apply --check`.
 Если уже применён — `git apply --reverse --check`; не накладывать повторно.
-В текущем рабочем дереве оба патча уже применены.
+Для `frameworks/base` сборка проверяет четыре патча из `patches/` для двойной шторки, системных гличей, палитры и оформления Центра управления. Их актуальные имена и проверки приведены в [Build-Rom.sh](tools/Build-Rom.sh).
+
+## Нативный модуль диалога в 0.6.0-dev
+
+Для обычной сборки в ветку включены библиотеки ARM64 и x86-64. Контрольные суммы и файл весов описаны в FIRST-ASSISTANT.md. Чтобы пересобрать библиотеки, укажи в `LLAMA_SRC` каталог llama.cpp на коммите `b1b770d90d94cad9e9ea5b993bdbc383a522fb28` и в `ANDROID_NDK_HOME` каталог Android NDK r28c. [Исходники llama.cpp](https://github.com/ggml-org/llama.cpp/tree/b1b770d90d94cad9e9ea5b993bdbc383a522fb28) · [Архив Android NDK](https://github.com/android/ndk/wiki/Unsupported-Downloads)
+
+```bash
+bash tools/Build-Dialog.sh
+DIALOG_ABI=x86_64 bash tools/Build-Dialog.sh
+```
+
+Скрипт использует CMake и Ninja из Android, сохраняет библиотеку в `vendor/contour/home/native` и собирает консольный исполнитель в `build/dialog-<ABI>`. Процессор OnePlus 6T поддерживает FP16. ARM64-сборка работает без dotprod и i8mm. Приложению нужны только общедоступные Android API. Лицензии нативных компонентов входят в APK.
+
+Для проверки карточки на телефоне `bash tools/Build-DialogChecks.sh` собирает временный пакет `app.contouros.dialogqa`. У него свои настройки и история. Сценарии `prepare`, `no_model`, `import`, `limits`, `card`, `clock` и `context` доступны через instrumentation `app.contouros.home.DialogDeviceChecks`. Входной GGUF для `import` нужно положить в папку, которую возвращает `prepare`. Для проверки постановки будильника дай тестовому пакету доступ к уведомлениям, точным будильникам и полноэкранным уведомлениям.
 
 ## Сборка
 
 ```bash
-cd /home/cfifboom/android/glitchos-development
+cd /home/cfifboom/android/glitchos-dialog
 bash tools/Build-Rom.sh modules
 ```
 
 Скрипт проверяет патчи, подключает `vendor/contour` с резервной копией,
-собирает `ContourHome` и **TrebuchetQuickStep**. Обычный модуль `Trebuchet`
+собирает `SystemUI`, оба оверлея glitchOS, `ContourHome` и **TrebuchetQuickStep**. Обычный модуль `Trebuchet`
 не заменяет Quickstep и для этой прошивки не подходит. Изменённые файлы получают
 свежую дату в дереве Android: сохранение старой даты из архива может оставить
 у Ninja устаревший манифест. Неизменённые файлы и product.mk не переписываются.
@@ -65,9 +78,7 @@ payload для инкрементальной OTA ещё требуется пр
   `out/fajita/host/linux-x86/bin` в PATH он проверяет весь ZIP и A/B payload:
   `check_ota_package_signature vendor/lineage-priv/keys/testkey.x509.pem /путь/OTA.zip`.
   Проверка только сертификата внутри ZIP не заменяет эту проверку подписи.
-- Для отдельной проверки APK использовать замену `adb install -r` с совпадающей
-  подписью. Не удалять данные приложений. Тестовый `app.contouros.checks`
-  не включать в ROM и удалить после проверки.
+- Изменения рабочего стола и SystemUI устанавливаются на экспериментальный OnePlus в составе подписанной полной A/B OTA через штатное приложение обновлений.
 - Проверить HOME, Recents, жесты, три кнопки, размеры и сохранение плиток,
   клавиатуру в диалоге, будильник и перезагрузку.
 - Полную OTA можно импортировать локально в существующем Updater. Он проверяет
@@ -93,7 +104,7 @@ python3 tools/Configure-Home.py --restore /точный/путь/к/копии
 через `git apply --reverse` после проверки. Исторический патч SetupWizard
 не применять: текущему замыслу знакомства он не соответствует.
 
-## Временные APK поверх системы
+## Временные APK из прежних испытаний
 
 После OTA APK из `/data/app` с равным versionCode может продолжить перекрывать
 системный APK. Перед возвратом на встроенную копию сравнить versionCode,

@@ -2,9 +2,30 @@ android_app {
     name: "ContourHome",
     manifest: "AndroidManifest.xml",
     srcs: ["src/**/*.java"],
+    compile_multilib: "64",
+    jni_libs: ["libglitchos_dialog"],
+    // Soong exposes this product prebuilt under the product image variant.
+    jni_uses_platform_apis: true,
+    use_embedded_native_libs: true,
     resource_dirs: ["res"],
+    asset_dirs: ["assets"],
     sdk_version: "current",
     min_sdk_version: "31",
     target_sdk_version: "35",
     product_specific: true,
+    privileged: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libglitchos_dialog",
+    product_specific: true,
+    compile_multilib: "64",
+    sdk_version: "31",
+    stl: "none",
+    strip: { none: true },
+    shared_libs: ["liblog", "libdl", "libm", "libc"],
+    arch: {
+        arm64: { srcs: ["native/arm64-v8a/libglitchos_dialog.so"] },
+        x86_64: { srcs: ["native/x86_64/libglitchos_dialog.so"] },
+    },
 }
