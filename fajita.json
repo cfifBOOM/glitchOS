@@ -1,12 +1,12 @@
 {
   "response": [
     {
-      "datetime": 1795388410,
-      "filename": "lineage-22.2-20261123_000154-UNOFFICIAL-glitchOS-0.5.0-fajita.zip",
-      "id": "703d798d499378c3886ba601c43073bc6b2b1f3698c2d5a2258e635edea3dd25",
+      "datetime": 1796036179,
+      "filename": "glitchOS-0.11.0-20261130_110601-fajita.zip",
+      "id": "d072876831247655a4eb377aebdc3f0f6dd620ded523b3de7a085efbe66a96c5",
       "romtype": "unofficial",
-      "size": 1079006013,
-      "url": "https://github.com/cfifBOOM/glitchOS/releases/download/fajita-v0.5.0/lineage-22.2-20261123_000154-UNOFFICIAL-glitchOS-0.5.0-fajita.zip",
+      "size": 1316069655,
+      "url": "https://github.com/cfifBOOM/glitchOS/releases/download/fajita-v0.11.0/glitchOS-0.11.0-20261130_110601-fajita.zip",
       "version": "22.2"
     }
   ]

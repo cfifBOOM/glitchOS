@@ -1,51 +1,195 @@
-# glitchOS — экспериментальная Android-прошивка
+<div align="center">
 
-[English overview](#english-overview) · [Релизы](https://github.com/cfifBOOM/glitchOS/releases)
+<img src="assets/hero-banner.png" alt="glitchOS — Android 15 OS для OnePlus 6T (fajita)" width="100%" />
 
-**glitchOS — experimental Android 15 custom ROM for OnePlus 6T (fajita), based on LineageOS 22.2.**
+<br />
+<br />
 
-glitchOS — экспериментальная Android-прошивка на базе LineageOS 22.2 (Android 15) для OnePlus 6T, включая McLaren Edition. Кодовое имя устройства — fajita.
+[![Release](https://img.shields.io/github/v/release/cfifBOOM/glitchOS?style=for-the-badge&label=RELEASE&color=BBF2CF&labelColor=11151E)](https://github.com/cfifBOOM/glitchOS/releases/latest)
+[![Android 15](https://img.shields.io/badge/ANDROID-15-CBC3F3?style=for-the-badge&labelColor=11151E)](#архитектура)
+[![Device](https://img.shields.io/badge/ONEPLUS%206T-FAJITA-BBF2CF?style=for-the-badge&labelColor=11151E)](#устройство-и-планы)
+[![Hybrid AI](https://img.shields.io/badge/AI-CLOUD%20%2B%20QWEN3.5--4B-CBC3F3?style=for-the-badge&labelColor=11151E)](#возможности)
+[![Signed OTA](https://img.shields.io/badge/A%2FB%20OTA-SIGNED-BBF2CF?style=for-the-badge&labelColor=11151E)](#установка-и-ota)
 
-В центре проекта — помощница, которая знакомится с владельцем во время первой настройки телефона, а затем появляется на домашнем экране. Интерфейс вдохновлён живыми плитками Windows Mobile. Иногда в нём происходят постановочные сбои, от которых обычные действия на телефоне продолжают работать.
+<br />
 
-## Состояние проекта
+[Возможности](#-возможности) · [Визуальный стиль](#-визуальный-стиль) · [Архитектура](#-архитектура) · [Установка и OTA](#-установка-и-ota) · [Исходный код](#-исходный-код) · [Дорожная карта 1.0](#-дорожная-карта-к-100) · [Changelog](CHANGELOG.md) · [English](#-english-overview)
 
-### Базовая прошивка для fajita
+</div>
 
-LineageOS 22.2 собрана из исходников. Установочный ZIP проверен; запуск этой сборки на устройстве ещё предстоит.
+---
 
-### Домашний экран
+**glitchOS** — авторская операционная система на базе **Android 15 (AOSP)** для **OnePlus 6T / McLaren Edition (`fajita`)**. Вместо набора сторонних костылей поверх стока система переписывается нативно на уровне фреймворка, `SystemUI`, `DnsResolver` и системного `priv-app`, а все обновления доставляются подписанными **A/B OTA** без потери данных.
 
-Есть нативный прототип с плитками и анимированным портретом. Нажатие на плитку открывает сцену со сценарными репликами.
+В центре системы — **живая ИИ-помощница** с собственным характером и системными правами: она общается с тобой на одном экране, управляет телефоном напрямую без лишних подтверждений, ведёт журнал отменяемых действий и заботится о режиме сна, заряде и экранном времени.
 
-### Первое знакомство
+---
 
-В разработке. Помощница должна появиться внутри штатного мастера Android, а затем встретить владельца в своей плитке.
+## ✨ Возможности
 
-### Системные обновления
+<table>
+<tr>
+<td width="50%" valign="top">
 
-Есть заготовка канала OTA. Первое обновление между подписанными сборками ещё предстоит проверить на OnePlus.
+### 🤖 Живая помощница и гибридный мозг
+- **Гибридный роутер (`BrainRouter`):** облачный OpenAI-совместимый клиент (по умолчанию Gemini API, ключ хранится только в защищённой CE-памяти телефона) + автоматический **офлайн-фолбэк на локальную `Qwen3.5-4B`** (`llama.cpp`).
+- **Живое присутствие:** 11 пиксель-лоченных поз и кадров, 4-фазное анатомическое моргание, 3 глитч-эффекта (`slice-tear`, хроматический сдвиг RGB, CRT-сканлайн).
+- **Уважение личных границ:** по фразе *«оставь меня»* отворачивается в угол карточки и ставит авто-заботу на паузу, пока ты не напишешь *«вернись»*.
 
-## Сборки и обновления
+</td>
+<td width="50%" valign="top">
 
-Установочные ZIP будут появляться в GitHub Releases. Сейчас канал пуст, и установочного релиза glitchOS здесь пока нет.
+### 🛠️ Системные «руки» (`priv-app`) и отмена
+- **17 нативных действий сразу без лишних диалогов:** таймеры, будильники, напоминания, «Не беспокоить», Wi-Fi, Bluetooth, яркость, фонарик, режим звонка, экономия заряда, hosts-блокер, Private DNS, раздача VPN, запуск приложений, экранное время и сводка уведомлений.
+- **Журнал действий (`ActionJournal`):** каждая обратимая операция пишется в журнал — прямо в чате работают команды `журнал`, `отмени последнее`, `обнови hosts`.
+- **Чистый чат:** никаких лишних кнопок настроек внутри диалога — вся конфигурация вынесена в штатные `Настройки → Система → glitchOS`.
 
-fajita.json — список обновлений для встроенного Updater LineageOS. План — подписывать последовательные сборки одним набором ключей, чтобы новые версии glitchOS устанавливались поверх предыдущих с сохранением приложений, настроек и файлов. Переход с официальной LineageOS на первую тестовую сборку будет описан отдельно в примечаниях к релизу.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-## Что дальше
+### 🪟 Плиточный интерфейс и Dual Shade
+- **Домашний экран в духе Windows Mobile:** 2-страничный свайп-дом (`SwipePanel`) с живыми плитками `1×1`, `2×2`, `4×2`, `4×4` и полным списком приложений по свайпу влево.
+- **Разделённая шторка (Dual Shade):** свайп слева открывает уведомления, справа — **плиточный Центр управления** (`10dp` карточки, `8dp` иконки, сиреневая обводка `#38CBC3F3`, штатный редактор порядка).
+- **Нативная тёмная OLED-палитра:** фиксируется поверх системного Monet с максимальным приоритетом (`ThemeOverlayController`).
 
-Ближайшая цель — проверить запуск базовой прошивки, встроить знакомство и домашний экран, а затем проверить переход между двумя сборками через системное обновление. После этого можно развивать диалог, память и команды, которые выполняются прямо на телефоне без интернета.
+</td>
+<td width="50%" valign="top">
 
-## Поддержать разработку
+### 🛡️ Забота, приватность и чистая система
+- **Проактивная забота (`CareEngine`):** ночной DND и напоминание о сне, авто-экономия на 15%, контроль экранного времени, утренняя сводка, локальное чтение уведомлений с барьером против prompt-injection.
+- **Сеть без рута и Magisk:** нативный `O(1)` hosts-блокер рекламы прямо в `DnsResolver` (SELinux Enforcing) и раздача VPN через точку доступа (`tethering_allow_vpn_upstreams`).
+- **Из коробки без мусора:** деблоат 16 лишних стоковых приложений, встроенный **Brave**, минимальный **Google Play** без фонового раздувания и OLED-бутанимация.
 
-glitchOS — личный некоммерческий проект. Платные функции и подписки не планируются; поддержка разработки исключительно добровольная и не даёт привилегий.
+</td>
+</tr>
+</table>
 
-[![Поддержать разработку](https://img.shields.io/badge/DonationAlerts-Поддержать%20разработку-FF8C00?style=for-the-badge)](https://www.donationalerts.com/r/cfifboom)
+---
 
-## English overview
+## 🎨 Визуальный стиль
 
-glitchOS is an experimental Android 15 custom ROM based on LineageOS 22.2 for the OnePlus 6T and McLaren Edition (fajita). Its concept centers on an interactive assistant, a Windows Mobile-inspired live tile launcher and scripted visual glitches that do not intentionally interrupt ordinary phone actions.
+<div align="center">
+  <img src="assets/visual-showcase.png" alt="Визуальный стиль glitchOS — живые позы и глитч-эффекты" width="100%" />
+  <br /><br />
+  <img src="assets/wallpapers-showcase.png" alt="Встроенные OLED-обои glitchOS 1080x2340" width="100%" />
+</div>
 
-**Development status:** experimental. The base installation ZIP has been built and checked, but booting that build on the device has not yet been verified according to the project status above. The launcher prototype exists; first-run onboarding and signed OTA updates are still in development. No installable glitchOS release is currently published according to this README. See [Releases](https://github.com/cfifBOOM/glitchOS/releases) for available builds.
+---
 
-This is a personal, non-commercial project with voluntary donations only.
+## 🧩 Архитектура
+
+```mermaid
+flowchart LR
+    subgraph UI["Интерфейс glitchOS (OLED Dark)"]
+        HOME["ContourHome (priv-app)<br/>Плитки + Живой портрет"]
+        CHAT["AssistantActivity<br/>Чат и команды"]
+        SHADE["SystemUI (Dual Shade)<br/>Уведомления / Плиточный ЦУ"]
+        SET["Настройки → Система → glitchOS"]
+    end
+
+    subgraph AI["Гибридный ИИ и Забота"]
+        ROUTER["BrainRouter"]
+        CLOUD["CloudBrain<br/>OpenAI-compatible API"]
+        LOCAL["DialogService (:dialog)<br/>Qwen3.5-4B · llama.cpp"]
+        CARE["CareEngine & CareListener<br/>Сон · Заряд 15% · Сводка"]
+    end
+
+    subgraph SYS["Нативный слой ОС (Android 15)"]
+        TOOLS["AgentTools (17 действий)<br/>+ ActionJournal (Undo)"]
+        DNS["DnsResolver (C++)<br/>O(1) Hosts AdBlock"]
+        NET["Tethering VPN Upstream<br/>+ Private DNS"]
+        OTA["Обновления glitchOS<br/>Signed A/B OTA (fajita.json)"]
+    end
+
+    HOME --> CHAT
+    CHAT --> ROUTER
+    ROUTER -->|онлайн| CLOUD
+    ROUTER -->|офлайн-фолбэк| LOCAL
+    ROUTER --> TOOLS
+    CARE --> TOOLS
+    SET --> CARE
+    SET --> DNS
+    TOOLS --> DNS
+    TOOLS --> NET
+    SHADE -.->|синхронизация глитчей| HOME
+    OTA -.->|беспроводные обновления| HOME
+```
+
+---
+
+## 📲 Установка и OTA
+
+Актуальные подписанные сборки и контрольные суммы `SHA-256` публикуются в разделе [**GitHub Releases**](https://github.com/cfifBOOM/glitchOS/releases).
+
+- **Текущий публичный релиз:** [`glitchOS 0.11.0 (fajita-v0.11.0)`](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v0.11.0)
+- **OTA-лента:** [`fajita.json`](fajita.json) — используется встроенным приложением **«Обновления glitchOS»** для беспроводного обновления между подписанными сборками с сохранением приложений, настроек и данных.
+- **Сборка и переходы:** подробная инструкция по сборке из исходников и подключению локальной модели `Qwen3.5-4B` находится в ветке исходников ([`BUILDING.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/BUILDING.md) · [`FIRST-ASSISTANT.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/FIRST-ASSISTANT.md)).
+
+> [!NOTE]
+> Все релизы glitchOS подписываются единым приватным ключом для безопасных A/B OTA-обновлений без вайпа. При переходе со сторонней прошивки требуется чистая установка по инструкции из релиза.
+
+---
+
+## 📂 Исходный код
+
+Ветка `main` содержит документацию, визуальные материалы и живую OTA-ленту [`fajita.json`](fajita.json).
+Полный проверенный срез исходного кода (патчи фреймворка/SystemUI/`DnsResolver`, приложение `ContourHome`, SELinux-политики, хост-тесты и сборочные скрипты) доступен на ветках релизов:
+
+| Ветка / файл | Содержимое |
+| :--- | :--- |
+| [`source-0.11.0`](https://github.com/cfifBOOM/glitchOS/tree/source-0.11.0) | Актуальные исходники `0.11.0`: `vendor/contour`, `patches/`, `native/`, `tools/`, `tests/` |
+| [`BUILDING.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/BUILDING.md) | Воспроизводимая сборка модулей и подписанной A/B OTA для `fajita` |
+| [`FIRST-ASSISTANT.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/FIRST-ASSISTANT.md) | Подключение и проверка локальной офлайн-модели `Qwen3.5-4B` |
+| [`VALIDATION.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/VALIDATION.md) | Журнал автотестов и реальных проверок на OnePlus 6T |
+| [`CHANGELOG.md`](CHANGELOG.md) | История всех версий glitchOS |
+
+---
+
+## 🗺️ Дорожная карта к `1.0.0`
+
+- [x] Подписанные A/B OTA без потери данных для OnePlus 6T (`fajita`)
+- [x] 2-страничный плиточный рабочий стол и 11 пиксель-лоченных поз с анатомическим морганием
+- [x] Нативная двойная шторка (Dual Shade), плиточный Центр управления и тёмная OLED-палитра
+- [x] `priv-app` права, 17 системных действий помощницы и журнал отмены (`ActionJournal`)
+- [x] Гибридный мозг (Cloud OpenAI-compatible API + локальная `Qwen3.5-4B` офлайн)
+- [x] Проактивная забота (`CareEngine`) с уважением согласия в режиме уединения (`0.11.1`)
+- [x] Нативный `O(1)` hosts-блокер рекламы в `DnsResolver` и раздача VPN без рута
+- [x] Полный ребрендинг `glitchOS`, деблоат 16 приложений, Brave + минимальный Google Play
+- [ ] **KernelSU-Next** встроенный прямо в ядро 4.9.337 (переживает OTA)
+- [ ] Финальная бесшовная OLED-бутанимация `v4` для `1.0.0`
+- [ ] Стабильный релиз **`glitchOS 1.0.0`** с живой OTA-доставкой «по воздуху»
+
+### 📱 Устройство и планы
+
+| Устройство | Кодовое имя | Статус |
+| :--- | :--- | :--- |
+| **OnePlus 6T / McLaren Edition** | `fajita` | Активная разработка · проверено на устройстве |
+| **POCO F7 Ultra** | *следующая цель* | Планируется после стабильной `1.0.0` |
+
+---
+
+## 💛 Поддержать разработку
+
+**glitchOS** — личный некоммерческий open-source проект. Платных подписок и закрытых функций не планируется; поддержка полностью добровольная.
+
+<div align="center">
+
+[![Поддержать разработку](https://img.shields.io/badge/DonationAlerts-Поддержать%20разработку-FF8C00?style=for-the-badge&logo=heart&logoColor=white)](https://www.donationalerts.com/r/cfifboom)
+
+</div>
+
+---
+
+## 🌐 English Overview
+
+**glitchOS** is an experimental, open-source **Android 15 (AOSP)** operating system crafted for the **OnePlus 6T / McLaren Edition (`fajita`)**. Instead of layering third-party workarounds on top of stock Android, glitchOS integrates its interface, AI assistant, privacy tools, and system actions natively across `SystemUI`, `frameworks/base`, `DnsResolver`, SELinux, and signed non-wiping A/B OTAs.
+
+- **Living Hybrid AI Assistant:** Cloud OpenAI-compatible brain with automatic offline fallback to on-device **Qwen3.5-4B** (`llama.cpp`), 11 pixel-locked animated poses with 4-stage anatomical blinking, subtle visual glitch effects, and strict respect for user privacy & quiet mode.
+- **17 Native System Actions + Undo Journal:** Privileged system control over alarms, timers, reminders, DND, Wi-Fi, Bluetooth, brightness, flashlight, ringer, battery saver, hosts AdBlock, Private DNS, VPN tethering, app launching, screen time, and notification summaries (with prompt-injection protection) — every reversible action is logged in `ActionJournal`.
+- **Proactive Care (`CareEngine`):** Night DND & bedtime nudges, automatic battery saver at 15%, screen-time awareness, and morning briefs.
+- **Windows Mobile-Inspired Tile UI & Native Dual Shade:** 2-page finger-following tile launcher (`SwipePanel`), split notification shade / tile-styled Control Center, native OLED dark palette, and unified settings inside Android Settings (`System → glitchOS`).
+- **Clean & Rootless Networking:** Native `O(1)` hosts AdBlock inside `DnsResolver` (SELinux Enforcing), VPN hotspot tethering, 16 stock apps debloated, built-in Brave & minimal Google Play, and custom OLED bootanimation.
+
+Latest signed build: [**`glitchOS 0.11.0`**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v0.11.0) · Source snapshot: [**`source-0.11.0`**](https://github.com/cfifBOOM/glitchOS/tree/source-0.11.0) · Full history: [**`CHANGELOG.md`**](CHANGELOG.md).

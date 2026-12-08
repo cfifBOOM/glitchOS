@@ -1,0 +1,40 @@
+name: Баг-репорт / Bug report
+description: Сообщить о проблеме в glitchOS на OnePlus 6T (fajita)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Версия glitchOS
+      description: Посмотри в «Настройки → О телефоне» или «Настройки → Система → glitchOS»
+      placeholder: "например, 0.11.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Компонент
+      options:
+        - Домашний экран и плитки
+        - ИИ-помощница (облако / локальная Qwen)
+        - Двойная шторка и Центр управления
+        - Забота (CareEngine / уведомления / ночной DND)
+        - Сеть (Hosts AdBlock / Private DNS / раздача VPN)
+        - Обновления OTA
+        - Система / другое
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Что случилось и как воспроизвести
+      description: Кратко опиши шаги, ожидаемое и фактическое поведение.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи (необязательно)
+      description: Фрагмент `adb logcat -b crash` или скриншот, если есть.
+      render: shell
