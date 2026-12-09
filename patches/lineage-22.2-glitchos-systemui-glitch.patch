@@ -1,0 +1,311 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/GlitchSystemOverlay.java b/packages/SystemUI/src/com/android/systemui/GlitchSystemOverlay.java
+new file mode 100644
+index 000000000000..4eb98d418ff7
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/GlitchSystemOverlay.java
+@@ -0,0 +1,293 @@
++package com.android.systemui;
++
++import android.animation.ValueAnimator;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.content.SharedPreferences;
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.Typeface;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.PowerManager;
++import android.os.SystemClock;
++import android.util.Log;
++import android.view.Gravity;
++import android.view.View;
++import android.view.WindowManager;
++
++/** Trusted SystemUI-level Simulacra glitch layer (no AlertWindow notification, 6s..295s gaps). */
++final class GlitchSystemOverlay extends View {
++    private static final String TAG = "GlitchSystemOverlay";
++    private static final String ACTION_GLITCH_STATE = "app.contouros.home.ACTION_GLITCH_STATE";
++    private static final String PREFS = "glitchos_overlay";
++    private static final String KEY_ENABLED = "enabled";
++    private static final int TYPE_COUNT = 6;
++    private static final long MACRO_MS = 1032_000L;
++    private static final long[] OFFSETS_MS = {
++        6_000L, 20_000L, 62_000L, 73_000L, 191_000L, 218_000L,
++        463_000L, 472_000L, 556_000L, 851_000L, 870_000L, 1032_000L
++    };
++    private static final long[] DURATIONS_MS = { 210L, 330L, 250L, 180L, 240L, 360L };
++    private static final String[] WHISPERS = { "0x7F::SYNC", "SIG/LOST", "FRAME_DRIFT", "MEM::ECHO", "GLITCH//09" };
++
++    private static volatile boolean sInstalled;
++
++    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint mTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
++    private final SharedPreferences mPrefs;
++    private boolean mScreenOn = true;
++    private boolean mActive;
++    private int mActiveType = -1;
++    private long mActiveElapsed;
++    private long mActiveDuration;
++    private long mActiveSeed;
++
++    private final Runnable mTick = this::step;
++
++    static void install(Context context) {
++        if (sInstalled) return;
++        sInstalled = true;
++        Context app = context.getApplicationContext();
++        new Handler(Looper.getMainLooper()).post(() -> attachOnMain(app));
++    }
++
++    private static void attachOnMain(Context context) {
++        WindowManager wm = context.getSystemService(WindowManager.class);
++        if (wm == null) return;
++        GlitchSystemOverlay view = new GlitchSystemOverlay(context);
++        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
++                WindowManager.LayoutParams.MATCH_PARENT,
++                WindowManager.LayoutParams.MATCH_PARENT,
++                WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL,
++                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
++                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
++                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
++                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
++                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
++                PixelFormat.TRANSLUCENT);
++        lp.gravity = Gravity.TOP | Gravity.START;
++        lp.privateFlags |= WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS
++                | WindowManager.LayoutParams.PRIVATE_FLAG_NO_MOVE_ANIMATION
++                | WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY;
++        lp.layoutInDisplayCutoutMode =
++                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
++        lp.setFitInsetsTypes(0);
++        lp.setTitle("GlitchSystemOverlay");
++        try {
++            wm.addView(view, lp);
++            view.refreshState();
++        } catch (RuntimeException e) {
++            Log.w(TAG, "Failed to attach SystemUI glitch overlay", e);
++        }
++    }
++
++    private GlitchSystemOverlay(Context context) {
++        super(context);
++        mPrefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++        mTextPaint.setTypeface(Typeface.MONOSPACE);
++        PowerManager pm = context.getSystemService(PowerManager.class);
++        mScreenOn = pm == null || pm.isInteractive();
++
++        BroadcastReceiver sysReceiver = new BroadcastReceiver() {
++            @Override public void onReceive(Context c, Intent intent) {
++                String action = intent.getAction();
++                if (Intent.ACTION_SCREEN_OFF.equals(action)) mScreenOn = false;
++                else if (Intent.ACTION_SCREEN_ON.equals(action)) mScreenOn = true;
++                refreshState();
++            }
++        };
++        IntentFilter sysFilter = new IntentFilter();
++        sysFilter.addAction(Intent.ACTION_SCREEN_OFF);
++        sysFilter.addAction(Intent.ACTION_SCREEN_ON);
++        sysFilter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
++        context.registerReceiver(sysReceiver, sysFilter, Context.RECEIVER_NOT_EXPORTED);
++
++        BroadcastReceiver stateReceiver = new BroadcastReceiver() {
++            @Override public void onReceive(Context c, Intent intent) {
++                if (ACTION_GLITCH_STATE.equals(intent.getAction())) {
++                    boolean enabled = intent.getBooleanExtra(KEY_ENABLED, true);
++                    mPrefs.edit().putBoolean(KEY_ENABLED, enabled).apply();
++                    refreshState();
++                }
++            }
++        };
++        context.registerReceiver(stateReceiver, new IntentFilter(ACTION_GLITCH_STATE),
++                Context.RECEIVER_EXPORTED);
++    }
++
++    private void refreshState() {
++        PowerManager pm = getContext().getSystemService(PowerManager.class);
++        boolean powerSave = pm != null && pm.isPowerSaveMode();
++        boolean userEnabled = mPrefs.getBoolean(KEY_ENABLED, true);
++        boolean allow = mScreenOn && !powerSave && userEnabled && ValueAnimator.areAnimatorsEnabled();
++        if (mActive == allow) return;
++        mActive = allow;
++        mMainHandler.removeCallbacks(mTick);
++        if (mActive) {
++            step();
++        } else if (mActiveType >= 0) {
++            mActiveType = -1;
++            invalidate();
++        }
++    }
++
++    private void step() {
++        if (!mActive) return;
++        long now = SystemClock.uptimeMillis();
++        long delay = evaluate(now);
++        invalidate();
++        mMainHandler.postDelayed(mTick, Math.max(16L, delay));
++    }
++
++    private long evaluate(long nowMs) {
++        long macro = nowMs / MACRO_MS;
++        long inMacro = nowMs % MACRO_MS;
++        for (int i = 0; i < OFFSETS_MS.length; i++) {
++            long start = OFFSETS_MS[i];
++            long slot = macro * OFFSETS_MS.length + i;
++            int type = typeForSlot(slot);
++            long dur = DURATIONS_MS[type];
++            if (inMacro >= start && inMacro < start + dur) {
++                mActiveType = type;
++                mActiveElapsed = inMacro - start;
++                mActiveDuration = dur;
++                mActiveSeed = hash(slot * 997L + 17L);
++                return Math.min(34L, Math.max(16L, dur - mActiveElapsed));
++            }
++            if (inMacro < start) {
++                mActiveType = -1;
++                return start - inMacro;
++            }
++        }
++        mActiveType = -1;
++        return (MACRO_MS - inMacro) + OFFSETS_MS[0];
++    }
++
++    private static long hash(long x) {
++        long z = x + 0x9E3779B97F4A7C15L;
++        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
++        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
++        return (z ^ (z >>> 31)) & 0x7FFFFFFFFFFFFFFFL;
++    }
++
++    private static int[] rawCycleOrder(long cycle) {
++        int[] order = { 0, 1, 2, 3, 4, 5 };
++        for (int i = TYPE_COUNT - 1; i > 0; i--) {
++            int j = (int) (hash(cycle * 97L + i * 13L + 5L) % (i + 1));
++            int t = order[i]; order[i] = order[j]; order[j] = t;
++        }
++        return order;
++    }
++
++    private static int[] cycleOrder(long cycle) {
++        int[] order = rawCycleOrder(cycle);
++        if (cycle > 0) {
++            int prev = rawCycleOrder(cycle - 1)[TYPE_COUNT - 1];
++            if (order[0] == prev) {
++                int s = 1 + (int) (hash(cycle * 53L + 11L) % (TYPE_COUNT - 2));
++                int t = order[0]; order[0] = order[s]; order[s] = t;
++            }
++        }
++        return order;
++    }
++
++    private static int typeForSlot(long slot) {
++        return cycleOrder(slot / TYPE_COUNT)[(int) (slot % TYPE_COUNT)];
++    }
++
++    @Override protected void onDraw(Canvas canvas) {
++        if (!mActive || mActiveType < 0) return;
++        int w = getWidth(), h = getHeight();
++        if (w <= 0 || h <= 0) return;
++        float d = getResources().getDisplayMetrics().density;
++        float progress = Math.min(1f, mActiveElapsed / (float) Math.max(1L, mActiveDuration));
++        long seed = mActiveSeed;
++        switch (mActiveType) {
++            case 0: // Scanline tear
++                mPaint.setColor(0x3a72f2d8);
++                canvas.drawRect(0, 0, 3f * d, h, mPaint);
++                mPaint.setColor(0x34d974ff);
++                canvas.drawRect(w - 3f * d, 0, w, h, mPaint);
++                for (int i = 0; i < 3; i++) {
++                    long s = hash(seed + i * 37L);
++                    float y = h * (0.12f + (s % 76) / 100f);
++                    float bh = (2f + (s % 9)) * d;
++                    float left = (s % 4 == 0) ? 0f : w * ((s % 28) / 100f);
++                    float right = (s % 3 == 0) ? w : Math.min(w, left + w * (0.48f + (s % 42) / 100f));
++                    mPaint.setColor(i == 0 ? 0x5272f2d8 : i == 1 ? 0x48d974ff : 0x6c0a0b14);
++                    canvas.drawRect(left, y, right, y + bh, mPaint);
++                    mPaint.setColor(0x66eefcf6);
++                    canvas.drawRect(left, y, right, y + Math.max(1f, d), mPaint);
++                }
++                break;
++            case 1: // CRT roll
++                float bandH = h * 0.16f;
++                float top = (h * 0.12f) + progress * (h * 0.68f);
++                mPaint.setColor(0x280d111a);
++                canvas.drawRect(0, top, w, top + bandH, mPaint);
++                float step = Math.max(3f, 4f * d);
++                for (float y = top; y < top + bandH; y += step) {
++                    long s = hash(seed + (long) y);
++                    mPaint.setColor((s & 1) == 0 ? 0x2a72f2d8 : 0x24d974ff);
++                    canvas.drawRect(0, y, w, y + d, mPaint);
++                }
++                mPaint.setColor(0x5572f2d8);
++                canvas.drawRect(0, top, w, top + 1.5f * d, mPaint);
++                break;
++            case 2: // Signal flicker
++                if (mActiveElapsed < 75L || (mActiveElapsed >= 135L && mActiveElapsed < 215L)) {
++                    mPaint.setColor(0x22080a12);
++                    canvas.drawRect(0, 0, w, h, mPaint);
++                    float ny = h * (0.20f + (seed % 60) / 100f);
++                    mPaint.setColor(0x78bbf2cf);
++                    canvas.drawRect(0, ny, w, ny + 1.8f * d, mPaint);
++                }
++                break;
++            case 3: // Data blocks
++                for (int i = 0; i < 8; i++) {
++                    long s = hash(seed + i * 53L);
++                    boolean rightEdge = (s & 1) == 0;
++                    float bw = (16f + (s % 52)) * d;
++                    float bh = (4f + ((s >> 5) % 16)) * d;
++                    float x = rightEdge ? (w - bw - ((s >> 9) % 40) * d) : (((s >> 9) % 40) * d);
++                    float y = h * (0.08f + ((s >> 12) % 82) / 100f);
++                    mPaint.setColor((i % 3 == 0) ? 0x5c0c0e18 : (i % 3 == 1) ? 0x4872f2d8 : 0x42c874ff);
++                    canvas.drawRect(x, y, x + bw, y + bh, mPaint);
++                }
++                break;
++            case 4: // Edge shift
++                boolean left = (seed & 1) == 0;
++                float sw = (10f + (seed % 14)) * d;
++                float ex = left ? 0f : (w - sw);
++                mPaint.setColor(0x440b0d16);
++                canvas.drawRect(ex, 0, ex + sw, h, mPaint);
++                mPaint.setColor(0x5572f2d8);
++                canvas.drawRect(left ? sw : ex - 2f * d, 0, left ? sw + 2f * d : ex, h, mPaint);
++                mPaint.setColor(0x4ad974ff);
++                float ey = h * (0.18f + ((seed >> 4) % 58) / 100f);
++                canvas.drawRect(0, ey, w, ey + 2.5f * d, mPaint);
++                break;
++            case 5: // Whisper hex
++                String label = WHISPERS[(int) (seed % WHISPERS.length)];
++                mTextPaint.setTextSize(11.5f * d);
++                float tw = mTextPaint.measureText(label);
++                boolean r = ((seed >> 3) & 1) == 0;
++                float tx = r ? (w - tw - 18f * d) : 18f * d;
++                float ty = h * (0.14f + ((seed >> 6) % 72) / 100f);
++                mPaint.setColor(0x780c0f18);
++                canvas.drawRect(tx - 6f * d, ty - 13f * d, tx + tw + 6f * d, ty + 5f * d, mPaint);
++                mTextPaint.setColor(0xb8bbf2cf);
++                canvas.drawText(label, tx, ty, mTextPaint);
++                mPaint.setColor(0x48d974ff);
++                canvas.drawRect(tx - 6f * d, ty + 4f * d, tx + tw + 6f * d, ty + 5.5f * d, mPaint);
++                break;
++            default:
++                break;
++        }
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/ScreenDecorations.java b/packages/SystemUI/src/com/android/systemui/ScreenDecorations.java
+index 66b3e189b6c9..290aac31096b 100644
+--- a/packages/SystemUI/src/com/android/systemui/ScreenDecorations.java
++++ b/packages/SystemUI/src/com/android/systemui/ScreenDecorations.java
+@@ -501,6 +501,7 @@ public class ScreenDecorations implements
+         mHwcScreenDecorationSupport = mContext.getDisplay().getDisplayDecorationSupport();
+         updateHwLayerRoundedCornerDrawable();
+         setupDecorations();
++        GlitchSystemOverlay.install(mContext);
+         setupCameraListener();
+ 
+         mDisplayListener = new DisplayTracker.Callback() {

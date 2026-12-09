@@ -1,0 +1,731 @@
+diff --git a/packages/SystemUI/res/drawable/brightness_progress_drawable.xml b/packages/SystemUI/res/drawable/brightness_progress_drawable.xml
+index ec15b10851c5..9914c1553feb 100644
+--- a/packages/SystemUI/res/drawable/brightness_progress_drawable.xml
++++ b/packages/SystemUI/res/drawable/brightness_progress_drawable.xml
+@@ -19,15 +19,12 @@
+             android:paddingMode="stack" >
+     <item android:id="@android:id/background"
+         android:gravity="center_vertical|fill_horizontal">
+-        <inset
+-            android:insetLeft="@dimen/rounded_slider_track_inset"
+-            android:insetRight="@dimen/rounded_slider_track_inset" >
+-            <shape>
+-                <size android:height="@dimen/rounded_slider_track_width" />
+-                <corners android:radius="@dimen/rounded_slider_track_corner_radius" />
+-                <solid android:color="?androidprv:attr/customColorShadeInactive" />
+-            </shape>
+-        </inset>
++        <shape>
++            <size android:height="@dimen/rounded_slider_height" />
++            <corners android:radius="@dimen/rounded_slider_corner_radius" />
++            <solid android:color="?androidprv:attr/customColorShadeInactive" />
++            <stroke android:width="@dimen/glitch_shade_edge_width" android:color="#38CBC3F3" />
++        </shape>
+     </item>
+     <item android:id="@android:id/progress"
+           android:gravity="center_vertical|fill_horizontal">
+diff --git a/packages/SystemUI/res/drawable/brightness_progress_full_drawable.xml b/packages/SystemUI/res/drawable/brightness_progress_full_drawable.xml
+index a9e7adf668a9..11b2d5c27aa7 100644
+--- a/packages/SystemUI/res/drawable/brightness_progress_full_drawable.xml
++++ b/packages/SystemUI/res/drawable/brightness_progress_full_drawable.xml
+@@ -22,7 +22,7 @@
+         android:height="@dimen/rounded_slider_height">
+         <shape>
+             <size android:height="@dimen/rounded_slider_height" />
+-            <solid android:color="?attr/shadeActive" />
++            <solid android:color="@*android:color/system_tertiary_dark" />
+             <corners android:radius="@dimen/rounded_slider_corner_radius"/>
+         </shape>
+     </item>
+diff --git a/packages/SystemUI/res/drawable/notification_material_bg.xml b/packages/SystemUI/res/drawable/notification_material_bg.xml
+index 715be074eaa8..2bb165f8aba9 100644
+--- a/packages/SystemUI/res/drawable/notification_material_bg.xml
++++ b/packages/SystemUI/res/drawable/notification_material_bg.xml
+@@ -26,6 +26,7 @@
+     <item>
+         <shape>
+             <solid android:color="@color/notification_state_color_default" />
++            <stroke android:width="@dimen/glitch_shade_edge_width" android:color="#2ECBC3F3" />
+         </shape>
+     </item>
+     <item android:id="@+id/notification_focus_overlay">
+diff --git a/packages/SystemUI/res/layout/qs_panel.xml b/packages/SystemUI/res/layout/qs_panel.xml
+index 5f77f61d805b..eddfb16a3352 100644
+--- a/packages/SystemUI/res/layout/qs_panel.xml
++++ b/packages/SystemUI/res/layout/qs_panel.xml
+@@ -41,6 +41,20 @@
+             android:clipToPadding="false"
+             android:clipChildren="false">
+ 
++            <TextView
++                android:id="@+id/glitch_control_center_title"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:paddingBottom="8dp"
++                android:accessibilityHeading="true"
++                android:fontFamily="sans-serif-medium"
++                android:gravity="start"
++                android:includeFontPadding="false"
++                android:letterSpacing="-0.025"
++                android:text="@string/glitch_control_center_title"
++                android:textColor="?attr/onShadeInactive"
++                android:textSize="28sp" />
++
+             <include layout="@layout/qs_footer_impl" />
+         </com.android.systemui.qs.QSPanel>
+     </com.android.systemui.qs.NonInterceptingScrollView>
+diff --git a/packages/SystemUI/res/layout/qs_tile_label.xml b/packages/SystemUI/res/layout/qs_tile_label.xml
+index 974cad32f937..a3cdd8953502 100644
+--- a/packages/SystemUI/res/layout/qs_tile_label.xml
++++ b/packages/SystemUI/res/layout/qs_tile_label.xml
+@@ -39,6 +39,7 @@
+         android:singleLine="true"
+         android:focusable="false"
+         android:importantForAccessibility="no"
++        android:fontFamily="sans-serif-medium"
+         android:textAppearance="@style/TextAppearance.QS.TileLabel"/>
+ 
+     <com.android.systemui.util.DelayableMarqueeTextView
+@@ -53,6 +54,7 @@
+         android:visibility="gone"
+         android:focusable="false"
+         android:importantForAccessibility="no"
++        android:textSize="@dimen/glitch_qs_secondary_label_size"
+         android:textAppearance="@style/TextAppearance.QS.TileLabel.Secondary"
+         android:textColor="?attr/onShadeInactive"/>
+ 
+diff --git a/packages/SystemUI/res/layout/quick_settings_brightness_dialog.xml b/packages/SystemUI/res/layout/quick_settings_brightness_dialog.xml
+index 1ecac00a8790..ba4a48c9d28e 100644
+--- a/packages/SystemUI/res/layout/quick_settings_brightness_dialog.xml
++++ b/packages/SystemUI/res/layout/quick_settings_brightness_dialog.xml
+@@ -24,6 +24,34 @@
+         android:contentDescription="@string/accessibility_brightness"
+         android:importantForAccessibility="no" >
+ 
++        <LinearLayout
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_gravity="center_vertical"
++            android:layout_marginEnd="12dp"
++            android:minWidth="60dp"
++            android:orientation="vertical"
++            android:importantForAccessibility="noHideDescendants">
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:maxWidth="94dp"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:text="@string/quick_settings_brightness_dialog_title"
++                android:textColor="?attr/onShadeInactiveVariant"
++                android:textSize="12sp" />
++            <TextView
++                android:id="@+id/glitch_brightness_level"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:fontFamily="sans-serif-medium"
++                android:fontFeatureSettings="tnum"
++                android:textColor="?attr/onShadeInactive"
++                android:textSize="20sp" />
++        </LinearLayout>
++
+         <com.android.systemui.settings.brightness.ToggleSeekBar
+             android:id="@+id/slider"
+             android:layout_width="0dp"
+diff --git a/packages/SystemUI/res/values-ru/strings.xml b/packages/SystemUI/res/values-ru/strings.xml
+index 47756eb5a9d7..70bcacaa4c44 100644
+--- a/packages/SystemUI/res/values-ru/strings.xml
++++ b/packages/SystemUI/res/values-ru/strings.xml
+@@ -1513,4 +1513,5 @@
+     <string name="qs_edit_mode_category_unknown" msgid="509314252124053550">"Неизвестно"</string>
+     <string name="qs_edit_mode_reset_dialog_title" msgid="5344853290033761627">"Сбросить все параметры?"</string>
+     <string name="qs_edit_mode_reset_dialog_content" msgid="7474773130622653653">"Для всех параметров быстрых настроек будут восстановлены значения по умолчанию."</string>
++    <string name="glitch_control_center_title">Центр управления</string>
+ </resources>
+diff --git a/packages/SystemUI/res/values/dimens.xml b/packages/SystemUI/res/values/dimens.xml
+index e9ee1e809e1e..932186e621a0 100644
+--- a/packages/SystemUI/res/values/dimens.xml
++++ b/packages/SystemUI/res/values/dimens.xml
+@@ -317,7 +317,7 @@
+     <dimen name="notification_min_interaction_height">40dp</dimen>
+ 
+     <!-- Radius for notifications corners without adjacent notifications -->
+-    <dimen name="notification_corner_radius">28dp</dimen>
++    <dimen name="notification_corner_radius">12dp</dimen>
+ 
+     <!-- Stroke width for notifications focus state overlay, see id/notification_focus_outline -->
+     <dimen name="notification_focus_stroke_width">3dp</dimen>
+@@ -326,7 +326,7 @@
+     <dimen name="notification_corner_animation_distance">48dp</dimen>
+ 
+     <!-- Radius for notifications corners with adjacent notifications -->
+-    <dimen name="notification_corner_radius_small">4dp</dimen>
++    <dimen name="notification_corner_radius_small">6dp</dimen>
+ 
+     <!-- the padding of the shelf icon container -->
+     <dimen name="shelf_icon_container_padding">13dp</dimen>
+@@ -677,9 +677,9 @@
+     <!-- The size of the gesture span needed to activate the "pull" notification expansion -->
+     <dimen name="pull_span_min">25dp</dimen>
+ 
+-    <dimen name="qs_corner_radius">28dp</dimen>
+-    <dimen name="qs_tile_height">80dp</dimen>
+-    <dimen name="qs_tile_margin_horizontal">8dp</dimen>
++    <dimen name="qs_corner_radius">10dp</dimen>
++    <dimen name="qs_tile_height">76dp</dimen>
++    <dimen name="qs_tile_margin_horizontal">6dp</dimen>
+     <dimen name="qs_tile_margin_vertical">@dimen/qs_tile_margin_horizontal</dimen>
+     <dimen name="qs_tile_margin_top_bottom">4dp</dimen>
+     <dimen name="qs_brightness_margin_top">8dp</dimen>
+@@ -707,10 +707,10 @@
+     <dimen name="qs_customize_internal_side_paddings">8dp</dimen>
+     <dimen name="qs_icon_size">20dp</dimen>
+     <dimen name="qs_side_view_size">28dp</dimen>
+-    <dimen name="qs_label_container_margin">10dp</dimen>
++    <dimen name="qs_label_container_margin">8dp</dimen>
+     <dimen name="qs_quick_tile_size">60dp</dimen>
+     <dimen name="qs_tile_padding">12dp</dimen>
+-    <dimen name="qs_tile_start_padding">16dp</dimen>
++    <dimen name="qs_tile_start_padding">12dp</dimen>
+     <dimen name="qs_drawable_end_margin">4dp</dimen>
+     <dimen name="qs_page_indicator_width">16dp</dimen>
+     <dimen name="qs_page_indicator_height">8dp</dimen>
+@@ -718,6 +718,14 @@
+          Scaled @dimen/qs_page_indicator-width by .4f.
+     -->
+     <dimen name="qs_page_indicator_dot_width">6.4dp</dimen>
++    <dimen name="glitch_qs_icon_well_size">32dp</dimen>
++    <dimen name="glitch_shade_edge_width">1dp</dimen>
++    <dimen name="glitch_qs_secondary_label_size">12sp</dimen>
++    <dimen name="glitch_qs_featured_label_size">18sp</dimen>
++    <dimen name="glitch_qs_compact_label_size">13sp</dimen>
++    <dimen name="glitch_qs_compact_height">88dp</dimen>
++    <dimen name="glitch_qs_featured_extra_height">26dp</dimen>
++    <dimen name="glitch_qs_card_inset">8dp</dimen>
+     <dimen name="qs_tile_text_size">14sp</dimen>
+     <dimen name="qs_panel_padding">16dp</dimen>
+     <dimen name="qs_dual_tile_padding_horizontal">6dp</dimen>
+@@ -761,7 +769,7 @@
+     <dimen name="z_distance_between_notifications">0.5dp</dimen>
+ 
+     <!-- The height of the divider between the individual notifications. -->
+-    <dimen name="notification_divider_height">2dp</dimen>
++    <dimen name="notification_divider_height">6dp</dimen>
+ 
+     <!-- The min distance the notifications should be from the lock icon on the lock screen. -->
+     <dimen name="min_lock_icon_padding">48dp</dimen>
+@@ -1704,7 +1712,7 @@
+ 
+     <dimen name="rounded_slider_height">48dp</dimen>
+     <!-- rounded_slider_height / 2 -->
+-    <dimen name="rounded_slider_corner_radius">24dp</dimen>
++    <dimen name="rounded_slider_corner_radius">10dp</dimen>
+     <dimen name="rounded_slider_icon_size">20dp</dimen>
+     <!-- (rounded_slider_height - rounded_slider_icon_size) / 2 -->
+     <dimen name="rounded_slider_icon_inset">14dp</dimen>
+diff --git a/packages/SystemUI/res/values/strings.xml b/packages/SystemUI/res/values/strings.xml
+index 05c13f20f6d2..b3b48b48f07d 100644
+--- a/packages/SystemUI/res/values/strings.xml
++++ b/packages/SystemUI/res/values/strings.xml
+@@ -4051,4 +4051,5 @@
+     <string name="qs_edit_mode_reset_dialog_content">
+         All Quick Settings tiles will reset to the device’s original settings
+     </string>
++    <string name="glitch_control_center_title">Control center</string>
+ </resources>
+diff --git a/packages/SystemUI/res/values/styles.xml b/packages/SystemUI/res/values/styles.xml
+index 46d89f4552c0..25a6e9084665 100644
+--- a/packages/SystemUI/res/values/styles.xml
++++ b/packages/SystemUI/res/values/styles.xml
+@@ -766,7 +766,8 @@
+         parent="@android:style/Widget.DeviceDefault.Button.Borderless">
+         <item name="android:textColor">?androidprv:attr/materialColorOnSurface</item>
+         <item name="android:textAllCaps">false</item>
+-        <item name="android:textSize">14sp</item>
++        <item name="android:textSize">17sp</item>
++        <item name="android:fontFamily">sans-serif-medium</item>
+         <item name="android:minWidth">0dp</item>
+     </style>
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java b/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
+index 2d42fb80a50f..2ae36b81c4ed 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
+@@ -243,7 +243,8 @@ public class QSPanel extends LinearLayout {
+             mChildrenLayoutTop.remove(mBrightnessView);
+             mMovableContentStartIndex--;
+         }
+-        addView(view, 0);
++        View title = findViewById(R.id.glitch_control_center_title);
++        addView(view, title == null ? 0 : indexOfChild(title) + 1);
+         mBrightnessView = view;
+         mAutoBrightnessView = view.findViewById(R.id.brightness_icon);
+ 
+@@ -477,6 +478,10 @@ public class QSPanel extends LinearLayout {
+     protected void onFinishInflate() {
+         super.onFinishInflate();
+         mFooter = findViewById(R.id.qs_footer);
++        // Keep the title above the slider and tile pages when the media layout changes.
++        if (findViewById(R.id.glitch_control_center_title) != null) {
++            mMovableContentStartIndex++;
++        }
+     }
+ 
+     private void updateHorizontalLinearLayoutMargins() {
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/SideLabelTileLayout.kt b/packages/SystemUI/src/com/android/systemui/qs/SideLabelTileLayout.kt
+index 777faeacadd8..cd4e24a4c270 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/SideLabelTileLayout.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/SideLabelTileLayout.kt
+@@ -64,22 +64,12 @@ open class SideLabelTileLayout(
+      * beyond that.
+      */
+     fun getPhantomTopPosition(index: Int): Int {
+-        val row = index / mColumns
+-        return getRowTop(row)
++        return getRowTop(rowForTile(index))
+     }
+ 
+     override fun updateMaxRows(allowedHeight: Int, tilesCount: Int): Boolean {
+         val previousRows = mRows
+-        mRows = mMaxAllowedRows
+-        // We want at most mMaxAllowedRows, but it could be that we don't have enough tiles to fit
+-        // that many rows. In that case, we want
+-        // `tilesCount = (mRows - 1) * mColumns + X`
+-        // where X is some remainder between 1 and `mColumns - 1`
+-        // Adding `mColumns - 1` will guarantee that the final value F will satisfy
+-        // `mRows * mColumns <= F < (mRows + 1) * mColumns
+-        if (mRows > (tilesCount + mColumns - 1) / mColumns) {
+-            mRows = (tilesCount + mColumns - 1) / mColumns
+-        }
++        mRows = minOf(mMaxAllowedRows, rowsForTiles(tilesCount))
+         return previousRows != mRows
+     }
+ }
+\ No newline at end of file
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/TileLayout.java b/packages/SystemUI/src/com/android/systemui/qs/TileLayout.java
+index ef44e5fb8757..9fc4391a44d4 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/TileLayout.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/TileLayout.java
+@@ -3,6 +3,7 @@ package com.android.systemui.qs;
+ import static com.android.systemui.util.Utils.useQsMediaPlayer;
+ 
+ import android.content.Context;
++import android.content.res.Configuration;
+ import android.content.res.Resources;
+ import android.provider.Settings;
+ import android.util.AttributeSet;
+@@ -21,6 +22,7 @@ import com.android.systemui.flags.RefactorFlag;
+ import com.android.systemui.qs.QSPanel.QSTileLayout;
+ import com.android.systemui.qs.QSPanelControllerBase.TileRecord;
+ import com.android.systemui.qs.tileimpl.HeightOverrideable;
++import com.android.systemui.qs.tileimpl.QSTileViewImpl;
+ import com.android.systemui.qs.tileimpl.QSTileViewImplKt;
+ import com.android.systemui.res.R;
+ 
+@@ -52,6 +54,7 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+     private int mMinRows = 1;
+     private int mMaxColumns = NO_MAX_COLUMNS;
+     protected int mResourceColumns;
++    private boolean mControlCenterGrid;
+     private float mSquishinessFraction = 1f;
+     protected int mLastTileBottom;
+     protected TextView mTempTextView;
+@@ -190,8 +193,32 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+ 
+     private boolean updateColumns() {
+         int oldColumns = mColumns;
++        boolean oldGrid = mControlCenterGrid;
+         mColumns = Math.min(mResourceColumns, mMaxColumns);
+-        return oldColumns != mColumns;
++        Configuration config = getResources().getConfiguration();
++        mControlCenterGrid = getId() == R.id.tile_page && mColumns == 2
++                && config.orientation == Configuration.ORIENTATION_PORTRAIT
++                && config.screenWidthDp >= 360 && config.screenWidthDp < 600
++                && config.fontScale <= 1.2f;
++        return oldColumns != mColumns || oldGrid != mControlCenterGrid;
++    }
++
++    protected int rowForTile(int index) {
++        if (mControlCenterGrid && index >= 2) return 1 + (index - 2) / 3;
++        return index / mColumns;
++    }
++
++    protected int rowsForTiles(int count) {
++        return count == 0 ? 0 : rowForTile(count - 1) + 1;
++    }
++
++    private int featuredExtraHeight() {
++        return getResources().getDimensionPixelSize(R.dimen.glitch_qs_featured_extra_height);
++    }
++
++    private int widthForColumns(int availableWidth, int columns) {
++        return (availableWidth - (columns - 1) * mCellMarginHorizontal - 2 * mSidePadding)
++                / columns;
+     }
+ 
+     @Override
+@@ -204,24 +231,33 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+         final int availableWidth = width - getPaddingStart() - getPaddingEnd();
+         final int heightMode = MeasureSpec.getMode(heightMeasureSpec);
+         if (heightMode == MeasureSpec.UNSPECIFIED) {
+-            mRows = (numTiles + mColumns - 1) / mColumns;
++            mRows = rowsForTiles(numTiles);
+         }
+-        final int gaps = mColumns - 1;
+-        mCellWidth =
+-                (availableWidth - (mCellMarginHorizontal * gaps) - mSidePadding * 2) / mColumns;
++        mCellWidth = widthForColumns(availableWidth, mColumns);
++        final boolean cards = mControlCenterGrid;
++        final int regularHeight = cards ? Math.max(getCellHeight(), getResources()
++                .getDimensionPixelSize(R.dimen.glitch_qs_compact_height)) : getCellHeight();
++        if (cards) mCellHeight = regularHeight;
+ 
+         // Measure each QS tile.
+         View previousView = this;
+-        int verticalMeasure = exactly(getCellHeight());
+-        for (TileRecord record : mRecords) {
++        for (int i = 0; i < numTiles; i++) {
++            TileRecord record = mRecords.get(i);
+             if (record.tileView.getVisibility() == GONE) continue;
+-            record.tileView.measure(exactly(mCellWidth), verticalMeasure);
++            boolean featured = cards && i < 2;
++            if (record.tileView instanceof QSTileViewImpl tile) {
++                tile.setControlCenterLayout(cards, featured);
++            }
++            int cellWidth = cards && !featured ? widthForColumns(availableWidth, 3) : mCellWidth;
++            record.tileView.measure(exactly(cellWidth),
++                    exactly(regularHeight + (featured ? featuredExtraHeight() : 0)));
+             previousView = record.tileView.updateAccessibilityOrder(previousView);
+-            mCellHeight = record.tileView.getMeasuredHeight();
++            if (!cards) mCellHeight = record.tileView.getMeasuredHeight();
+         }
+ 
+         int height = (mCellHeight + mCellMarginVertical) * mRows;
+         height -= mCellMarginVertical;
++        if (cards && mRows > 0) height += featuredExtraHeight();
+ 
+         if (height < 0) height = 0;
+ 
+@@ -281,23 +317,22 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+ 
+     private void layoutTileRecords(int numRecords, boolean forLayout) {
+         final boolean isRtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+-        int row = 0;
+-        int column = 0;
+         mLastTileBottom = 0;
+ 
+         // Layout each QS tile.
+-        final int tilesToLayout = Math.min(numRecords, mRows * mColumns);
+-        for (int i = 0; i < tilesToLayout; i++, column++) {
+-            // If we reached the last column available to layout a tile, wrap back to the next row.
+-            if (column == mColumns) {
+-                column = 0;
+-                row++;
+-            }
+-
++        final boolean cards = mControlCenterGrid;
++        final int tilesToLayout = mRows == 0 ? 0 : Math.min(numRecords, maxTiles());
++        for (int i = 0; i < tilesToLayout; i++) {
+             final TileRecord record = mRecords.get(i);
++            final int row = rowForTile(i);
++            final int columns = cards && row > 0 ? 3 : mColumns;
++            final int column = cards && row > 0 ? (i - 2) % 3 : i % columns;
+             final int top = getRowTop(row);
+-            final int left = getColumnStart(isRtl ? mColumns - column - 1 : column);
+-            final int right = left + mCellWidth;
++            final int visualColumn = isRtl ? columns - column - 1 : column;
++            final int width = record.tileView.getMeasuredWidth();
++            final int left = cards ? getPaddingLeft() + mSidePadding
++                    + visualColumn * (width + mCellMarginHorizontal) : getColumnStart(visualColumn);
++            final int right = left + width;
+             final int bottom = top + record.tileView.getMeasuredHeight();
+             if (forLayout) {
+                 record.tileView.layout(left, top, right, bottom);
+@@ -320,7 +355,8 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+ 
+     protected int getRowTop(int row) {
+         float scale = QSTileViewImplKt.constrainSquishiness(mSquishinessFraction);
+-        return (int) (row * (mCellHeight * scale + mCellMarginVertical));
++        int extra = row > 0 && mControlCenterGrid ? featuredExtraHeight() : 0;
++        return (int) ((row * mCellHeight + extra) * scale + row * mCellMarginVertical);
+     }
+ 
+     protected int getColumnStart(int column) {
+@@ -344,6 +380,7 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+         // Each layout should be able to hold at least one tile. If there's not enough room to
+         // show even 1 or there are no tiles, it probably means we are in the middle of setting
+         // up.
++        if (mControlCenterGrid && mRows > 0) return 2 + (mRows - 1) * 3;
+         return Math.max(mColumns * mRows, 1);
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileViewImpl.kt b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileViewImpl.kt
+index ba2d99e0d699..7c1295229823 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileViewImpl.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileViewImpl.kt
+@@ -47,6 +47,7 @@ import android.view.accessibility.AccessibilityEvent
+ import android.view.accessibility.AccessibilityNodeInfo
+ import android.view.animation.AccelerateDecelerateInterpolator
+ import android.widget.Button
++import android.widget.FrameLayout
+ import android.widget.ImageView
+ import android.widget.LinearLayout
+ import android.widget.Switch
+@@ -55,6 +56,7 @@ import androidx.annotation.VisibleForTesting
+ import androidx.core.animation.doOnCancel
+ import androidx.core.animation.doOnEnd
+ import androidx.core.animation.doOnStart
++import androidx.core.graphics.ColorUtils
+ import androidx.core.graphics.drawable.updateBounds
+ import com.android.app.tracing.traceSection
+ import com.android.settingslib.Utils
+@@ -98,7 +100,16 @@ constructor(
+     }
+ 
+     private val icon: QSIconViewImpl = QSIconViewImpl(context)
++    private val iconWell = if (collapsed) null else FrameLayout(context).apply {
++        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
++        background = GradientDrawable().apply {
++            shape = GradientDrawable.RECTANGLE
++            cornerRadius = 8f * context.resources.displayMetrics.density
++        }
++    }
+     private var position: Int = INVALID
++    private var controlCenterCard = false
++    private var featuredCard = false
+     private var hasLongClickEffect: Boolean = true
+ 
+     override fun setPosition(position: Int) {
+@@ -161,7 +172,7 @@ constructor(
+     private lateinit var qsTileBackground: RippleDrawable
+     private lateinit var qsTileFocusBackground: Drawable
+     private lateinit var backgroundDrawable: LayerDrawable
+-    private lateinit var backgroundBaseDrawable: Drawable
++    private lateinit var backgroundBaseDrawable: GradientDrawable
+     private lateinit var backgroundOverlayDrawable: Drawable
+ 
+     private var backgroundColor: Int = 0
+@@ -233,7 +244,13 @@ constructor(
+         setPaddingRelative(startPadding, padding, padding, padding)
+ 
+         val iconSize = resources.getDimensionPixelSize(R.dimen.qs_icon_size)
+-        addView(icon, LayoutParams(iconSize, iconSize))
++        if (iconWell == null) {
++            addView(icon, LayoutParams(iconSize, iconSize))
++        } else {
++            val wellSize = resources.getDimensionPixelSize(R.dimen.glitch_qs_icon_well_size)
++            iconWell.addView(icon, FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER))
++            addView(iconWell, LayoutParams(wellSize, wellSize))
++        }
+ 
+         createAndAddLabels()
+         createAndAddSideView()
+@@ -246,10 +263,49 @@ constructor(
+ 
+     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+         Trace.traceBegin(Trace.TRACE_TAG_APP, "QSTileViewImpl#onMeasure")
+-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
++        if (controlCenterCard) {
++            val width = MeasureSpec.getSize(widthMeasureSpec)
++            val height = MeasureSpec.getSize(heightMeasureSpec)
++            val contentWidth = (width - paddingLeft - paddingRight).coerceAtLeast(0)
++            val wellSize = resources.getDimensionPixelSize(R.dimen.glitch_qs_icon_well_size)
++            iconWell!!.measure(MeasureSpec.makeMeasureSpec(wellSize, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(wellSize, MeasureSpec.EXACTLY))
++            labelContainer.measure(MeasureSpec.makeMeasureSpec(contentWidth, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec((height - paddingTop - paddingBottom - wellSize)
++                    .coerceAtLeast(0), MeasureSpec.AT_MOST))
++            sideView.measure(MeasureSpec.makeMeasureSpec(contentWidth / 3, MeasureSpec.AT_MOST),
++                MeasureSpec.makeMeasureSpec(wellSize, MeasureSpec.AT_MOST))
++            setMeasuredDimension(width, height)
++        } else {
++            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
++        }
+         Trace.endSection()
+     }
+ 
++    fun setControlCenterLayout(card: Boolean, featured: Boolean) {
++        if (collapsed || (controlCenterCard == card && featuredCard == featured)) return
++        controlCenterCard = card
++        featuredCard = featured
++        updateCardAppearance()
++        setColor(backgroundColor)
++    }
++
++    private fun updateCardAppearance() {
++        val labelSize = when {
++            featuredCard -> R.dimen.glitch_qs_featured_label_size
++            controlCenterCard -> R.dimen.glitch_qs_compact_label_size
++            else -> R.dimen.qs_tile_text_size
++        }
++        FontSizeUtils.updateFontSize(label, labelSize)
++        val alignment = if (controlCenterCard && !featuredCard) Gravity.CENTER_HORIZONTAL else Gravity.START
++        label.gravity = alignment
++        secondaryLabel.gravity = alignment
++        val padding = resources.getDimensionPixelSize(if (controlCenterCard && !featuredCard)
++            R.dimen.glitch_qs_card_inset else R.dimen.qs_tile_padding)
++        val start = if (controlCenterCard) padding else resources.getDimensionPixelSize(R.dimen.qs_tile_start_padding)
++        setPaddingRelative(start, padding, padding, padding)
++    }
++
+     override fun resetOverride() {
+         heightOverride = HeightOverrideable.NO_OVERRIDE
+         updateHeight()
+@@ -260,8 +316,13 @@ constructor(
+     }
+ 
+     fun updateResources() {
+-        FontSizeUtils.updateFontSize(label, R.dimen.qs_tile_text_size)
+-        FontSizeUtils.updateFontSize(secondaryLabel, R.dimen.qs_tile_text_size)
++        updateCardAppearance()
++        FontSizeUtils.updateFontSize(secondaryLabel, R.dimen.glitch_qs_secondary_label_size)
++        iconWell?.layoutParams?.apply {
++            val wellSize = resources.getDimensionPixelSize(R.dimen.glitch_qs_icon_well_size)
++            height = wellSize
++            width = wellSize
++        }
+ 
+         val iconSize = context.resources.getDimensionPixelSize(R.dimen.qs_icon_size)
+         icon.layoutParams.apply {
+@@ -269,10 +330,6 @@ constructor(
+             width = iconSize
+         }
+ 
+-        val padding = resources.getDimensionPixelSize(R.dimen.qs_tile_padding)
+-        val startPadding = resources.getDimensionPixelSize(R.dimen.qs_tile_start_padding)
+-        setPaddingRelative(startPadding, padding, padding, padding)
+-
+         val labelMargin = resources.getDimensionPixelSize(R.dimen.qs_label_container_margin)
+         (labelContainer.layoutParams as MarginLayoutParams).apply { marginStart = labelMargin }
+ 
+@@ -342,7 +399,8 @@ constructor(
+         backgroundDrawable =
+             qsTileBackground.findDrawableByLayerId(R.id.background) as LayerDrawable
+         backgroundBaseDrawable =
+-            backgroundDrawable.findDrawableByLayerId(R.id.qs_tile_background_base)
++            (backgroundDrawable.findDrawableByLayerId(R.id.qs_tile_background_base).mutate()
++                as GradientDrawable).apply { orientation = GradientDrawable.Orientation.TL_BR }
+         backgroundOverlayDrawable =
+             backgroundDrawable.findDrawableByLayerId(R.id.qs_tile_background_overlay)
+         backgroundOverlayDrawable.mutate().setTintMode(PorterDuff.Mode.SRC)
+@@ -350,7 +408,25 @@ constructor(
+     }
+ 
+     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+-        super.onLayout(changed, l, t, r, b)
++        if (controlCenterCard) {
++            val well = requireNotNull(iconWell)
++            val width = r - l
++            val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
++            val iconX = when {
++                !featuredCard -> (width - well.measuredWidth) / 2
++                rtl -> width - paddingRight - well.measuredWidth
++                else -> paddingLeft
++            }
++            val sideX = if (rtl) paddingLeft else width - paddingRight - sideView.measuredWidth
++            val sideY = paddingTop + (well.measuredHeight - sideView.measuredHeight) / 2
++            val labelBottom = b - t - paddingBottom
++            well.layout(iconX, paddingTop, iconX + well.measuredWidth, paddingTop + well.measuredHeight)
++            sideView.layout(sideX, sideY, sideX + sideView.measuredWidth, sideY + sideView.measuredHeight)
++            labelContainer.layout(paddingLeft, labelBottom - labelContainer.measuredHeight,
++                width - paddingRight, labelBottom)
++        } else {
++            super.onLayout(changed, l, t, r, b)
++        }
+         updateHeight()
+         maybeUpdateLongPressEffectWidth(measuredWidth.toFloat())
+     }
+@@ -814,12 +890,21 @@ constructor(
+     }
+ 
+     private fun setColor(color: Int) {
+-        backgroundBaseDrawable.mutate().setTint(color)
++        val light = ColorUtils.calculateLuminance(color) > 0.45
++        val leadingColor = if (featuredCard) ColorUtils.blendARGB(color,
++            if (light) 0xffeff4f8.toInt() else 0xff332945.toInt(), 0.4f) else color
++        backgroundBaseDrawable.colors = intArrayOf(leadingColor, color)
++        val strokeColor = if (light) 0x33090D12 else 0x38CBC3F3
++        backgroundBaseDrawable.setStroke(
++            resources.getDimensionPixelSize(R.dimen.glitch_shade_edge_width),
++            strokeColor,
++        )
+         backgroundColor = color
+     }
+ 
+     private fun setLabelColor(color: Int) {
+         label.setTextColor(color)
++        (iconWell?.background as? GradientDrawable)?.setColor(Utils.applyAlpha(0.14f, color))
+     }
+ 
+     private fun setSecondaryLabelColor(color: Int) {
+diff --git a/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderController.java b/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderController.java
+index 3ceab5f11033..5b10195b3c9c 100644
+--- a/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderController.java
++++ b/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderController.java
+@@ -257,6 +257,7 @@ public class BrightnessSliderController extends ViewController<BrightnessSliderV
+             new SeekBar.OnSeekBarChangeListener() {
+         @Override
+         public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
++            mView.updateLevel(progress);
+             if (mListener != null) {
+                 mListener.onChanged(mTracking, progress, false);
+                 if (fromUser) {
+diff --git a/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderView.java b/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderView.java
+index 7b31bf718f7f..7372149693df 100644
+--- a/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderView.java
++++ b/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderView.java
+@@ -26,6 +26,9 @@ import android.view.MotionEvent;
+ import android.view.View;
+ import android.widget.LinearLayout;
+ import android.widget.SeekBar.OnSeekBarChangeListener;
++import android.widget.TextView;
++
++import java.text.NumberFormat;
+ 
+ import androidx.annotation.Keep;
+ import androidx.annotation.NonNull;
+@@ -44,6 +47,8 @@ public class BrightnessSliderView extends LinearLayout {
+ 
+     @NonNull
+     private ToggleSeekBar mSlider;
++    private TextView mBrightnessLevel;
++    private int mDisplayedPercent = -1;
+     private DispatchTouchEventListener mListener;
+     private Gefingerpoken mOnInterceptListener;
+     @Nullable
+@@ -66,6 +71,8 @@ public class BrightnessSliderView extends LinearLayout {
+         setLayerType(LAYER_TYPE_HARDWARE, null);
+ 
+         mSlider = requireViewById(R.id.slider);
++        mBrightnessLevel = requireViewById(R.id.glitch_brightness_level);
++        updateLevel(mSlider.getProgress());
+         mSlider.setAccessibilityLabel(getContentDescription().toString());
+         setBoundaryOffset();
+ 
+@@ -156,6 +163,7 @@ public class BrightnessSliderView extends LinearLayout {
+      */
+     public void setMax(int max) {
+         mSlider.setMax(max);
++        updateLevel(mSlider.getProgress());
+     }
+ 
+     /**
+@@ -164,6 +172,17 @@ public class BrightnessSliderView extends LinearLayout {
+      */
+     public void setValue(int value) {
+         mSlider.setProgress(value);
++        updateLevel(mSlider.getProgress());
++    }
++
++    void updateLevel(int progress) {
++        int max = mSlider.getMax();
++        int percent = max > 0 ? Math.round(100f * progress / max) : 0;
++        if (percent == mDisplayedPercent) return;
++        mDisplayedPercent = percent;
++        NumberFormat format = NumberFormat.getPercentInstance(
++                getResources().getConfiguration().getLocales().get(0));
++        mBrightnessLevel.setText(format.format(percent / 100.0));
+     }
+ 
+     /**

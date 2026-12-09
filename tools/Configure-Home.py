@@ -13,6 +13,15 @@ PRODUCT = Path('device/oneplus/fajita/lineage_fajita.mk')
 DEST = Path('vendor/contour')
 INHERIT = '$(call inherit-product, vendor/contour/contour.mk)'
 
+# These previously shipped files must leave Soong's source/resource globs on upgrade.
+OLD_ALARM_FILES = {
+    'home/src/app/contouros/home/AssistantAlarm.java': '67ec3ca4d4fe05ea83d7f285788c559734bc0d6d89a6d7ddb3216345709a2a8c',
+    'home/src/app/contouros/home/AlarmReceiver.java': '471b0a52f416ec8804227fc4f49b975c42f1708601b221d1a522a3d37812c256',
+    'home/src/app/contouros/home/AlarmRingActivity.java': 'fd3d9ae90e64de12760cd2c91cbe24f71d040ace8ec0b5e4af9521189ad16c90',
+    'home/src/app/contouros/home/AlarmSoundService.java': 'dc57b574775d4b162e83cbe1671ff0bb85fa7ae5fd69c181709f5b4296098da9',
+    'home/res/raw/alarm_chime.wav': 'fe69c1e82eb4f887b4898e534adbd9311179ab77cdccb9d22dee17a45b20e799',
+}
+
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -60,13 +69,17 @@ def install(tree):
     old_files = files(dest)
     if not source_files:
         raise RuntimeError('Source module is empty')
-    if has_inherit and all(old_files.get(name)==digest for name,digest in source_files.items()):
+    retired = (old_files.keys() & OLD_ALARM_FILES.keys()) - source_files.keys()
+    for name in retired:
+        if old_files[name] != OLD_ALARM_FILES[name]:
+            raise RuntimeError(f'Retired source has local changes: {dest/name}')
+    if has_inherit and not retired and all(old_files.get(name)==digest for name,digest in source_files.items()):
         print('HOME_SOURCE_ALREADY_CURRENT'); return None
     if not has_inherit:
         content = content.rstrip() + '\n\n# glitchOS: native home and first local assistant skill\n' + INHERIT + '\n'
     backup_root = tree.parent/'glitchos-backups'
     backup_root.mkdir(exist_ok=True)
-    backup = Path(tempfile.mkdtemp(prefix='home-0.5.0-',dir=backup_root))
+    backup = Path(tempfile.mkdtemp(prefix='home-',dir=backup_root))
     (backup/'product.mk').write_bytes(before)
     existed = dest.exists()
     if existed:
@@ -80,6 +93,8 @@ def install(tree):
                 target = dest/name
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy(SOURCE/name,target)
+        for name in retired:
+            (dest/name).unlink()
         if content.encode('utf-8') != before:
             atomic(product,content.encode('utf-8'))
         manifest = {'schema':1,'tree':str(tree),'existed':existed,'product_after':sha(product),'module_after':files(dest)}

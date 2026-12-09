@@ -4,7 +4,6 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.AlertDialog;
-import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -31,7 +30,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.StatFs;
-import android.provider.AlarmClock;
 import android.provider.Settings;
 import android.service.quicksettings.TileService;
 import android.text.Editable;
@@ -83,9 +81,15 @@ public final class HomeActivity extends Activity {
     private HomeStore store;
     private List<TileSpec> tiles;
     private LinearLayout root;
+    private GlitchOverlayView glitchOverlay;
+    private SwipePanel pager;
     private ScrollView scroll;
+    private AppAdapter appsAdapter;
+    private EditText appSearch;
     private TextView clock;
     private TextView date;
+    private int renderedColumns = -1;
+    private String renderedLayoutSig = "";
     private boolean resumed;
     private boolean receiversRegistered;
     private boolean packagesRegistered;
@@ -108,7 +112,8 @@ public final class HomeActivity extends Activity {
         if (QuietTile.QUIET.equals(key)) {
             refreshState();
             TileService.requestListeningState(this, new ComponentName(this, QuietTile.class));
-        } else if (AssistantPresence.KEY.equals(key)) refreshState();
+        } else if (AssistantPresence.KEY.equals(key) || AssistantPresence.KEY_GLITCHES.equals(key)
+                || AssistantPresence.KEY_LAST_INTERACTION.equals(key)) refreshState();
     };
 
     private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
@@ -140,6 +145,7 @@ public final class HomeActivity extends Activity {
         tiles = store.read();
         connectivity = getSystemService(ConnectivityManager.class);
         alarmManager = getSystemService(AlarmManager.class);
+        CareReceiver.ensureScheduled(this);
         renderHome();
         WindowInsetsController controller = getWindow().getInsetsController();
         if (controller != null) controller.setSystemBarsAppearance(0,
@@ -173,7 +179,14 @@ public final class HomeActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        SystemAlarms.migrateLegacy(this);
         resumed = true;
+        List<TileSpec> latest = store.read();
+        int cols = store.columns();
+        if (cols != renderedColumns || !layoutSig(latest).equals(renderedLayoutSig)) {
+            tiles = latest;
+            renderHome();
+        }
         main.removeCallbacks(tick);
         tick.run();
     }
@@ -207,14 +220,29 @@ public final class HomeActivity extends Activity {
         super.onDestroy();
     }
 
+    @Override public void onBackPressed() {
+        if (pager != null && pager.currentPage() == 1) {
+            hideKeyboard();
+            pager.showPage(0, true);
+        }
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (Intent.ACTION_MAIN.equals(intent.getAction()) && scroll != null) scroll.smoothScrollTo(0, 0);
+        if (Intent.ACTION_MAIN.equals(intent.getAction())) {
+            hideKeyboard();
+            if (pager != null && pager.currentPage() != 0) pager.showPage(0, true);
+            if (scroll != null) scroll.smoothScrollTo(0, 0);
+        }
     }
 
     private void renderHome() {
         int oldScroll = scroll == null ? 0 : scroll.getScrollY();
+        int oldPage = pager == null ? 0 : pager.currentPage();
+        String oldQuery = appSearch == null ? "" : appSearch.getText().toString();
+        renderedColumns = store.columns();
+        renderedLayoutSig = layoutSig(tiles);
         stopAnimation();
         bindings.clear();
         root = new LinearLayout(this);
@@ -222,10 +250,15 @@ public final class HomeActivity extends Activity {
         root.setBackgroundColor(BG);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            v.setPadding(safe.left, safe.top, safe.right, Math.max(safe.bottom, ime.bottom));
             return insets;
         });
-        setContentView(root);
+        FrameLayout host = new FrameLayout(this);
+        host.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        glitchOverlay = new GlitchOverlayView(this);
+        host.addView(glitchOverlay, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(host);
         root.requestApplyInsets();
 
         scroll = new ScrollView(this);
@@ -234,11 +267,8 @@ public final class HomeActivity extends Activity {
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(14), dp(12), dp(14), dp(20));
+        content.setPadding(dp(14), dp(12), dp(14), dp(28));
         scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        SwipePanel swipe = new SwipePanel(this, -1, () -> showApps(false));
-        swipe.addView(scroll);
-        root.addView(swipe, new LinearLayout.LayoutParams(-1, 0, 1));
 
         clock = text("", 54, TEXT);
         clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
@@ -246,41 +276,42 @@ public final class HomeActivity extends Activity {
         clock.setMaxLines(1);
         clock.setAutoSizeTextTypeUniformWithConfiguration(32, 54, 2, TypedValue.COMPLEX_UNIT_SP);
         clock.setOnClickListener(v -> openAlarms());
-        clock.setOnLongClickListener(v -> { showSettings(); return true; });
+        clock.setOnLongClickListener(v -> { openHomeSettings(); return true; });
         clock.setContentDescription("Время. Открыть будильники");
         content.addView(clock);
         date = text("", 15, MUTED);
         date.setPadding(dp(2), dp(4), 0, dp(22));
         content.addView(date);
 
-        TileBoard board = new TileBoard(this, store.columns());
+        TileBoard board = new TileBoard(this, renderedColumns);
         for (TileSpec tile : tiles) board.addTile(createTile(tile), tile);
         content.addView(board, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         if (tiles.isEmpty()) {
-            TextView empty = text("Место свободно. Добавь сюда то, что нужно под рукой.", 18, MUTED);
+            TextView empty = text("Свайпни справа налево для всех приложений или открой Настройки → Система → Рабочий стол glitchOS.", 16, MUTED);
             empty.setPadding(0, dp(24), 0, dp(24));
             content.addView(empty);
         }
 
-        LinearLayout footer = new LinearLayout(this);
-        footer.setPadding(0, dp(14), 0, 0);
-        footer.setGravity(Gravity.CENTER_VERTICAL);
-        Button settings = button("Настроить", this::showSettings);
-        footer.addView(settings, new LinearLayout.LayoutParams(0, dp(48), 1));
-        Button all = button("Все приложения  →", () -> showApps(false));
-        footer.addView(all, new LinearLayout.LayoutParams(0, dp(48), 1));
-        content.addView(footer);
+        pager = new SwipePanel(this);
+        pager.addView(scroll);
+        pager.addView(buildAppsPage(oldQuery));
+        pager.setListener(p -> { if (p == 0) hideKeyboard(); });
+        root.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1));
         refreshState();
-        scroll.post(() -> { if (!isDestroyed()) scroll.scrollTo(0, oldScroll); });
+        scroll.post(() -> {
+            if (isDestroyed()) return;
+            scroll.scrollTo(0, oldScroll);
+            if (oldPage == 1 && pager != null) pager.showPage(1, false);
+        });
     }
 
     private View createTile(TileSpec spec) {
         Binding binding = new Binding(spec); bindings.add(binding);
         boolean small = spec.span == TileSpec.SMALL;
         FrameLayout card = new FrameLayout(this);
-        int surface = TileSpec.APP.equals(spec.kind) ? new int[]{0xff38344c,0xff344b49,0xff394253,0xff51415a}[Math.floorMod(spec.component.hashCode(),4)] : SURFACE;
-        card.setBackground(ripple(surface, dp(3))); card.setClipToOutline(true);
+        int surface = TileSpec.APP.equals(spec.kind) ? new int[]{0xff222036,0xff1b2d2b,0xff1c2432,0xff2b2136}[Math.floorMod(spec.component.hashCode(),4)] : SURFACE;
+        card.setBackground(ripple(surface, dp(12))); card.setClipToOutline(true);
         card.setFocusable(true); card.setClickable(true);
         card.setOnLongClickListener(v -> { editTile(spec); return true; });
         card.setContentDescription(title(spec)); binding.card = card;
@@ -352,8 +383,18 @@ public final class HomeActivity extends Activity {
         boolean savingPower = power != null && power.isPowerSaveMode();
         PresenceMode mode = resumed ? AssistantPresence.observe(this, batteryPercent, charging, savingPower)
                 : AssistantPresence.read(this);
+        if (resumed) {
+            AssistantPresence.observeBatteryCue(this, batteryPercent, charging);
+            CareReceiver.evaluateForeground(this, batteryPercent, charging);
+        }
+        boolean glitches = AssistantPresence.glitchesEnabled(this);
+        String presenceCaption = AssistantPresence.tileCaption(this, mode, batteryPercent, charging, quiet);
+        if (presenceCaption.isEmpty() && !mode.isAway()) presenceCaption = CareReceiver.activeTileHint(this);
         boolean economical = savingPower || (batteryPercent >= 0 && batteryPercent <= 20 && !charging);
         boolean animate = resumed && !quiet && !economical && ValueAnimator.areAnimatorsEnabled();
+        if (resumed) SystemGlitchService.sync(this);
+        boolean useLocalGlitch = !SystemGlitchService.isActiveSystemWide(this);
+        if (glitchOverlay != null) glitchOverlay.setActive(useLocalGlitch && animate && glitches && !mode.isAway());
         AlarmManager.AlarmClockInfo next = alarmManager == null ? null : alarmManager.getNextAlarmClock();
         String[] network = networkState();
         long total = -1;
@@ -366,11 +407,16 @@ public final class HomeActivity extends Activity {
         for (Binding binding : bindings) {
             switch (binding.spec.kind) {
                 case TileSpec.PRESENCE:
+                    int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+                    long lastTalk = prefs.getLong(AssistantPresence.KEY_LAST_INTERACTION, 0L);
+                    boolean freshReturn = lastTalk > 0L && (System.currentTimeMillis() - lastTalk) < 120000L;
+                    binding.presence.setTileMood(CharacterMood.chooseTileMood(hour, batteryPercent, charging, System.currentTimeMillis(), freshReturn));
                     binding.presence.setAway(mode.isAway());
+                    binding.presence.setGlitchesEnabled(glitches);
                     binding.presence.setMoving(animate);
-                    binding.value.setText(mode == PresenceMode.BATTERY_OFFER ? "Заряд на исходе" : "");
+                    binding.value.setText(presenceCaption);
                     binding.card.setContentDescription(mode.isAway() ? "Помощница. Сидит в углу спиной. Открыть диалог"
-                            : mode == PresenceMode.BATTERY_OFFER ? "Помощница. Предлагает энергосбережение. Открыть диалог"
+                            : !presenceCaption.isEmpty() ? "Помощница. " + presenceCaption + ". Открыть диалог"
                             : "Помощница. Открыть диалог");
                     binding.detail.setText("Открыть диалог");
                     break;
@@ -434,12 +480,7 @@ public final class HomeActivity extends Activity {
     }
 
     private void openAlarms() {
-        AlarmManager.AlarmClockInfo next = alarmManager == null ? null : alarmManager.getNextAlarmClock();
-        if (next != null && next.getShowIntent() != null) {
-            try { next.getShowIntent().send(); return; }
-            catch (PendingIntent.CanceledException ignored) { }
-        }
-        safeStart(new Intent(AlarmClock.ACTION_SHOW_ALARMS));
+        if (!SystemAlarms.open(this)) toast("На телефоне не удалось открыть будильники.");
     }
 
     private void safeStart(Intent intent) {
@@ -447,7 +488,10 @@ public final class HomeActivity extends Activity {
         catch (ActivityNotFoundException | SecurityException e) { toast("Этот экран недоступен в установленной системе"); }
     }
 
-    private void stopAnimation() { for (Binding binding : bindings) if (binding.presence != null) binding.presence.setMoving(false); }
+    private void stopAnimation() {
+        for (Binding binding : bindings) if (binding.presence != null) binding.presence.setMoving(false);
+        if (glitchOverlay != null) glitchOverlay.setActive(false);
+    }
 
     private void loadApps() {
         if (loadingApps) return;
@@ -496,96 +540,82 @@ public final class HomeActivity extends Activity {
         safeStart(intent);
     }
 
-    private void showApps(boolean pin) {
-        if (loadingApps && apps.isEmpty()) { toast("Список приложений ещё загружается"); return; }
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(12), dp(4), dp(12), 0);
-        EditText search = new EditText(this);
-        search.setSingleLine(true);
-        search.setHint("Найти приложение");
-        search.setTextColor(TEXT);
-        search.setHintTextColor(MUTED);
-        search.setPadding(dp(12), dp(8), dp(12), dp(8));
-        content.addView(search, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+    private View buildAppsPage(String initialQuery) {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(BG);
+        page.setPadding(dp(14), dp(8), dp(14), dp(8));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, dp(4), 0, dp(10));
+        TextView back = text("←", 22, MINT);
+        back.setPadding(dp(4), dp(4), dp(12), dp(4));
+        back.setOnClickListener(v -> { hideKeyboard(); if (pager != null) pager.showPage(0, true); });
+        header.addView(back);
+        TextView heading = text("Все приложения", 20, TEXT);
+        heading.setOnClickListener(v -> { hideKeyboard(); if (pager != null) pager.showPage(0, true); });
+        header.addView(heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        page.addView(header);
+
+        appSearch = new EditText(this);
+        appSearch.setSingleLine(true);
+        appSearch.setHint("Найти приложение");
+        appSearch.setTextColor(TEXT);
+        appSearch.setHintTextColor(MUTED);
+        appSearch.setBackground(ripple(SURFACE, dp(14)));
+        appSearch.setPadding(dp(14), dp(10), dp(14), dp(10));
+        if (initialQuery != null && !initialQuery.isEmpty()) appSearch.setText(initialQuery);
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        searchLp.bottomMargin = dp(8);
+        page.addView(appSearch, searchLp);
+
         ListView list = new ListView(this);
         list.setDivider(null);
-        list.setEmptyView(null);
-        AppAdapter adapter = new AppAdapter(new ArrayList<>(apps));
-        list.setAdapter(adapter);
-        int height = Math.min(dp(420), (int) (getResources().getDisplayMetrics().heightPixels * 0.48f));
-        content.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
-        TextView empty = text(apps.isEmpty() ? "Нет доступных приложений" : "Ничего не найдено", 15, MUTED);
-        empty.setPadding(dp(12), dp(24), dp(12), dp(24));
-        content.addView(empty);
+        list.setVerticalScrollBarEnabled(false);
+        appsAdapter = new AppAdapter(new ArrayList<>(apps));
+        if (initialQuery != null && !initialQuery.isEmpty()) appsAdapter.filter(initialQuery);
+        list.setAdapter(appsAdapter);
+        page.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        TextView empty = text(loadingApps && apps.isEmpty() ? "Загружаю приложения…"
+                : apps.isEmpty() ? "Нет доступных приложений" : "Ничего не найдено", 15, MUTED);
+        empty.setPadding(dp(8), dp(24), dp(8), dp(24));
+        page.addView(empty);
         list.setEmptyView(empty);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(pin ? "Приложение на главный экран" : "Приложения")
-                .setView(content).setNegativeButton("Закрыть", null).create();
+
         list.setOnItemClickListener((parent, view, position, id) -> {
-            AppEntry entry = adapter.filtered.get(position);
-            if (pin) addTile(new TileSpec(TileSpec.APP, entry.component, entry.label, 1));
-            else launchApp(entry.component);
-            dialog.dismiss();
+            hideKeyboard();
+            launchApp(appsAdapter.filtered.get(position).component);
+            if (pager != null) pager.showPage(0, false);
         });
-        if (!pin) list.setOnItemLongClickListener((parent, view, position, id) -> {
-            AppEntry entry = adapter.filtered.get(position);
-            addTile(new TileSpec(TileSpec.APP, entry.component, entry.label, 1));
-            dialog.dismiss();
+        list.setOnItemLongClickListener((parent, view, position, id) -> {
+            showAppMenu(appsAdapter.filtered.get(position));
             return true;
         });
-        search.addTextChangedListener(new TextWatcher() {
+        appSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { adapter.filter(s.toString()); }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { appsAdapter.filter(s.toString()); }
             @Override public void afterTextChanged(Editable editable) { }
         });
-        if (!pin) {
-            android.app.Dialog page = new android.app.Dialog(this, android.R.style.Theme_Material_NoActionBar);
-            SwipePanel swipe = new SwipePanel(this, 1, page::dismiss);
-            swipe.setBackgroundColor(BG);
-            swipe.setOnApplyWindowInsetsListener((v, insets) -> {
-                Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-                return insets;
-            });
-            LinearLayout sheet = new LinearLayout(this); sheet.setOrientation(LinearLayout.VERTICAL); sheet.setBackgroundColor(BG);
-            Button back = button("←  Рабочий стол", page::dismiss); sheet.addView(back,new LinearLayout.LayoutParams(-1,dp(48)));
-            content.removeView(list); content.removeView(empty);
-            sheet.addView(content); sheet.addView(list,new LinearLayout.LayoutParams(-1,0,1));sheet.addView(empty);
-            swipe.addView(sheet);page.setContentView(swipe);
-            list.setOnItemClickListener((parent, view, position, id) -> { launchApp(adapter.filtered.get(position).component);page.dismiss(); });
-            list.setOnItemLongClickListener((parent, view, position, id) -> {
-                AppEntry entry=adapter.filtered.get(position);addTile(new TileSpec(TileSpec.APP,entry.component,entry.label,TileSpec.SMALL));page.dismiss();return true;
-            });
-            page.show();
-            Window window = page.getWindow();
-            window.setDecorFitsSystemWindows(false);
-            window.setStatusBarColor(Color.TRANSPARENT);
-            window.setNavigationBarColor(Color.TRANSPARENT);
-            window.setNavigationBarContrastEnforced(false);
-            window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-            window.setLayout(-1,-1);
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) controller.setSystemBarsAppearance(0,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-            sheet.setFocusableInTouchMode(true);sheet.requestFocus();swipe.requestApplyInsets();return;
-        }
-        dialog.show();
-        Window window = dialog.getWindow();
-        if (window != null) window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        return page;
     }
 
-    private void showAddTile() {
-        List<TileSpec> choices = new ArrayList<>();
-        for (TileSpec tile : HomeStore.defaults()) if (!hasTile(tile.key())) choices.add(tile);
-        String[] labels = new String[choices.size() + 1];
-        labels[0] = "Приложение";
-        for (int i = 0; i < choices.size(); i++) labels[i + 1] = title(choices.get(i));
-        new AlertDialog.Builder(this).setTitle("Добавить плитку").setItems(labels, (d, which) -> {
-            if (which == 0) showApps(true); else addTile(choices.get(which - 1));
-        }).setNegativeButton("Отмена", null).show();
+    private void openHomeSettings() {
+        safeStart(new Intent(this, HomeSettingsActivity.class));
+    }
+
+    private void hideKeyboard() {
+        if (appSearch != null) appSearch.clearFocus();
+        android.view.inputmethod.InputMethodManager imm = getSystemService(android.view.inputmethod.InputMethodManager.class);
+        View focus = getCurrentFocus();
+        if (imm != null && focus != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
+    }
+
+    private static String layoutSig(List<TileSpec> list) {
+        StringBuilder sb = new StringBuilder();
+        for (TileSpec t : list) sb.append(t.key()).append(':').append(t.span).append(';');
+        return sb.toString();
     }
 
     private boolean hasTile(String key) { for (TileSpec tile : tiles) if (tile.key().equals(key)) return true; return false; }
@@ -615,10 +645,14 @@ public final class HomeActivity extends Activity {
         labels.add("Убрать с главного экрана");
         actions.add(() -> { tiles.remove(selected); commitLayout(); });
         if (TileSpec.APP.equals(spec.kind)) {
+            ComponentName appComp = ComponentName.unflattenFromString(spec.component);
+            if (appComp != null && canUninstall(appComp.getPackageName())) {
+                labels.add("Удалить приложение");
+                actions.add(() -> requestUninstall(appComp.getPackageName()));
+            }
             labels.add("О приложении");
             actions.add(() -> {
-                ComponentName name = ComponentName.unflattenFromString(spec.component);
-                if (name != null) safeStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + name.getPackageName())));
+                if (appComp != null) safeStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + appComp.getPackageName())));
             });
         }
         new AlertDialog.Builder(this).setTitle(title(spec)).setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
@@ -627,29 +661,40 @@ public final class HomeActivity extends Activity {
 
     private void commitLayout() { store.write(tiles); renderHome(); }
 
-    private void showSettings() {
-        List<String> labels = new ArrayList<>();
-        List<Runnable> actions = new ArrayList<>();
-        labels.add("Плотность: " + store.columns() + " клетки в ряд");
-        actions.add(() -> new AlertDialog.Builder(this).setTitle("Плотность плиток")
-            .setSingleChoiceItems(new String[]{"4 клетки · крупнее", "6 клеток · компактнее"}, store.columns()==6?1:0,
-                (d,which) -> {store.setColumns(which==0?4:6);d.dismiss();renderHome();}).setNegativeButton("Закрыть",null).show());
-        labels.add("Добавить плитку"); actions.add(this::showAddTile);
-        labels.add("Открыть помощницу"); actions.add(() -> openAssistant(true));
-        if (store.canUndo()) { labels.add("Отменить последнюю правку плиток"); actions.add(() -> { store.undo(); tiles = store.read(); renderHome(); }); }
-        labels.add("Настройки Android"); actions.add(() -> safeStart(new Intent(Settings.ACTION_SETTINGS)));
-        labels.add("О первом выпуске"); actions.add(this::showAbout);
-        labels.add("Вернуть начальные плитки"); actions.add(() -> new AlertDialog.Builder(this).setTitle("Вернуть начальные плитки?")
-                .setMessage("Изменится только расположение плиток. Приложения и их данные сохранятся. Последнюю правку можно отменить в этом меню.")
-                .setNegativeButton("Отмена", null).setPositiveButton("Вернуть", (d, w) -> { tiles = HomeStore.defaults(); commitLayout(); }).show());
-        new AlertDialog.Builder(this).setTitle("Твой главный экран").setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
-                .setNegativeButton("Закрыть", null).show();
+
+
+    private boolean canUninstall(String pkg) {
+        try {
+            android.content.pm.ApplicationInfo info = getPackageManager().getApplicationInfo(pkg, 0);
+            return (info.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0
+                    || (info.flags & android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+        } catch (PackageManager.NameNotFoundException e) { return false; }
     }
 
-    private void showAbout() {
-        new AlertDialog.Builder(this).setTitle("glitchOS · 0.5.0")
-                .setMessage("Напиши «оставь меня», чтобы помощница села в угол своей карточки. Позвать её обратно можно словом «вернись». Её сигналы зависят от звукового режима телефона. У будильников своя громкость.\n\nНа телефоне сохраняются последние 60 реплик.")
-                .setPositiveButton("Понятно", null).show();
+    private void requestUninstall(String pkg) {
+        safeStart(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
+    }
+
+    private void showAppMenu(AppEntry entry) {
+        ComponentName comp = ComponentName.unflattenFromString(entry.component);
+        List<String> items = new ArrayList<>();
+        List<Runnable> runs = new ArrayList<>();
+        items.add("На главный экран");
+        runs.add(() -> {
+            addTile(new TileSpec(TileSpec.APP, entry.component, entry.label, TileSpec.SMALL));
+            if (pager != null) pager.showPage(0, true);
+        });
+        if (comp != null && canUninstall(comp.getPackageName())) {
+            items.add("Удалить приложение");
+            runs.add(() -> requestUninstall(comp.getPackageName()));
+        }
+        if (comp != null) {
+            items.add("О приложении");
+            runs.add(() -> safeStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + comp.getPackageName()))));
+        }
+        new AlertDialog.Builder(this).setTitle(entry.label)
+                .setItems(items.toArray(new String[0]), (d, which) -> runs.get(which).run())
+                .setNegativeButton("Закрыть", null).show();
     }
 
     private String title(TileSpec spec) {
@@ -690,6 +735,7 @@ public final class HomeActivity extends Activity {
         GradientDrawable background = new GradientDrawable();
         background.setColor(color);
         background.setCornerRadius(radius);
+        if (color != Color.TRANSPARENT) background.setStroke(dp(1), Color.argb(46, 203, 195, 243));
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(Color.WHITE);
         mask.setCornerRadius(radius);

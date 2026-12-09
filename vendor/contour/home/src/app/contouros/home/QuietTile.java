@@ -37,6 +37,7 @@ public final class QuietTile extends TileService {
     private void toggle() {
         SharedPreferences prefs = getSharedPreferences(PREFERENCES, MODE_PRIVATE);
         prefs.edit().putBoolean(QUIET, !prefs.getBoolean(QUIET, false)).apply();
+        SystemGlitchService.sync(this);
         updateTile();
     }
 

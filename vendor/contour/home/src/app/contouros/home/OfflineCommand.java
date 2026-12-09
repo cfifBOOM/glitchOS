@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /** Offline grammar for direct requests; arbitrary quoted or negated text is never executed. */
 final class OfflineCommand {
-    enum Kind { DELAY, AT, NEED_TIME, CANCEL, STATUS, GREETING, THANKS, LEAVE, RETURN, YES, NO, SOUND, STOP, UNKNOWN }
+    enum Kind { DELAY, AT, NEED_TIME, CANCEL, SHOW, STATUS, GREETING, THANKS, LEAVE, RETURN, YES, NO, SOUND, STOP, NEW_DIALOG, GLITCH_QUERY, GLITCH_OFF, GLITCH_ON, UNKNOWN }
     final Kind kind;
     final int minutes, hour, minute;
     private OfflineCommand(Kind kind,int minutes,int hour,int minute){this.kind=kind;this.minutes=minutes;this.hour=hour;this.minute=minute;}
@@ -30,6 +30,7 @@ final class OfflineCommand {
         String text=normalize(input);
         if (text.matches("нет|без подсказок|не надо|не сейчас")) return simple(Kind.NO);
         if(text.matches(".*(?:^| )не(?: |$).*"))return simple(Kind.UNKNOWN);
+        if (text.matches("(?:(?:начни|начнем|начать) )?новый (?:разговор|диалог)")) return simple(Kind.NEW_DIALOG);
         Matcher m=DELAY.matcher(text);
         if(m.matches()){
             int minutes=duration(m.group(1)!=null?m.group(1):m.group(2));
@@ -43,8 +44,9 @@ final class OfflineCommand {
         }
         if(text.matches("(?:отмени|отключи|убери)(?: мой| этот| свой| последний)? будильник"
                 +"|(?:отмени|отключи|убери) будильники"))return simple(Kind.CANCEL);
-        if(text.matches("будильники?|какой у меня будильник|когда (?:стоит |мой )?будильник"
-                +"|что с будильником|статус будильника|покажи (?:мой )?будильник(?:и)?"))return simple(Kind.STATUS);
+        if(text.matches("(?:открой|покажи) (?:мои |мой )?будильники?|открой часы|будильники"))return simple(Kind.SHOW);
+        if(text.matches("будильник|какой у меня будильник|когда (?:стоит |мой |следующий )?будильник"
+                +"|что с будильником|статус будильника"))return simple(Kind.STATUS);
         if(text.matches(REQUEST+"(?: (?:на|в) [а-я0-9: .]+)?"))return simple(Kind.NEED_TIME);
         if(text.matches("привет|здравствуй|здравствуйте|доброе утро|добрый вечер"))return simple(Kind.GREETING);
         if(text.matches("спасибо|благодарю"))return simple(Kind.THANKS);
@@ -53,7 +55,17 @@ final class OfflineCommand {
         if(text.matches("да|да,? можно"))return simple(Kind.YES);
         if(text.matches("побудь тихо|звук помощницы"))return simple(Kind.SOUND);
         if(text.matches("стоп(?:,? возвращаю управление)?|stop"))return simple(Kind.STOP);
+        if(text.matches("(?:это )?правда или шутка|это шутка|это постановка|ты шутишь|что это было|что за глич|это глич|ты глючишь|экран глючит|почему глючит"))return simple(Kind.GLITCH_QUERY);
+        if(text.matches("без гличей|без глюков|(?:убери|выключи|отключи|хватит) (?:гличи|гличей|глюки|глюков)"))return simple(Kind.GLITCH_OFF);
+        if(text.matches("(?:включи|верни|можно) (?:гличи|глюки)"))return simple(Kind.GLITCH_ON);
         return simple(Kind.UNKNOWN);
+    }
+    // Keep ambiguous alarm requests and unsupported device actions on the factual command path.
+    static boolean needsDeviceReply(String input) {
+        String text = normalize(input);
+        return text.contains("будильник") || text.matches(".*(?:разбуди|буди меня).*")
+                || text.matches("(?:не )?(?:отправь|отправляй|пошли|позвони|набери|открой|закрой|удали|"
+                        + "установи|включи|выключи|отключи|скачай|сфотографируй|запиши|перезагрузи)(?:[ ,].*)?");
     }
     static OfflineCommand timeReply(String input){
         if(input==null||input.length()>100)return simple(Kind.UNKNOWN);
@@ -93,6 +105,21 @@ final class OfflineCommand {
         return -1;
     }
     private static OfflineCommand simple(Kind kind){return new OfflineCommand(kind,0,0,0);}
+    // SET_ALARM accepts wall-clock hours and minutes, with no date or seconds.
+    static long stockMinute(long requested, long now, ZoneId zone) {
+        if (requested <= now) return -1;
+        long floor = Math.floorDiv(requested, 60000L) * 60000L;
+        long ceil = requested == floor ? floor : floor + 60000L;
+        for (long minute : new long[]{ceil, floor}) {
+            if (minute <= now) continue;
+            LocalDateTime local = Instant.ofEpochMilli(minute).atZone(zone).toLocalDateTime();
+            // A clock app cannot be told which occurrence of a repeated minute to use.
+            if (zone.getRules().getValidOffsets(local).size() != 1) continue;
+            OfflineCommand clock = new OfflineCommand(Kind.AT, 0, local.getHour(), local.getMinute());
+            if (clock.triggerAt(now, zone) == minute) return minute;
+        }
+        return -1;
+    }
     long triggerAt(long now, ZoneId zone) {
         if (kind == Kind.DELAY) return Math.addExact(now, minutes * 60000L);
         if (kind != Kind.AT) throw new IllegalStateException("Not an alarm command");

@@ -1,0 +1,73 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java b/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java
+index f8db9ee036a9..d78d1d499c9d 100644
+--- a/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java
++++ b/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java
+@@ -663,8 +663,9 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
+     }
+ 
+     private void createOverlays(int color) {
+-        mDarkColorScheme = new ColorScheme(color, true /* isDark */, mThemeStyle, mContrast);
+-        mLightColorScheme = new ColorScheme(color, false /* isDark */, mThemeStyle, mContrast);
++        int glitchSeed = 0xFF56C999; // glitchOS mint-graphite seed
++        mDarkColorScheme = new ColorScheme(glitchSeed, true /* isDark */, mThemeStyle, mContrast);
++        mLightColorScheme = new ColorScheme(glitchSeed, false /* isDark */, mThemeStyle, mContrast);
+         mColorScheme = isNightMode() ? mDarkColorScheme : mLightColorScheme;
+ 
+         mNeutralOverlay = createNeutralOverlay();
+@@ -711,9 +712,56 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
+         //Custom Colors
+         assignColorsToOverlay(overlay, DynamicColors.getCustomColorsMapped(mIsFidelityEnabled),
+                 false);
++        applyGlitchOsPalette(overlay);
+         return overlay;
+     }
+ 
++    private void applyGlitchOsPalette(FabricatedOverlay overlay) {
++        // Native glitchOS dark graphite (#090D12 / #161D25), mint (#BBF2CF) and lilac (#CBC3F3)
++        String[] names = {
++            "system_under_surface_dark", "system_under_surface_light",
++            "system_shade_active_dark", "system_shade_active_light",
++            "system_on_shade_active_dark", "system_on_shade_active_light",
++            "system_on_shade_active_variant_dark", "system_on_shade_active_variant_light",
++            "system_shade_inactive_dark", "system_shade_inactive_light",
++            "system_on_shade_inactive_dark", "system_on_shade_inactive_light",
++            "system_on_shade_inactive_variant_dark", "system_on_shade_inactive_variant_light",
++            "system_shade_disabled_dark", "system_shade_disabled_light",
++            "system_background_dark", "system_surface_dark", "system_surface_dim_dark",
++            "system_surface_bright_dark", "system_surface_container_lowest_dark",
++            "system_surface_container_low_dark", "system_surface_container_dark",
++            "system_surface_container_high_dark", "system_surface_container_highest_dark",
++            "system_primary_dark", "system_on_primary_dark",
++            "system_primary_container_dark", "system_on_primary_container_dark",
++            "system_tertiary_dark", "system_on_tertiary_dark",
++            "system_tertiary_container_dark", "system_on_tertiary_container_dark",
++            "system_outline_dark", "system_outline_variant_dark"
++        };
++        int[] vals = {
++            0xFF090D12, 0xFF090D12,
++            0xFFBBF2CF, 0xFFBBF2CF,
++            0xFF090D12, 0xFF090D12,
++            0xFF1C2E24, 0xFF1C2E24,
++            0xFF161D25, 0xFF161D25,
++            0xFFEFF4F8, 0xFFEFF4F8,
++            0xFFA2B0BD, 0xFFA2B0BD,
++            0xFF10151C, 0xFF10151C,
++            0xFF090D12, 0xFF0B1016, 0xFF090D12,
++            0xFF1E2733, 0xFF070A0E,
++            0xFF10161E, 0xFF141B24,
++            0xFF1A232F, 0xFF212B39,
++            0xFFBBF2CF, 0xFF090D12,
++            0xFF193026, 0xFFBBF2CF,
++            0xFFCBC3F3, 0xFF151226,
++            0xFF28223D, 0xFFCBC3F3,
++            0xFF344356, 0xFF222D3B
++        };
++        for (int i = 0; i < names.length; i++) {
++            overlay.setResourceValue("android:color/" + names[i],
++                    TYPE_INT_COLOR_ARGB8, vals[i], null);
++        }
++    }
++
+     private void assignColorsToOverlay(FabricatedOverlay overlay,
+             List<Pair<String, DynamicColor>> colors, Boolean isFixed) {
+         colors.forEach(p -> {

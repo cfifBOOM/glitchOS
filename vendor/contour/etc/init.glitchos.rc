@@ -1,0 +1,3 @@
+on post-fs-data
+    mkdir /data/misc/glitchos 1777 system system
+    restorecon_recursive /data/misc/glitchos

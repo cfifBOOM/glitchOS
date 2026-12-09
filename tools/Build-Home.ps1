@@ -58,7 +58,7 @@ $compiledResources = Join-Path $runRoot 'resources.zip'
 $resourceApk = Join-Path $runRoot 'resources.apk'
 Invoke-Checked $aapt2 @('compile', '--dir', (Join-Path $moduleRoot 'res'), '-o', $compiledResources)
 Invoke-Checked $aapt2 @('link', '-o', $resourceApk, '-I', $androidJar, '--manifest',
-    $manifestPath, '--java', $generated, '-R', $compiledResources,
+    $manifestPath, '-A', (Join-Path $moduleRoot 'assets'), '--java', $generated, '-R', $compiledResources,
     '--min-sdk-version', '31', '--target-sdk-version', '35', '--auto-add-overlay')
 
 $sourceList = Join-Path $runRoot 'sources.txt'
@@ -81,6 +81,11 @@ try {
     foreach ($dexFile in Get-ChildItem -LiteralPath $dex -Filter '*.dex' -File) {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $dexFile.FullName, $dexFile.Name,
             [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    }
+    foreach ($abi in @('arm64-v8a', 'x86_64')) {
+        $library = Join-Path $moduleRoot "native\$abi\libglitchos_dialog.so"
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $library,
+            "lib/$abi/libglitchos_dialog.so", [IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $archive.Dispose() }
 $aligned = Join-Path $runRoot 'aligned.apk'

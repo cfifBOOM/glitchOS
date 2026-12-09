@@ -95,8 +95,19 @@ public class DeviceChecks extends Instrumentation {
             } else if(scenario.equals("restore_history")) {
                 SharedPreferences saved=c.getSharedPreferences("glitchos_device_checks",0);
                 SharedPreferences memory=c.getSharedPreferences("assistant_conversation_v1",0);
-                if(!memory.getString("messages","[]").equals(saved.getString("after","")))throw new AssertionError("History changed outside tests; not overwriting");
-                if(!memory.edit().putString("messages",saved.getString("before","[]")).commit())throw new AssertionError("History commit failed");
+                if (!saved.contains("before") || !saved.contains("after")) throw new AssertionError("No complete checkpoint");
+                String before = saved.getString("before", "[]");
+                String after = saved.getString("after", "[]");
+                String current = memory.getString("messages", "[]");
+                if (!current.equals(before) && !current.equals(after)) {
+                    JSONArray original = new JSONArray(before), observed = new JSONArray(current), expected = new JSONArray(after);
+                    // A stopped process may have persisted only the beginning of the instrumented exchange.
+                    if (!prefix(original, observed) || !prefix(observed, expected))
+                        throw new AssertionError("History changed outside tests; preserved. Entries before/current/expected: "
+                                + original.length() + "/" + observed.length() + "/" + expected.length());
+                }
+                if (!current.equals(before) && !memory.edit().putString("messages", before).commit())
+                    throw new AssertionError("History commit failed");
                 c.deleteSharedPreferences("glitchos_device_checks");
             } else if(scenario.equals("command") || scenario.equals("emulator_command")) {
                 boolean checkpoint = scenario.equals("command");
@@ -111,22 +122,44 @@ public class DeviceChecks extends Instrumentation {
                     throw new AssertionError("Cannot save history checkpoint");
                 Activity a=startActivitySync(new Intent().setClassName(c,"app.contouros.home.AssistantActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();
                 String text=args.getString("text","");
+                boolean waitForModel = "true".equals(args.getString("wait_model"));
                 runOnMainSync(() -> {
+                    if (waitForModel) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     ViewGroup content=a.findViewById(android.R.id.content);
                     EditText input=(EditText)find(content,null,true);
                     if(input==null)throw new AssertionError("Composer missing");input.setText(text);
                     View send=find(content,"↑",false);if(send==null)throw new AssertionError("Send missing");send.performClick();
                 });
                 waitForIdleSync();SystemClock.sleep(300);
-                SharedPreferences alarms=c.createDeviceProtectedStorageContext().getSharedPreferences("assistant_alarm_v1",0);
-                result.putString("alarm_state",alarms.getString("state","none"));
-                result.putLong("alarm_at",alarms.getLong("at",0));
+                android.app.AlarmManager.AlarmClockInfo next = c.getSystemService(android.app.AlarmManager.class).getNextAlarmClock();
+                result.putLong("next_phone_alarm_at", next == null ? 0 : next.getTriggerTime());
                 JSONArray messages=new JSONArray(c.getSharedPreferences("assistant_conversation_v1",0).getString("messages","[]"));
-                result.putString("reply",messages.getJSONObject(messages.length()-1).getString("text"));
-                if(checkpoint && !saved.edit().putString("after",messages.toString()).commit())throw new AssertionError("Cannot save test history checkpoint");
+                JSONObject last = messages.getJSONObject(messages.length() - 1);
+                if (waitForModel) {
+                    long until = SystemClock.elapsedRealtime() + 180000;
+                    while (last.getBoolean("owner") && SystemClock.elapsedRealtime() < until) {
+                        SystemClock.sleep(100);
+                        messages = new JSONArray(c.getSharedPreferences("assistant_conversation_v1", 0).getString("messages", "[]"));
+                        last = messages.getJSONObject(messages.length() - 1);
+                    }
+                    result.putBoolean("generated", last.optBoolean("generated"));
+                }
+                result.putString("reply",last.getString("text"));
+                if (checkpoint) {
+                    SharedPreferences memory = c.getSharedPreferences("assistant_conversation_v1", 0);
+                    // commit() waits for pending apply() writes before instrumentation can stop the app.
+                    if (!memory.edit().commit() || !saved.edit().putString("after", memory.getString("messages", "[]")).commit())
+                        throw new AssertionError("Cannot save test history checkpoint");
+                }
             } else throw new IllegalArgumentException(scenario);
             result.putString("result","PASS");finish(Activity.RESULT_OK,result);
         }catch(Throwable e){result.putString("result","FAIL");result.putString("error",e.toString());finish(Activity.RESULT_CANCELED,result);}
+    }
+    private static boolean prefix(JSONArray first, JSONArray second) throws org.json.JSONException {
+        if (first.length() > second.length()) return false;
+        for (int i = 0; i < first.length(); i++)
+            if (!first.getJSONObject(i).toString().equals(second.getJSONObject(i).toString())) return false;
+        return true;
     }
     private static View find(View view,String text,boolean edit){
         if(edit&&view instanceof EditText)return view;

@@ -1,0 +1,390 @@
+diff --git a/packages/SystemUI/plugin/src/com/android/systemui/plugins/qs/QS.java b/packages/SystemUI/plugin/src/com/android/systemui/plugins/qs/QS.java
+index d3218ad8c9fb..1ee1efe48c00 100644
+--- a/packages/SystemUI/plugin/src/com/android/systemui/plugins/qs/QS.java
++++ b/packages/SystemUI/plugin/src/com/android/systemui/plugins/qs/QS.java
+@@ -149,6 +149,9 @@ public interface QS extends FragmentBase {
+      */
+     void setInSplitShade(boolean shouldTranslate);
+ 
++    /** Enables iOS/HyperOS-style dual shade (notifications left, Control Center right). */
++    default void setDualShadeEnabled(boolean dualShadeEnabled) {}
++
+     /**
+      * Sets the progress of the transition to full shade on the lockscreen.
+      *
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSAnimator.java b/packages/SystemUI/src/com/android/systemui/qs/QSAnimator.java
+index 0cb695cc3553..f07d7bf54538 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSAnimator.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSAnimator.java
+@@ -136,6 +136,7 @@ public class QSAnimator implements QSHost.Callback, PagedTileLayout.PageListener
+     private final QSHost mHost;
+     private final DelayableExecutor mExecutor;
+     private boolean mShowCollapsedOnKeyguard;
++    private boolean mDualShadeEnabled;
+     private int mQQSTop;
+ 
+     private int[] mTmpLoc1 = new int[2];
+@@ -203,7 +204,23 @@ public class QSAnimator implements QSHost.Callback, PagedTileLayout.PageListener
+         setPosition(mLastPosition);
+     }
+ 
++    public void setDualShadeEnabled(boolean enabled) {
++        if (mDualShadeEnabled == enabled) return;
++        mDualShadeEnabled = enabled;
++        updateQQSVisibility();
++        if (enabled) {
++            clearAnimationState();
++        } else {
++            requestAnimatorUpdate();
++            setCurrentPosition();
++        }
++    }
++
+     private void updateQQSVisibility() {
++        if (mDualShadeEnabled) {
++            mQuickQsPanel.setVisibility(View.GONE);
++            return;
++        }
+         mQuickQsPanel.setVisibility(mOnKeyguard
+                 && !mShowCollapsedOnKeyguard ? View.INVISIBLE : View.VISIBLE);
+     }
+@@ -650,6 +667,13 @@ public class QSAnimator implements QSHost.Callback, PagedTileLayout.PageListener
+         if (mNeedsAnimatorUpdate) {
+             updateAnimators();
+         }
++        if (mDualShadeEnabled) {
++            mLastPosition = position;
++            mQuickQsPanel.setVisibility(View.GONE);
++            mQuickQsPanel.setAlpha(0f);
++            clearAnimationState();
++            return;
++        }
+         if (mFirstPageAnimator == null) return;
+         if (mOnKeyguard) {
+             if (mShowCollapsedOnKeyguard) {
+@@ -692,12 +716,12 @@ public class QSAnimator implements QSHost.Callback, PagedTileLayout.PageListener
+ 
+     @Override
+     public void onAnimationAtStart() {
+-        mQuickQsPanel.setVisibility(View.VISIBLE);
++        mQuickQsPanel.setVisibility(mDualShadeEnabled ? View.GONE : View.VISIBLE);
+     }
+ 
+     @Override
+     public void onAnimationAtEnd() {
+-        mQuickQsPanel.setVisibility(View.INVISIBLE);
++        mQuickQsPanel.setVisibility(mDualShadeEnabled ? View.GONE : View.INVISIBLE);
+         final int N = mAnimatedQsViews.size();
+         for (int i = 0; i < N; i++) {
+             mAnimatedQsViews.get(i).setVisibility(View.VISIBLE);
+@@ -766,12 +790,12 @@ public class QSAnimator implements QSHost.Callback, PagedTileLayout.PageListener
+             new TouchAnimator.ListenerAdapter() {
+                 @Override
+                 public void onAnimationAtEnd() {
+-                    mQuickQsPanel.setVisibility(View.INVISIBLE);
++                    mQuickQsPanel.setVisibility(mDualShadeEnabled ? View.GONE : View.INVISIBLE);
+                 }
+ 
+                 @Override
+                 public void onAnimationStarted() {
+-                    mQuickQsPanel.setVisibility(View.VISIBLE);
++                    mQuickQsPanel.setVisibility(mDualShadeEnabled ? View.GONE : View.VISIBLE);
+                 }
+             };
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSFragmentLegacy.java b/packages/SystemUI/src/com/android/systemui/qs/QSFragmentLegacy.java
+index 37002ca99233..2f9f6eb5cd55 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSFragmentLegacy.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSFragmentLegacy.java
+@@ -49,6 +49,7 @@ public class QSFragmentLegacy extends LifecycleFragment implements QS {
+ 
+     @Nullable
+     private QSImpl mQsImpl;
++    private boolean mDualShadeEnabled;
+ 
+     @Inject
+     public QSFragmentLegacy(
+@@ -78,6 +79,7 @@ public class QSFragmentLegacy extends LifecycleFragment implements QS {
+         mQsImpl = mQsImplProvider.get();
+         mQsImpl.onCreate(null);
+         mQsImpl.onComponentCreated(qsFragmentComponent, savedInstanceState);
++        mQsImpl.setDualShadeEnabled(mDualShadeEnabled);
+     }
+ 
+     @Override
+@@ -308,6 +310,14 @@ public class QSFragmentLegacy extends LifecycleFragment implements QS {
+         }
+     }
+ 
++    @Override
++    public void setDualShadeEnabled(boolean dualShadeEnabled) {
++        mDualShadeEnabled = dualShadeEnabled;
++        if (mQsImpl != null) {
++            mQsImpl.setDualShadeEnabled(dualShadeEnabled);
++        }
++    }
++
+     @Override
+     public void setTransitionToFullShadeProgress(
+             boolean isTransitioningToFullShade,
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSImpl.java b/packages/SystemUI/src/com/android/systemui/qs/QSImpl.java
+index 1ca3927ace33..256c0563f383 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSImpl.java
+@@ -142,6 +142,7 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
+      * otherwise.
+      */
+     private boolean mInSplitShade;
++    private boolean mDualShadeEnabled;
+ 
+     /**
+      * Are we currently transitioning from lockscreen to the full shade?
+@@ -250,6 +251,8 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
+         mDumpManager.registerDumpable(mContainer.getClass().getSimpleName(), mContainer);
+ 
+         mQSAnimator = qsComponent.getQSAnimator();
++        mHeader.setDualShadeEnabled(mDualShadeEnabled);
++        mQSAnimator.setDualShadeEnabled(mDualShadeEnabled);
+         mQSSquishinessController = qsComponent.getQSSquishinessController();
+ 
+         mQSCustomizerController = qsComponent.getQSCustomizerController();
+@@ -609,6 +612,22 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
+         updateQsState();
+     }
+ 
++    @Override
++    public void setDualShadeEnabled(boolean dualShadeEnabled) {
++        if (mDualShadeEnabled == dualShadeEnabled) return;
++        mDualShadeEnabled = dualShadeEnabled;
++        if (mHeader != null) {
++            mHeader.setDualShadeEnabled(dualShadeEnabled);
++        }
++        if (mQSAnimator != null) {
++            mQSAnimator.setDualShadeEnabled(dualShadeEnabled);
++        }
++        updateQsState();
++        if (mPanelView != null) {
++            mPanelView.onQsHeightChanged();
++        }
++    }
++
+     @Override
+     public void setTransitionToFullShadeProgress(
+             boolean isTransitioningToFullShade,
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QuickStatusBarHeader.java b/packages/SystemUI/src/com/android/systemui/qs/QuickStatusBarHeader.java
+index 8fde52c910da..3dfa390be1d0 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/QuickStatusBarHeader.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QuickStatusBarHeader.java
+@@ -42,6 +42,7 @@ public class QuickStatusBarHeader extends FrameLayout {
+     protected QuickQSPanel mHeaderQsPanel;
+ 
+     private boolean mSceneContainerEnabled;
++    private boolean mDualShadeEnabled;
+ 
+     public QuickStatusBarHeader(Context context, AttributeSet attrs) {
+         super(context, attrs);
+@@ -62,6 +63,12 @@ public class QuickStatusBarHeader extends FrameLayout {
+         }
+     }
+ 
++    public void setDualShadeEnabled(boolean enabled) {
++        if (mDualShadeEnabled == enabled) return;
++        mDualShadeEnabled = enabled;
++        updateResources();
++    }
++
+     @Override
+     protected void onConfigurationChanged(Configuration newConfig) {
+         super.onConfigurationChanged(newConfig);
+@@ -83,22 +90,31 @@ public class QuickStatusBarHeader extends FrameLayout {
+         boolean largeScreenHeaderActive =
+                 LargeScreenUtils.shouldUseLargeScreenShadeHeader(resources);
+ 
++        int statusHeaderHeight = largeScreenHeaderActive
++                ? mContext.getResources().getDimensionPixelSize(R.dimen.qqs_layout_margin_top)
++                : LargeScreenHeaderHelper.getLargeScreenHeaderHeight(mContext);
++
+         ViewGroup.LayoutParams lp = getLayoutParams();
+         if (mQsDisabled) {
+             lp.height = 0;
++        } else if (mDualShadeEnabled && !mSceneContainerEnabled) {
++            lp.height = statusHeaderHeight;
+         } else {
+             lp.height = WRAP_CONTENT;
+         }
+         setLayoutParams(lp);
+ 
++        if (mDualShadeEnabled && !mSceneContainerEnabled) {
++            mHeaderQsPanel.setVisibility(View.GONE);
++        } else {
++            mHeaderQsPanel.setVisibility(View.VISIBLE);
++        }
++
+         MarginLayoutParams qqsLP = (MarginLayoutParams) mHeaderQsPanel.getLayoutParams();
+         if (mSceneContainerEnabled) {
+             qqsLP.topMargin = 0;
+-        } else if (largeScreenHeaderActive) {
+-            qqsLP.topMargin = mContext.getResources()
+-                    .getDimensionPixelSize(R.dimen.qqs_layout_margin_top);
+         } else {
+-            qqsLP.topMargin = LargeScreenHeaderHelper.getLargeScreenHeaderHeight(mContext);
++            qqsLP.topMargin = statusHeaderHeight;
+         }
+         mHeaderQsPanel.setLayoutParams(qqsLP);
+     }
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
+index 84af3a08ac10..bc1c974e3fe3 100644
+--- a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
+@@ -405,10 +405,28 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+         mOneFingerQuickSettingsInterceptObserver = new ContentObserver(null) {
+             @Override
+             public void onChange(boolean selfChange) {
+-                mOneFingerQuickSettingsIntercept = LineageSettings.System.getIntForUser(
++                int userId = selectedUserInteractor.getSelectedUserId();
++                int mode = LineageSettings.System.getIntForUser(
+                         mPanelView.getContext().getContentResolver(),
+-                        LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN, 0,
+-                        selectedUserInteractor.getSelectedUserId());
++                        LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN, 1,
++                        userId);
++                android.content.SharedPreferences glitchPrefs =
++                        mPanelView.getContext().getSharedPreferences(
++                                "glitchos_shade", android.content.Context.MODE_PRIVATE);
++                if (!glitchPrefs.getBoolean("dual_shade_v1_migrated", false)) {
++                    glitchPrefs.edit().putBoolean("dual_shade_v1_migrated", true).apply();
++                    if (mode == 0) {
++                        mode = 1;
++                        try {
++                            LineageSettings.System.putIntForUser(
++                                    mPanelView.getContext().getContentResolver(),
++                                    LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN,
++                                    1, userId);
++                        } catch (SecurityException ignored) { }
++                    }
++                }
++                mOneFingerQuickSettingsIntercept = mode;
++                mPanelView.post(() -> syncDualShadeMode());
+             }
+         };
+ 
+@@ -460,6 +478,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+         mSplitShadeEnabled = mSplitShadeStateController.shouldUseSplitNotificationShade(mResources);
+         if (mQs != null) {
+             mQs.setInSplitShade(mSplitShadeEnabled);
++            mQs.setDualShadeEnabled(isDualShadeEnabled());
+         }
+         mSplitShadeNotificationsScrimMarginBottom =
+                 mResources.getDimensionPixelSize(
+@@ -616,7 +635,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+ 
+         final float w = mQs.getView().getMeasuredWidth();
+         final float x = event.getX();
+-        float region = w * 1.f / 4.f; // TODO overlay region fraction?
++        float region = w * 0.5f; // glitchOS 50/50 split: Notifications vs Control Center
+         boolean showQsOverride = false;
+ 
+         switch (mOneFingerQuickSettingsIntercept) {
+@@ -627,7 +646,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+                 showQsOverride = mQs.getView().isLayoutRtl() ? w - region < x : x < region;
+                 break;
+         }
+-        showQsOverride &= mBarState == StatusBarState.SHADE;
++        // Select the side where this gesture started, even if the finger crosses the midpoint.
++        showQsOverride &= action == MotionEvent.ACTION_DOWN && mBarState == StatusBarState.SHADE;
+ 
+         return twoFingerDrag || showQsOverride || stylusButtonClickDrag || mouseButtonClickDrag;
+     }
+@@ -660,6 +680,21 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+         mShadeRepository.setLegacyQsTracking(tracking);
+     }
+ 
++    private boolean isDualShadeEnabled() {
++        return mOneFingerQuickSettingsIntercept != 0 && !mSplitShadeEnabled;
++    }
++
++    private boolean hasSeparateNotificationShade() {
++        return isDualShadeEnabled() && mBarState != KEYGUARD;
++    }
++
++    private void syncDualShadeMode() {
++        if (mQs != null) {
++            mQs.setDualShadeEnabled(isDualShadeEnabled());
++            onHeightChanged();
++        }
++    }
++
+     private boolean isQsFragmentCreated() {
+         return mQs != null;
+     }
+@@ -710,6 +745,9 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+                 && mKeyguardBypassController.getBypassEnabled()) || mSplitShadeEnabled) {
+             return false;
+         }
++        if (hasSeparateNotificationShade() && !getExpanded()) {
++            return false;
++        }
+         int headerTop, headerBottom;
+         if (keyguardShowing || mQs == null) {
+             headerTop = mKeyguardStatusBar.getTop();
+@@ -1688,14 +1726,18 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+         if (isSplitShadeAndTouchXOutsideQs(event.getX())) {
+             return false;
+         }
+-        boolean isInStatusBar = event.getY(event.getActionIndex()) < mStatusBarMinHeight;
+-        if (ShadeExpandsOnStatusBarLongPress.isEnabled() && isInStatusBar) {
++        float pullLimit = (isDualShadeEnabled() && isFullyCollapsed)
++                ? Math.max(mStatusBarMinHeight * 2, 160) : mStatusBarMinHeight;
++        boolean isInStatusBar = event.getY(event.getActionIndex()) < pullLimit;
++        if (ShadeExpandsOnStatusBarLongPress.isEnabled()
++                && event.getY(event.getActionIndex()) < mStatusBarMinHeight) {
+             mStatusBarLongPressGestureDetector.get().handleTouch(event);
+         }
+         final int action = event.getActionMasked();
+         boolean collapsedQs = !getExpanded() && !mSplitShadeEnabled;
+         boolean expandedShadeCollapsedQs = mShadeExpandedFraction == 1f
+-                && mBarState != KEYGUARD && collapsedQs && isExpansionEnabled();
++                && mBarState != KEYGUARD && collapsedQs && isExpansionEnabled()
++                && !isDualShadeEnabled();
+         if (action == MotionEvent.ACTION_DOWN && expandedShadeCollapsedQs) {
+             // Down in the empty area while fully expanded - go to QS.
+             mShadeLog.logMotionEvent(event, "handleQsTouch: down action, QS tracking enabled");
+@@ -1725,8 +1767,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+         if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
+             mConflictingExpansionGesture = false;
+         }
+-        if (action == MotionEvent.ACTION_DOWN && isFullyCollapsed && isExpansionEnabled()) {
+-            mTwoFingerExpandPossible = true;
++        if (action == MotionEvent.ACTION_DOWN) {
++            mTwoFingerExpandPossible = isFullyCollapsed && isExpansionEnabled();
+         }
+         if (mTwoFingerExpandPossible && isOpenQsEvent(event) && isInStatusBar) {
+             mMetricsLogger.count(COUNTER_PANEL_OPEN_QS, 1);
+@@ -2253,6 +2295,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+             mQs.setHeaderClickable(isExpansionEnabled());
+             mQs.setOverscrolling(mStackScrollerOverscrolling);
+             mQs.setInSplitShade(mSplitShadeEnabled);
++            mQs.setDualShadeEnabled(isDualShadeEnabled());
+             mQs.setIsNotificationPanelFullWidth(mIsFullWidth);
+ 
+             // recompute internal state when qspanel height changes
+@@ -2387,8 +2430,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+             NotificationStackScrollLayout.OnOverscrollTopChangedListener {
+         @Override
+         public void onOverscrollTopChanged(float amount, boolean isRubberbanded) {
+-            // When in split shade, overscroll shouldn't carry through to QS
+-            if (mSplitShadeEnabled) {
++            // Pulling past the first notification belongs to the list in either separated layout.
++            if (mSplitShadeEnabled || hasSeparateNotificationShade()) {
+                 return;
+             }
+             cancelExpansionAnimation();
+@@ -2406,7 +2449,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+         @Override
+         public void flingTopOverscroll(float velocity, boolean open) {
+             // in split shade mode we want to expand/collapse QS only when touch happens within QS
+-            if (isSplitShadeAndTouchXOutsideQs(mInitialTouchX)) {
++            if (hasSeparateNotificationShade() || isSplitShadeAndTouchXOutsideQs(mInitialTouchX)) {
+                 return;
+             }
+             mLastOverscroll = 0f;

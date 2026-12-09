@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- glitchOS dark graphite, mint (#BBF2CF) and lilac (#CBC3F3) system-wide shade & surface palette -->
+    <color name="system_surface_bright_dark">#FF1E2733</color>
+    <color name="system_under_surface_dark">#FF090D12</color>
+    <color name="system_under_surface_light">#FF090D12</color>
+    <color name="system_shade_active_dark">#FFBBF2CF</color>
+    <color name="system_shade_active_light">#FFBBF2CF</color>
+    <color name="system_on_shade_active_dark">#FF090D12</color>
+    <color name="system_on_shade_active_light">#FF090D12</color>
+    <color name="system_on_shade_active_variant_dark">#FF1C2E24</color>
+    <color name="system_on_shade_active_variant_light">#FF1C2E24</color>
+    <color name="system_shade_inactive_dark">#FF161D25</color>
+    <color name="system_shade_inactive_light">#FF161D25</color>
+    <color name="system_on_shade_inactive_dark">#FFEFF4F8</color>
+    <color name="system_on_shade_inactive_light">#FFEFF4F8</color>
+    <color name="system_on_shade_inactive_variant_dark">#FFA2B0BD</color>
+    <color name="system_on_shade_inactive_variant_light">#FFA2B0BD</color>
+    <color name="system_shade_disabled_dark">#FF10151C</color>
+    <color name="system_shade_disabled_light">#FF10151C</color>
+</resources>

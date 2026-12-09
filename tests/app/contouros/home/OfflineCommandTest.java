@@ -8,6 +8,12 @@ public final class OfflineCommandTest {
     private static long t(String value){return Instant.parse(value).toEpochMilli();}
     private static long at(String command,String now,String zone){return OfflineCommand.parse(command).triggerAt(t(now),ZoneId.of(zone));}
     public static void main(String[] args){
+        for (String action : new String[]{"не ставь будильник", "он сказал «поставь будильник»",
+                "отправь Лене сообщение", "открой настройки", "позвони маме"})
+            eq(OfflineCommand.needsDeviceReply(action), true);
+        for (String text : new String[]{"Почему появляется роса?", "Как называлась лодка?", "Я не знаю ответа"})
+            eq(OfflineCommand.needsDeviceReply(text), false);
+
         eq(OfflineCommand.parse("Поставь будильник через минуту").kind,OfflineCommand.Kind.DELAY);
         eq(OfflineCommand.parse("Пожалуйста, поставь мне будильник через 2 минуты!").minutes,2);
         eq(OfflineCommand.parse("разбуди меня через час, пожалуйста").minutes,60);
@@ -24,9 +30,21 @@ public final class OfflineCommandTest {
         eq(OfflineCommand.parse("отмени мой будильник").kind,OfflineCommand.Kind.CANCEL);
         eq(OfflineCommand.parse("отмени будильник").kind,OfflineCommand.Kind.CANCEL);
         eq(OfflineCommand.parse("какой у меня будильник?").kind,OfflineCommand.Kind.STATUS);
-        eq(OfflineCommand.parse("будильники").kind,OfflineCommand.Kind.STATUS);
+        eq(OfflineCommand.parse("будильники").kind,OfflineCommand.Kind.SHOW);
         eq(OfflineCommand.parse("статус будильника").kind,OfflineCommand.Kind.STATUS);
-        eq(OfflineCommand.parse("покажи будильники").kind,OfflineCommand.Kind.STATUS);
+        eq(OfflineCommand.parse("покажи будильники").kind,OfflineCommand.Kind.SHOW);
+        eq(OfflineCommand.parse("открой часы").kind, OfflineCommand.Kind.SHOW);
+        eq(OfflineCommand.parse("открой мои будильники").kind, OfflineCommand.Kind.SHOW);
+        eq(OfflineCommand.parse("когда следующий будильник?").kind, OfflineCommand.Kind.STATUS);
+        ZoneId moscow = ZoneId.of("Europe/Moscow");
+        long now = t("2026-11-15T20:58:47Z");
+        eq(OfflineCommand.stockMinute(now + 60000L, now, moscow), t("2026-11-15T21:00:00Z"));
+        eq(OfflineCommand.stockMinute(now + 86400000L, now, moscow), t("2026-11-16T20:58:00Z"));
+        eq(OfflineCommand.stockMinute(t("2026-11-15T21:00:00Z"), now, moscow), t("2026-11-15T21:00:00Z"));
+        eq(OfflineCommand.stockMinute(now - 1, now, moscow), -1L);
+        eq(OfflineCommand.stockMinute(now + 172800000L, now, moscow), -1L);
+        eq(OfflineCommand.stockMinute(t("2026-10-25T01:30:00Z"), t("2026-10-25T00:40:00Z"),
+                ZoneId.of("Europe/Berlin")), -1L);
         eq(OfflineCommand.parse("отмени будильники").kind,OfflineCommand.Kind.CANCEL);
         eq(OfflineCommand.parse("не отменяй будильники").kind,OfflineCommand.Kind.UNKNOWN);
         eq(OfflineCommand.parse("оставь меня в покое").kind,OfflineCommand.Kind.LEAVE);
@@ -59,6 +77,18 @@ public final class OfflineCommandTest {
         for(String request:new String[]{"не буди меня через пять минут","она попросила: будильник через 5 минут","через пять минут не буди меня","через пять минут разбуди меня и открой браузер"}) {
             eq(OfflineCommand.parse(request).kind,OfflineCommand.Kind.UNKNOWN);
         }
+        for (String text : new String[]{"Начнём новый разговор", "пожалуйста, начни новый диалог!", "новый разговор"})
+            eq(OfflineCommand.parse(text).kind, OfflineCommand.Kind.NEW_DIALOG);
+        for (String text : new String[]{"не начинай новый разговор", "он сказал «начни новый диалог»", "когда начнём новый разговор?"})
+            eq(OfflineCommand.parse(text).kind, OfflineCommand.Kind.UNKNOWN);
+        for (String text : new String[]{"это правда или шутка?", "Правда или шутка", "что это было?", "ты глючишь?"})
+            eq(OfflineCommand.parse(text).kind, OfflineCommand.Kind.GLITCH_QUERY);
+        for (String text : new String[]{"без гличей", "убери гличи", "выключи гличи"})
+            eq(OfflineCommand.parse(text).kind, OfflineCommand.Kind.GLITCH_OFF);
+        for (String text : new String[]{"включи гличи", "верни гличи"})
+            eq(OfflineCommand.parse(text).kind, OfflineCommand.Kind.GLITCH_ON);
+        for (String text : new String[]{"не включай гличи", "не выключай гличи"})
+            eq(OfflineCommand.parse(text).kind, OfflineCommand.Kind.UNKNOWN);
         System.out.println("PASS: "+count+" offline command/time assertions");
     }
 }
