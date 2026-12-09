@@ -51,16 +51,16 @@
 
 ### 🪟 Плиточный интерфейс и Dual Shade
 - **Домашний экран в духе Windows Mobile:** 2-страничный свайп-дом (`SwipePanel`) с живыми плитками `1×1`, `2×2`, `4×2`, `4×4` и полным списком приложений по свайпу влево.
-- **Разделённая шторка (Dual Shade):** свайп слева открывает уведомления, справа — **плиточный Центр управления** (`10dp` карточки, `8dp` иконки, сиреневая обводка `#38CBC3F3`, штатный редактор порядка).
-- **Нативная тёмная OLED-палитра:** фиксируется поверх системного Monet с максимальным приоритетом (`ThemeOverlayController`).
+- **Разделённая шторка (Dual Shade):** свайп слева открывает уведомления (повторный свайп остаётся в списке), справа — **плиточный Центр управления** (`10dp` карточки, `8dp` иконки, сиреневая обводка `#38CBC3F3`, 2 крупные верхние карточки + ряд по 3 переключателя, процент яркости у ползунка, штатный редактор порядка).
+- **Нативная тёмная OLED-палитра и бутанимация `v4`:** фиксируется поверх системного Monet с максимальным приоритетом (`ThemeOverlayController`), а загрузка сопровождается бесшовной OLED-анимацией без рамки.
 
 </td>
 <td width="50%" valign="top">
 
-### 🛡️ Забота, приватность и чистая система
+### 🛡️ Забота, приватность и Root/модули (`KernelSU-Next`)
 - **Проактивная забота (`CareEngine`):** ночной DND и напоминание о сне, авто-экономия на 15%, контроль экранного времени, утренняя сводка, локальное чтение уведомлений с барьером против prompt-injection.
-- **Сеть без рута и Magisk:** нативный `O(1)` hosts-блокер рекламы прямо в `DnsResolver` (SELinux Enforcing) и раздача VPN через точку доступа (`tethering_allow_vpn_upstreams`).
-- **Из коробки без мусора:** деблоат 16 лишних стоковых приложений, встроенный **Brave**, минимальный **Google Play** без фонового раздувания и OLED-бутанимация.
+- **Root и модули прямо в ядре (`KernelSU-Next v3.4.2`):** встроен в ядро 4.9.337 (переживает A/B OTA, скрыт через `kernel_umount`, поддерживает модули Magisk / KernelSU). Управление открывается прямо из `Настройки → Система → glitchOS → KernelSU-Next`.
+- **Чистая система и сеть без костылей:** нативный `O(1)` hosts-блокер рекламы прямо в `DnsResolver` (SELinux Enforcing), раздача VPN через точку доступа, деблоат 16 лишних стоковых приложений, встроенный **Brave** и минимальный **Google Play**.
 
 </td>
 </tr>
@@ -123,9 +123,9 @@ flowchart LR
 
 Актуальные подписанные сборки и контрольные суммы `SHA-256` публикуются в разделе [**GitHub Releases**](https://github.com/cfifBOOM/glitchOS/releases).
 
-- **Текущий публичный релиз:** [`glitchOS 0.11.0 (fajita-v0.11.0)`](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v0.11.0)
+- **Актуальный стабильный релиз:** [`glitchOS 1.0.0 (fajita-v1.0.0)`](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v1.0.0)
 - **OTA-лента:** [`fajita.json`](fajita.json) — используется встроенным приложением **«Обновления glitchOS»** для беспроводного обновления между подписанными сборками с сохранением приложений, настроек и данных.
-- **Сборка и переходы:** подробная инструкция по сборке из исходников и подключению локальной модели `Qwen3.5-4B` находится в ветке исходников ([`BUILDING.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/BUILDING.md) · [`FIRST-ASSISTANT.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/FIRST-ASSISTANT.md)).
+- **Сборка и переходы:** подробная инструкция по сборке из исходников и подключению локальной модели `Qwen3.5-4B` находится в ветке исходников ([`BUILDING.md`](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/BUILDING.md) · [`FIRST-ASSISTANT.md`](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/FIRST-ASSISTANT.md)).
 
 > [!NOTE]
 > Все релизы glitchOS подписываются единым приватным ключом для безопасных A/B OTA-обновлений без вайпа. При переходе со сторонней прошивки требуется чистая установка по инструкции из релиза.
@@ -135,14 +135,14 @@ flowchart LR
 ## 📂 Исходный код
 
 Ветка `main` содержит документацию, визуальные материалы и живую OTA-ленту [`fajita.json`](fajita.json).
-Полный проверенный срез исходного кода (патчи фреймворка/SystemUI/`DnsResolver`, приложение `ContourHome`, SELinux-политики, хост-тесты и сборочные скрипты) доступен на ветках релизов:
+Полный проверенный срез исходного кода (патчи ядра с `KernelSU-Next`, фреймворка/SystemUI/`DnsResolver`, приложение `ContourHome`, SELinux-политики, хост-тесты и сборочные скрипты) доступен на ветках релизов:
 
 | Ветка / файл | Содержимое |
 | :--- | :--- |
-| [`source-0.11.0`](https://github.com/cfifBOOM/glitchOS/tree/source-0.11.0) | Актуальные исходники `0.11.0`: `vendor/contour`, `patches/`, `native/`, `tools/`, `tests/` |
-| [`BUILDING.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/BUILDING.md) | Воспроизводимая сборка модулей и подписанной A/B OTA для `fajita` |
-| [`FIRST-ASSISTANT.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/FIRST-ASSISTANT.md) | Подключение и проверка локальной офлайн-модели `Qwen3.5-4B` |
-| [`VALIDATION.md`](https://github.com/cfifBOOM/glitchOS/blob/source-0.11.0/VALIDATION.md) | Журнал автотестов и реальных проверок на OnePlus 6T |
+| [`source-1.0.0`](https://github.com/cfifBOOM/glitchOS/tree/source-1.0.0) | Актуальные исходники `1.0.0`: `vendor/contour`, `patches/` (вкл. ядро), `native/`, `tools/`, `tests/` |
+| [`BUILDING.md`](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/BUILDING.md) | Воспроизводимая сборка модулей и подписанной A/B OTA для `fajita` |
+| [`FIRST-ASSISTANT.md`](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/FIRST-ASSISTANT.md) | Подключение и проверка локальной офлайн-модели `Qwen3.5-4B` |
+| [`VALIDATION.md`](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/VALIDATION.md) | Журнал автотестов, подписей и проверок на OnePlus 6T |
 | [`CHANGELOG.md`](CHANGELOG.md) | История всех версий glitchOS |
 
 ---
@@ -151,22 +151,23 @@ flowchart LR
 
 - [x] Подписанные A/B OTA без потери данных для OnePlus 6T (`fajita`)
 - [x] 2-страничный плиточный рабочий стол и 11 пиксель-лоченных поз с анатомическим морганием
-- [x] Нативная двойная шторка (Dual Shade), плиточный Центр управления и тёмная OLED-палитра
+- [x] Нативная двойная шторка (Dual Shade), плиточный Центр управления с % яркости и тёмная OLED-палитра
 - [x] `priv-app` права, 17 системных действий помощницы и журнал отмены (`ActionJournal`)
 - [x] Гибридный мозг (Cloud OpenAI-compatible API + локальная `Qwen3.5-4B` офлайн)
 - [x] Проактивная забота (`CareEngine`) с уважением согласия в режиме уединения (`0.11.1`)
 - [x] Нативный `O(1)` hosts-блокер рекламы в `DnsResolver` и раздача VPN без рута
 - [x] Полный ребрендинг `glitchOS`, деблоат 16 приложений, Brave + минимальный Google Play
-- [ ] **KernelSU-Next** встроенный прямо в ядро 4.9.337 (переживает OTA)
-- [ ] Финальная бесшовная OLED-бутанимация `v4` для `1.0.0`
-- [ ] Стабильный релиз **`glitchOS 1.0.0`** с живой OTA-доставкой «по воздуху»
+- [x] **`KernelSU-Next v3.4.2`** встроенный прямо в ядро 4.9.337 (переживает OTA, управление в `Настройки → Система → glitchOS`)
+- [x] Финальная бесшовная OLED-бутанимация `v4` без рамки
+- [x] Стабильный релиз **`glitchOS 1.0.0`** с живой OTA-доставкой «по воздуху»
 
 ### 📱 Устройство и планы
 
 | Устройство | Кодовое имя | Статус |
 | :--- | :--- | :--- |
-| **OnePlus 6T / McLaren Edition** | `fajita` | Активная разработка · проверено на устройстве |
-| **POCO F7 Ultra** | *следующая цель* | Планируется после стабильной `1.0.0` |
+| **OnePlus 6T / McLaren Edition** | `fajita` | Стабильный релиз `1.0.0` · живая OTA |
+| **POCO F7 Ultra** | *следующая цель* | Планируется перенос после обкатки `1.0.0` |
+| **Экосистема glitchOS** | ПК / Ноутбук / Часы / VR | Дальние планы |
 
 ---
 
@@ -184,12 +185,13 @@ flowchart LR
 
 ## 🌐 English Overview
 
-**glitchOS** is an experimental, open-source **Android 15 (AOSP)** operating system crafted for the **OnePlus 6T / McLaren Edition (`fajita`)**. Instead of layering third-party workarounds on top of stock Android, glitchOS integrates its interface, AI assistant, privacy tools, and system actions natively across `SystemUI`, `frameworks/base`, `DnsResolver`, SELinux, and signed non-wiping A/B OTAs.
+**glitchOS** is an experimental, open-source **Android 15 (AOSP)** operating system crafted for the **OnePlus 6T / McLaren Edition (`fajita`)**. Instead of layering third-party workarounds on top of stock Android, glitchOS integrates its interface, AI assistant, privacy tools, kernel-level root/module support, and system actions natively across the kernel, `SystemUI`, `frameworks/base`, `DnsResolver`, SELinux, and signed non-wiping A/B OTAs.
 
 - **Living Hybrid AI Assistant:** Cloud OpenAI-compatible brain with automatic offline fallback to on-device **Qwen3.5-4B** (`llama.cpp`), 11 pixel-locked animated poses with 4-stage anatomical blinking, subtle visual glitch effects, and strict respect for user privacy & quiet mode.
 - **17 Native System Actions + Undo Journal:** Privileged system control over alarms, timers, reminders, DND, Wi-Fi, Bluetooth, brightness, flashlight, ringer, battery saver, hosts AdBlock, Private DNS, VPN tethering, app launching, screen time, and notification summaries (with prompt-injection protection) — every reversible action is logged in `ActionJournal`.
 - **Proactive Care (`CareEngine`):** Night DND & bedtime nudges, automatic battery saver at 15%, screen-time awareness, and morning briefs.
-- **Windows Mobile-Inspired Tile UI & Native Dual Shade:** 2-page finger-following tile launcher (`SwipePanel`), split notification shade / tile-styled Control Center, native OLED dark palette, and unified settings inside Android Settings (`System → glitchOS`).
-- **Clean & Rootless Networking:** Native `O(1)` hosts AdBlock inside `DnsResolver` (SELinux Enforcing), VPN hotspot tethering, 16 stock apps debloated, built-in Brave & minimal Google Play, and custom OLED bootanimation.
+- **KernelSU-Next v3.4.2 & Modules in System Settings:** Built directly into Linux 4.9.337 (survives A/B OTAs, hidden via `kernel_umount`, supports Magisk/KSU modules) with one-tap management from Android Settings (`System → glitchOS`).
+- **Windows Mobile-Inspired Tile UI & Native Dual Shade:** 2-page finger-following tile launcher (`SwipePanel`), split notification shade / tile-styled Control Center with brightness %, native OLED dark palette, and frameless OLED bootanimation `v4`.
+- **Clean & Fast Networking:** Native `O(1)` hosts AdBlock inside `DnsResolver` (SELinux Enforcing), VPN hotspot tethering, 16 stock apps debloated, built-in Brave & minimal Google Play.
 
-Latest signed build: [**`glitchOS 0.11.0`**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v0.11.0) · Source snapshot: [**`source-0.11.0`**](https://github.com/cfifBOOM/glitchOS/tree/source-0.11.0) · Full history: [**`CHANGELOG.md`**](CHANGELOG.md).
+Latest signed build: [**`glitchOS 1.0.0`**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v1.0.0) · Source snapshot: [**`source-1.0.0`**](https://github.com/cfifBOOM/glitchOS/tree/source-1.0.0) · Full history: [**`CHANGELOG.md`**](CHANGELOG.md).

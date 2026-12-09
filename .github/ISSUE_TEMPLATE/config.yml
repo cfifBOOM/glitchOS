@@ -3,6 +3,6 @@ contact_links:
   - name: Релизы и подписанные OTA-сборки
     url: https://github.com/cfifBOOM/glitchOS/releases
     about: Скачать актуальную подписанную сборку glitchOS для OnePlus 6T (fajita)
-  - name: Исходный код прошивки (ветка source-0.11.0)
-    url: https://github.com/cfifBOOM/glitchOS/tree/source-0.11.0
-    about: Патчи фреймворка, ContourHome, SELinux-политики и скрипты сборки
+  - name: Исходный код прошивки (ветка source-1.0.0)
+    url: https://github.com/cfifBOOM/glitchOS/tree/source-1.0.0
+    about: Патчи фреймворка, ядра (KernelSU-Next), ContourHome, SELinux-политики и скрипты сборки

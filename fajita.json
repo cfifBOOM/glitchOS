@@ -1,12 +1,12 @@
 {
   "response": [
     {
-      "datetime": 1796036179,
-      "filename": "glitchOS-0.11.0-20261130_110601-fajita.zip",
-      "id": "d072876831247655a4eb377aebdc3f0f6dd620ded523b3de7a085efbe66a96c5",
+      "datetime": 1796778935,
+      "filename": "glitchOS-1.0.0-20261209_012245-fajita.zip",
+      "id": "3941d230be9f225685c311b165f9c991a67326101b3fd152ae7150cd2121e8d5",
       "romtype": "unofficial",
-      "size": 1316069655,
-      "url": "https://github.com/cfifBOOM/glitchOS/releases/download/fajita-v0.11.0/glitchOS-0.11.0-20261130_110601-fajita.zip",
+      "size": 1329728805,
+      "url": "https://github.com/cfifBOOM/glitchOS/releases/download/fajita-v1.0.0/glitchOS-1.0.0-20261209_012245-fajita.zip",
       "version": "22.2"
     }
   ]
