@@ -1,7 +1,7 @@
 # Сборка glitchOS для OnePlus 6T
 
-Дерево Android: `/home/cfifboom/android/lineage`. Рабочие исходники помощницы:
-`/home/cfifboom/android/glitchos-dialog`. Результат: `../out/fajita`.
+Дерево Android: `$HOME/android/lineage`. Рабочие исходники помощницы:
+`$HOME/android/glitchos-dialog`. Результат: `../out/fajita`.
 База — LineageOS 22.2 / Android 15, `lineage_fajita-userdebug`, release `bp1a`.
 Действующие ключи находятся в `vendor/lineage-priv/keys`; сохранять их.
 
@@ -38,7 +38,7 @@ DIALOG_ABI=x86_64 bash tools/Build-Dialog.sh
 ## Сборка
 
 ```bash
-cd /home/cfifboom/android/glitchos-dialog
+cd $HOME/android/glitchos-dialog
 bash tools/Build-Rom.sh modules
 ```
 
