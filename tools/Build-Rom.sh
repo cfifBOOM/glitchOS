@@ -5,6 +5,8 @@ project_dir=$(cd "$(dirname "$0")/.." && pwd)
 tree=${GLITCHOS_ANDROID_TREE:-"$(dirname "$project_dir")/lineage"}
 export OUT_DIR=${OUT_DIR:-"$(dirname "$tree")/out/fajita"}
 export TARGET_PRODUCT=lineage_fajita TARGET_BUILD_VARIANT=userdebug TARGET_RELEASE=bp1a
+# Do not publish the account name or hostname of the build machine in build.prop.
+export BUILD_USERNAME=glitchos BUILD_HOSTNAME=glitchos-builder
 export LINEAGE_BUILD=fajita INLINE_KERNEL_BUILDING=true
 export SOONG_GOMEMLIMIT=${SOONG_GOMEMLIMIT:-10GiB} SOONG_GOGC=${SOONG_GOGC:-40}
 # Match Lineage's envsetup: kernel.mk uses this separately from Soong's Clang.
