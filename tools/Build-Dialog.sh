@@ -16,9 +16,26 @@ case "$abi" in
     *) echo "Unsupported Android ABI: $abi" >&2; exit 2 ;;
 esac
 out=${DIALOG_BUILD_DIR:-"$project/build/dialog-$abi"}
+# __FILE__ and assertion strings can retain these paths even after stripping the ELF.
+build_paths=("$project" "$(cd "$LLAMA_SRC" && pwd -P)" "$(cd "$ANDROID_NDK_HOME" && pwd -P)")
+build_aliases=(/src/glitchos /src/llama.cpp /toolchain/android-ndk)
+path_flags=()
+for i in "${!build_paths[@]}"; do
+    path_flags+=("-ffile-prefix-map=${build_paths[$i]}=${build_aliases[$i]}")
+done
+# CMake's flag strings are parsed into arguments; quote each complete mapping.
+cmake_path_flags=
+for flag in "${path_flags[@]}"; do
+    if [[ "$flag" == *\"* || "$flag" == *\\* || "$flag" == *$'\n'* ]]; then
+        echo "Unsupported character in path used for compiler remapping" >&2
+        exit 2
+    fi
+    cmake_path_flags+=" \"$flag\""
+done
 "$cmake" -S "$LLAMA_SRC" -B "$out" -G Ninja -DCMAKE_MAKE_PROGRAM="$ninja" \
     -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-31 -DANDROID_STL=c++_static \
+    -DCMAKE_C_FLAGS="$cmake_path_flags" -DCMAKE_CXX_FLAGS="$cmake_path_flags" \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF \
     "${cpu_flags[@]}" -DGGML_OPENMP=OFF -DGGML_CPU_KLEIDIAI=OFF \
     -DGGML_LLAMAFILE=OFF -DGGML_BACKEND_DL=OFF -DLLAMA_BUILD_COMMON=OFF \
@@ -30,12 +47,21 @@ sources="$project/native/dialog"
 compiler="$bin/$target-linux-android31-clang++"
 includes=(-I"$LLAMA_SRC/include" -I"$LLAMA_SRC/ggml/include")
 libs=("$out/src/libllama.a" "$out/ggml/src/libggml.a" "$out/ggml/src/libggml-cpu.a" "$out/ggml/src/libggml-base.a" -ldl -llog)
-"$compiler" -O2 -std=c++17 -static-libstdc++ "${includes[@]}" "$sources/dialog.cpp" \
+"$compiler" -O2 -std=c++17 -static-libstdc++ "${path_flags[@]}" "${includes[@]}" "$sources/dialog.cpp" \
     "$sources/bench.cpp" "${libs[@]}" -o "$out/glitchos-dialog-bench"
 "$compiler" -O2 -std=c++17 -static-libstdc++ -shared -fPIC -fvisibility=hidden \
-    -Wl,--exclude-libs,ALL -Wl,-soname,libglitchos_dialog.so -Wl,-z,defs "${includes[@]}" \
+    "${path_flags[@]}" -Wl,--exclude-libs,ALL -Wl,-soname,libglitchos_dialog.so -Wl,-z,defs "${includes[@]}" \
     "$sources/dialog.cpp" "$sources/jni.cpp" "${libs[@]}" -o "$out/libglitchos_dialog.so"
 "$bin/llvm-strip" "$out/glitchos-dialog-bench" "$out/libglitchos_dialog.so"
+# Check the finished artifacts, not just debug sections.
+for artifact in "$out/glitchos-dialog-bench" "$out/libglitchos_dialog.so"; do
+    for private_path in "${build_paths[@]}"; do
+        if LC_ALL=C grep -aFq -- "$private_path/" "$artifact"; then
+            echo "Build path remains embedded in $(basename "$artifact"); refusing to install" >&2
+            exit 1
+        fi
+    done
+done
 dest="$project/vendor/contour/home/native/$abi"
 mkdir -p "$dest"
 install -m 0644 "$out/libglitchos_dialog.so" "$dest/libglitchos_dialog.so"
