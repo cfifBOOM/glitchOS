@@ -1,7 +1,7 @@
 # Сборка glitchOS 0.5.0 для OnePlus 6T
 
-Дерево Android: `/home/cfifboom/android/lineage`. Рабочие исходники помощницы:
-`/home/cfifboom/android/glitchos-development`. Результат: `../out/fajita`.
+Дерево Android: `$HOME/android/lineage`. Рабочие исходники помощницы:
+`$HOME/android/glitchos-development`. Результат: `../out/fajita`.
 База — LineageOS 22.2 / Android 15, `lineage_fajita-userdebug`, release `bp1a`.
 Действующие ключи находятся в `vendor/lineage-priv/keys`; сохранять их.
 
@@ -25,7 +25,7 @@ Quickstep предоставляет список недавних прилож�
 ## Сборка
 
 ```bash
-cd /home/cfifboom/android/glitchos-development
+cd $HOME/android/glitchos-development
 bash tools/Build-Rom.sh modules
 ```
 
