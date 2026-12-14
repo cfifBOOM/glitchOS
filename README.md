@@ -4,7 +4,7 @@
 
 **An experimental Android 15 ROM for the OnePlus 6T, based on LineageOS 22.2.** At its core is Myata (Мята), an assistant with a local model, system commands and its own interface.
 
-[**Download release 1.0.0**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v1.0.0) · [Before installing](docs/INSTALL.md) · [Build guide](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/BUILDING.md) · [Changelog](CHANGELOG.md) · [Commercial integration](docs/COMMERCIAL.md)
+[**Download release 1.0.0**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v1.0.0) · [Before installing](docs/INSTALL.md) · [Build guide](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/BUILDING.md) · [Changelog](CHANGELOG.md) · [Support with a donation](https://www.donationalerts.com/r/cfifboom)
 
 > **Supported devices: OnePlus 6T and OnePlus 6T McLaren Edition (`fajita`) only.** No builds are available for the POCO F7 Ultra or other phones. Do not flash this ZIP on another device.
 
