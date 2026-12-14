@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero-banner.png" alt="glitchOS — Android 15 OS для OnePlus 6T (fajita)" width="100%" />
+<img src="assets/hero-banner.png" alt="MintGlitchØS — Android 15 OS для OnePlus 6T (fajita)" width="100%" />
 
 <br />
 <br />
@@ -19,9 +19,9 @@
 
 ---
 
-# glitchOS — прошивка Android 15 для OnePlus 6T (fajita)
+# MintGlitchØS — прошивка Android 15 для OnePlus 6T (fajita)
 
-**glitchOS** — авторская операционная система на базе **Android 15 (AOSP)** для **OnePlus 6T / McLaren Edition (`fajita`)**. Вместо набора сторонних костылей поверх стока система переписывается нативно на уровне фреймворка, `SystemUI`, `DnsResolver` и системного `priv-app`, а все обновления доставляются подписанными **A/B OTA** без потери данных.
+**MintGlitchØS** (MintGlitchOS, ранее glitchOS) — авторская операционная система на базе **Android 15 (AOSP)** для **OnePlus 6T / McLaren Edition (`fajita`)**. Вместо набора сторонних костылей поверх стока система переписывается нативно на уровне фреймворка, `SystemUI`, `DnsResolver` и системного `priv-app`, а все обновления доставляются подписанными **A/B OTA** без потери данных.
 
 В центре системы — **живая ИИ-помощница** с собственным характером и системными правами: она общается с тобой на одном экране, управляет телефоном напрямую без лишних подтверждений, ведёт журнал отменяемых действий и заботится о режиме сна, заряде и экранном времени.
 
@@ -136,6 +136,8 @@ flowchart LR
 
 ## 📂 Исходный код
 
+**Ветка устройства:** [`device/oneplus-6t-fajita`](https://github.com/cfifBOOM/glitchOS/tree/device/oneplus-6t-fajita) для OnePlus 6T / McLaren Edition. Она начата с `source-1.0.0` и не является каналом обновлений. POCO F7 Ultra остаётся в планах; установочного образа MintGlitchØS для него пока нет. Для новых устройств предполагается общая кодовая база с отдельными сборками, а не один ZIP для всех телефонов.
+
 > [!IMPORTANT]
 > **Экспериментальная ветка не является OTA-каналом.** Ветка [`experimental-patches`](https://github.com/cfifBOOM/glitchOS/tree/experimental-patches) предназначена для проверки изменений и может отличаться от релиза. Для установки используйте сборку из GitHub Releases и сверяйте её SHA-256 с записью в `fajita.json`. Наличие изменения в экспериментальной ветке не означает, что оно выпущено в OTA.
 
@@ -172,13 +174,13 @@ flowchart LR
 | :--- | :--- | :--- |
 | **OnePlus 6T / McLaren Edition** | `fajita` | Стабильный релиз `1.0.0` · живая OTA |
 | **POCO F7 Ultra** | *следующая цель* | Планируется перенос после обкатки `1.0.0` |
-| **Экосистема glitchOS** | ПК / Ноутбук / Часы / VR | Дальние планы |
+| **Экосистема MintGlitchØS** | ПК / Ноутбук / Часы / VR | Дальние планы |
 
 ---
 
 ## 💛 Поддержать разработку
 
-**glitchOS** — личный некоммерческий open-source проект. Платных подписок и закрытых функций не планируется; поддержка полностью добровольная.
+**MintGlitchØS** — личный некоммерческий open-source проект. Платных подписок и закрытых функций не планируется; поддержка полностью добровольная.
 
 <div align="center">
 
@@ -190,7 +192,7 @@ flowchart LR
 
 ## 🌐 English Overview
 
-**glitchOS** is an experimental, open-source **Android 15 (AOSP)** operating system crafted for the **OnePlus 6T / McLaren Edition (`fajita`)**. Instead of layering third-party workarounds on top of stock Android, glitchOS integrates its interface, AI assistant, privacy tools, kernel-level root/module support, and system actions natively across the kernel, `SystemUI`, `frameworks/base`, `DnsResolver`, SELinux, and signed non-wiping A/B OTAs.
+**MintGlitchØS** (MintGlitchOS) is an experimental, open-source **Android 15 (AOSP)** operating system crafted for the **OnePlus 6T / McLaren Edition (`fajita`)**. Instead of layering third-party workarounds on top of stock Android, MintGlitchØS integrates its interface, AI assistant, privacy tools, kernel-level root/module support, and system actions natively across the kernel, `SystemUI`, `frameworks/base`, `DnsResolver`, SELinux, and signed non-wiping A/B OTAs.
 
 - **Living Hybrid AI Assistant:** Cloud OpenAI-compatible brain with automatic offline fallback to on-device **Qwen3.5-4B** (`llama.cpp`), 11 pixel-locked animated poses with 4-stage anatomical blinking, subtle visual glitch effects, and strict respect for user privacy & quiet mode.
 - **17 Native System Actions + Undo Journal:** Privileged system control over alarms, timers, reminders, DND, Wi-Fi, Bluetooth, brightness, flashlight, ringer, battery saver, hosts AdBlock, Private DNS, VPN tethering, app launching, screen time, and notification summaries (with prompt-injection protection) — every reversible action is logged in `ActionJournal`.
