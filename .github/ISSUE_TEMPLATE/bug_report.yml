@@ -1,14 +1,24 @@
 name: Баг-репорт / Bug report
-description: Сообщить о проблеме в glitchOS на OnePlus 6T (fajita)
+description: Сообщить о проблеме в MintGlitchØS на OnePlus 6T (fajita)
 title: "[Bug]: "
 labels: ["bug"]
 body:
+  - type: dropdown
+    id: device
+    attributes:
+      label: Модель устройства
+      options:
+        - OnePlus 6T (fajita)
+        - OnePlus 6T McLaren Edition (fajita)
+        - Другая модель (официальная сборка не заявлена)
+    validations:
+      required: true
   - type: input
     id: version
     attributes:
-      label: Версия glitchOS
+      label: Версия прошивки
       description: Посмотри в «Настройки → О телефоне» или «Настройки → Система → glitchOS»
-      placeholder: "например, 0.11.0"
+      placeholder: "например, 1.0.0 и дата сборки"
     validations:
       required: true
   - type: dropdown
@@ -36,5 +46,5 @@ body:
     id: logs
     attributes:
       label: Логи (необязательно)
-      description: Фрагмент `adb logcat -b crash` или скриншот, если есть.
+      description: Приложите только нужный фрагмент или скриншот. Удалите токены, личные данные и переписки.
       render: shell

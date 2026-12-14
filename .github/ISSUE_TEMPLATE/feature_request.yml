@@ -7,7 +7,7 @@ body:
     id: idea
     attributes:
       label: Суть предложения
-      description: Что именно хотелось бы добавить или улучшить в glitchOS?
+      description: Что именно хотелось бы добавить или улучшить в MintGlitchØS?
     validations:
       required: true
   - type: textarea
