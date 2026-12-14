@@ -4,7 +4,7 @@
 
 **Экспериментальная прошивка Android 15 для OnePlus 6T на базе LineageOS 22.2.** В центре системы — Мята: помощница с локальной моделью, системными командами и собственным интерфейсом.
 
-[**Скачать релиз 1.0.0**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v1.0.0) · [Перед установкой](docs/INSTALL.md#русский) · [Инструкция по сборке](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/BUILDING.md) · [Журнал изменений](CHANGELOG.md)
+[**Скачать релиз 1.0.0**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v1.0.0) · [Перед установкой](docs/INSTALL.md#русский) · [Инструкция по сборке](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/BUILDING.md) · [Журнал изменений](CHANGELOG.md) · [Коммерческая интеграция](docs/COMMERCIAL.md#русский)
 
 > ZIP выпущен для **OnePlus 6T / 6T McLaren Edition**, кодовое имя **`fajita`**. Для **POCO F7 Ultra и других телефонов** сборок MintGlitchØS пока нет. Не устанавливайте этот ZIP на другое устройство.
 
