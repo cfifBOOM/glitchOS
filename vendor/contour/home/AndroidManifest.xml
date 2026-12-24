@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.contouros.home"
+    android:versionCode="27"
+    android:versionName="2.0.0">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" />
+    <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POWER_SAVER" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <queries>
+        <package android:name="com.android.launcher3" />
+        <package android:name="com.rifsxd.ksunext" />
+        <package android:name="com.topjohnwu.magisk" />
+        <package android:name="org.adaway" />
+        <package android:name="com.brave.browser" />
+        <package android:name="org.lineageos.jelly" />
+        <package android:name="com.android.chrome" />
+        <package android:name="org.mozilla.fenix" />
+        <package android:name="org.cromite.cromite" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="app.revanced.android.youtube" />
+        <package android:name="anddea.youtube" />
+        <package android:name="app.revanced.android.gms" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="com.radolyn.ayugram" />
+        <package android:name="com.google.android.gms" />
+        <package android:name="com.android.vending" />
+        <package android:name="com.google.android.gsf" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <application android:label="@string/app_name"
+        android:icon="@drawable/ic_contour"
+        android:theme="@style/ContourTheme"
+        android:supportsRtl="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:allowBackup="false">
+        <activity android:name=".HomeActivity"
+            android:theme="@style/ContourHomeTheme"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service android:name=".DialogService" android:process=":dialog" android:isolatedProcess="true"
+            android:exported="false" />
+        <service android:name=".SystemGlitchService" android:exported="false" />
+        <service android:name=".PhoneFinderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <service android:name=".CareListener"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".CareReceiver"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.PHONE_STATE" />
+                <action android:name="app.contouros.home.ACTION_MINI_MYATA" />
+            </intent-filter>
+        </receiver>
+        <activity android:name=".AssistantActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ConsoleActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".MyataGamesActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ChoiceWizardActivity"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <intent-filter>
+                <action android:name="app.contouros.home.ACTION_GLITCHOS_SETUP_WIZARD" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service android:name=".GlitchVpnService"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+        <activity android:name=".FinderAlertActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop" />
+        <activity android:name=".HomeSettingsActivity"
+            android:theme="@style/ObsidianSettings"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/home_settings_title"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity-alias android:name=".SettingsDisplayAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_display"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.display" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_display" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_display_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsDesktopAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_desktop"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.display" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_desktop" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_desktop_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsNotificationsAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_notifications"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.notifications" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_notifications" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_notifications_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsNetworkAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_network"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.wireless" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_network" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_network_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsHostsAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_hosts"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.wireless" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_hosts" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_hosts_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsBatteryAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_battery"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.battery" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_battery" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_battery_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsAiAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_ai"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.apps" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_ai" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_ai_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsAppsAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_apps"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.apps" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_apps" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_apps_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsPrivacyAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_privacy"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.privacy" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_privacy" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_privacy_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsSecurityAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_security"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.security" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_security" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_security_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsMorePrivacyAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_privacy"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.more_security_privacy_settings" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_moreprivacy" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_privacy_summary" />
+        </activity-alias>
+        <activity-alias android:name=".SettingsMoreSecurityAlias"
+            android:targetActivity=".HomeSettingsActivity"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/section_security"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category" android:value="com.android.settings.category.ia.more_security_privacy_settings" />
+            <meta-data android:name="com.android.settings.keyhint" android:value="contour_moresecurity" />
+            <meta-data android:name="com.android.settings.icon" android:resource="@drawable/ic_contour" />
+            <meta-data android:name="com.android.settings.icon_tintable" android:value="true" />
+            <meta-data android:name="com.android.settings.summary" android:resource="@string/section_security_summary" />
+        </activity-alias>
+        <service android:name=".ShowScreenTile"
+            android:label="@string/mint_screen_tile"
+            android:icon="@drawable/ic_mint_screen"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service android:name=".QuietTile"
+            android:label="@string/quiet_tile"
+            android:icon="@drawable/ic_contour"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

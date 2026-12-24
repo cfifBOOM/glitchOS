@@ -1,0 +1,2308 @@
+diff --git a/packages/SystemUI/res/drawable/brightness_progress_drawable.xml b/packages/SystemUI/res/drawable/brightness_progress_drawable.xml
+--- a/packages/SystemUI/res/drawable/brightness_progress_drawable.xml
++++ b/packages/SystemUI/res/drawable/brightness_progress_drawable.xml
+@@ -19,15 +19,12 @@
+             android:paddingMode="stack" >
+     <item android:id="@android:id/background"
+         android:gravity="center_vertical|fill_horizontal">
+-        <inset
+-            android:insetLeft="@dimen/rounded_slider_track_inset"
+-            android:insetRight="@dimen/rounded_slider_track_inset" >
+-            <shape>
+-                <size android:height="@dimen/rounded_slider_track_width" />
+-                <corners android:radius="@dimen/rounded_slider_track_corner_radius" />
+-                <solid android:color="?androidprv:attr/customColorShadeInactive" />
+-            </shape>
+-        </inset>
++        <shape>
++            <size android:height="@dimen/rounded_slider_height" />
++            <corners android:radius="@dimen/rounded_slider_corner_radius" />
++            <solid android:color="?androidprv:attr/customColorShadeInactive" />
++            <stroke android:width="@dimen/glitch_shade_edge_width" android:color="#38CBC3F3" />
++        </shape>
+     </item>
+     <item android:id="@android:id/progress"
+           android:gravity="center_vertical|fill_horizontal">
+diff --git a/packages/SystemUI/res/drawable/brightness_progress_full_drawable.xml b/packages/SystemUI/res/drawable/brightness_progress_full_drawable.xml
+--- a/packages/SystemUI/res/drawable/brightness_progress_full_drawable.xml
++++ b/packages/SystemUI/res/drawable/brightness_progress_full_drawable.xml
+@@ -22,7 +22,7 @@
+         android:height="@dimen/rounded_slider_height">
+         <shape>
+             <size android:height="@dimen/rounded_slider_height" />
+-            <solid android:color="?attr/shadeActive" />
++            <solid android:color="@*android:color/system_tertiary_dark" />
+             <corners android:radius="@dimen/rounded_slider_corner_radius"/>
+         </shape>
+     </item>
+diff --git a/packages/SystemUI/res/drawable/notification_material_bg.xml b/packages/SystemUI/res/drawable/notification_material_bg.xml
+--- a/packages/SystemUI/res/drawable/notification_material_bg.xml
++++ b/packages/SystemUI/res/drawable/notification_material_bg.xml
+@@ -26,6 +26,7 @@
+     <item>
+         <shape>
+             <solid android:color="@color/notification_state_color_default" />
++            <stroke android:width="@dimen/glitch_shade_edge_width" android:color="#2ECBC3F3" />
+         </shape>
+     </item>
+     <item android:id="@+id/notification_focus_overlay">
+diff --git a/packages/SystemUI/res/layout/qs_panel.xml b/packages/SystemUI/res/layout/qs_panel.xml
+--- a/packages/SystemUI/res/layout/qs_panel.xml
++++ b/packages/SystemUI/res/layout/qs_panel.xml
+@@ -41,6 +41,20 @@
+             android:clipToPadding="false"
+             android:clipChildren="false">
+ 
++            <TextView
++                android:id="@+id/glitch_control_center_title"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:paddingBottom="8dp"
++                android:accessibilityHeading="true"
++                android:fontFamily="sans-serif-medium"
++                android:gravity="start"
++                android:includeFontPadding="false"
++                android:letterSpacing="0"
++                android:text="@string/glitch_control_center_title"
++                android:textColor="?attr/onShadeInactive"
++                android:textSize="25sp" />
++
+             <include layout="@layout/qs_footer_impl" />
+         </com.android.systemui.qs.QSPanel>
+     </com.android.systemui.qs.NonInterceptingScrollView>
+diff --git a/packages/SystemUI/res/layout/qs_tile_label.xml b/packages/SystemUI/res/layout/qs_tile_label.xml
+--- a/packages/SystemUI/res/layout/qs_tile_label.xml
++++ b/packages/SystemUI/res/layout/qs_tile_label.xml
+@@ -39,6 +39,7 @@
+         android:singleLine="true"
+         android:focusable="false"
+         android:importantForAccessibility="no"
++        android:fontFamily="sans-serif-medium"
+         android:textAppearance="@style/TextAppearance.QS.TileLabel"/>
+ 
+     <com.android.systemui.util.DelayableMarqueeTextView
+@@ -53,6 +54,7 @@
+         android:visibility="gone"
+         android:focusable="false"
+         android:importantForAccessibility="no"
++        android:textSize="@dimen/glitch_qs_secondary_label_size"
+         android:textAppearance="@style/TextAppearance.QS.TileLabel.Secondary"
+         android:textColor="?attr/onShadeInactive"/>
+ 
+diff --git a/packages/SystemUI/res/layout/quick_settings_brightness_dialog.xml b/packages/SystemUI/res/layout/quick_settings_brightness_dialog.xml
+--- a/packages/SystemUI/res/layout/quick_settings_brightness_dialog.xml
++++ b/packages/SystemUI/res/layout/quick_settings_brightness_dialog.xml
+@@ -23,6 +23,34 @@
+         android:clipToPadding="false"
+         android:contentDescription="@string/accessibility_brightness"
+         android:importantForAccessibility="no" >
++
++        <LinearLayout
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_gravity="center_vertical"
++            android:layout_marginEnd="12dp"
++            android:minWidth="60dp"
++            android:orientation="vertical"
++            android:importantForAccessibility="noHideDescendants">
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:maxWidth="94dp"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:text="@string/quick_settings_brightness_dialog_title"
++                android:textColor="?attr/onShadeInactiveVariant"
++                android:textSize="12sp" />
++            <TextView
++                android:id="@+id/glitch_brightness_level"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:fontFamily="sans-serif-medium"
++                android:fontFeatureSettings="tnum"
++                android:textColor="?attr/onShadeInactive"
++                android:textSize="20sp" />
++        </LinearLayout>
+ 
+         <com.android.systemui.settings.brightness.ToggleSeekBar
+             android:id="@+id/slider"
+diff --git a/packages/SystemUI/res/values-ru/strings.xml b/packages/SystemUI/res/values-ru/strings.xml
+--- a/packages/SystemUI/res/values-ru/strings.xml
++++ b/packages/SystemUI/res/values-ru/strings.xml
+@@ -1513,4 +1513,18 @@
+     <string name="qs_edit_mode_category_unknown" msgid="509314252124053550">"Неизвестно"</string>
+     <string name="qs_edit_mode_reset_dialog_title" msgid="5344853290033761627">"Сбросить все параметры?"</string>
+     <string name="qs_edit_mode_reset_dialog_content" msgid="7474773130622653653">"Для всех параметров быстрых настроек будут восстановлены значения по умолчанию."</string>
++    <string name="glitch_control_center_title">Центр управления</string>
++    <string name="mint_cc_music" formatted="false">Музыка</string>
++    <string name="mint_cc_playing" formatted="false">Сейчас играет</string>
++    <string name="mint_cc_next" formatted="false">Следующий трек</string>
++    <string name="mint_cc_previous" formatted="false">Предыдущий трек</string>
++    <string name="mint_cc_chat" formatted="false">Чат с Мятой</string>
++    <string name="mint_cc_volume" formatted="false">Громкость мультимедиа</string>
++    <string name="mint_cc_mixer" formatted="false">Громкость приложений</string>
++    <string name="mint_cc_locked" formatted="false">Для доступа разблокируй телефон и проверь ограничения звука</string>
++    <string name="mint_cc_unavailable" formatted="false">Воспроизведение недоступно. Открой микшер заново.</string>
++    <string name="mint_cc_sound" formatted="false">Настройки звука</string>
++    <string name="mint_cc_empty" formatted="false">Включи музыку, видео или игру в поддерживаемом приложении.</string>
++    <string name="mint_cc_hint" formatted="false">Только для текущего воспроизведения. 100% снимает ограничение.</string>
++    <string name="mint_cc_auto" formatted="false">Автояркость</string>
+ </resources>
+diff --git a/packages/SystemUI/res/values/dimens.xml b/packages/SystemUI/res/values/dimens.xml
+--- a/packages/SystemUI/res/values/dimens.xml
++++ b/packages/SystemUI/res/values/dimens.xml
+@@ -317,7 +317,7 @@
+     <dimen name="notification_min_interaction_height">40dp</dimen>
+ 
+     <!-- Radius for notifications corners without adjacent notifications -->
+-    <dimen name="notification_corner_radius">28dp</dimen>
++    <dimen name="notification_corner_radius">12dp</dimen>
+ 
+     <!-- Stroke width for notifications focus state overlay, see id/notification_focus_outline -->
+     <dimen name="notification_focus_stroke_width">3dp</dimen>
+@@ -326,7 +326,7 @@
+     <dimen name="notification_corner_animation_distance">48dp</dimen>
+ 
+     <!-- Radius for notifications corners with adjacent notifications -->
+-    <dimen name="notification_corner_radius_small">4dp</dimen>
++    <dimen name="notification_corner_radius_small">6dp</dimen>
+ 
+     <!-- the padding of the shelf icon container -->
+     <dimen name="shelf_icon_container_padding">13dp</dimen>
+@@ -677,9 +677,9 @@
+     <!-- The size of the gesture span needed to activate the "pull" notification expansion -->
+     <dimen name="pull_span_min">25dp</dimen>
+ 
+-    <dimen name="qs_corner_radius">28dp</dimen>
+-    <dimen name="qs_tile_height">80dp</dimen>
+-    <dimen name="qs_tile_margin_horizontal">8dp</dimen>
++    <dimen name="qs_corner_radius">10dp</dimen>
++    <dimen name="qs_tile_height">76dp</dimen>
++    <dimen name="qs_tile_margin_horizontal">6dp</dimen>
+     <dimen name="qs_tile_margin_vertical">@dimen/qs_tile_margin_horizontal</dimen>
+     <dimen name="qs_tile_margin_top_bottom">4dp</dimen>
+     <dimen name="qs_brightness_margin_top">8dp</dimen>
+@@ -707,10 +707,10 @@
+     <dimen name="qs_customize_internal_side_paddings">8dp</dimen>
+     <dimen name="qs_icon_size">20dp</dimen>
+     <dimen name="qs_side_view_size">28dp</dimen>
+-    <dimen name="qs_label_container_margin">10dp</dimen>
++    <dimen name="qs_label_container_margin">8dp</dimen>
+     <dimen name="qs_quick_tile_size">60dp</dimen>
+     <dimen name="qs_tile_padding">12dp</dimen>
+-    <dimen name="qs_tile_start_padding">16dp</dimen>
++    <dimen name="qs_tile_start_padding">12dp</dimen>
+     <dimen name="qs_drawable_end_margin">4dp</dimen>
+     <dimen name="qs_page_indicator_width">16dp</dimen>
+     <dimen name="qs_page_indicator_height">8dp</dimen>
+@@ -718,6 +718,14 @@
+          Scaled @dimen/qs_page_indicator-width by .4f.
+     -->
+     <dimen name="qs_page_indicator_dot_width">6.4dp</dimen>
++    <dimen name="glitch_qs_icon_well_size">32dp</dimen>
++    <dimen name="glitch_shade_edge_width">1dp</dimen>
++    <dimen name="glitch_qs_secondary_label_size">12sp</dimen>
++    <dimen name="glitch_qs_featured_label_size">18sp</dimen>
++    <dimen name="glitch_qs_compact_label_size">13sp</dimen>
++    <dimen name="glitch_qs_compact_height">88dp</dimen>
++    <dimen name="glitch_qs_featured_extra_height">26dp</dimen>
++    <dimen name="glitch_qs_card_inset">8dp</dimen>
+     <dimen name="qs_tile_text_size">14sp</dimen>
+     <dimen name="qs_panel_padding">16dp</dimen>
+     <dimen name="qs_dual_tile_padding_horizontal">6dp</dimen>
+@@ -761,7 +769,7 @@
+     <dimen name="z_distance_between_notifications">0.5dp</dimen>
+ 
+     <!-- The height of the divider between the individual notifications. -->
+-    <dimen name="notification_divider_height">2dp</dimen>
++    <dimen name="notification_divider_height">6dp</dimen>
+ 
+     <!-- The min distance the notifications should be from the lock icon on the lock screen. -->
+     <dimen name="min_lock_icon_padding">48dp</dimen>
+@@ -1704,7 +1712,7 @@
+ 
+     <dimen name="rounded_slider_height">48dp</dimen>
+     <!-- rounded_slider_height / 2 -->
+-    <dimen name="rounded_slider_corner_radius">24dp</dimen>
++    <dimen name="rounded_slider_corner_radius">10dp</dimen>
+     <dimen name="rounded_slider_icon_size">20dp</dimen>
+     <!-- (rounded_slider_height - rounded_slider_icon_size) / 2 -->
+     <dimen name="rounded_slider_icon_inset">14dp</dimen>
+diff --git a/packages/SystemUI/res/values/strings.xml b/packages/SystemUI/res/values/strings.xml
+--- a/packages/SystemUI/res/values/strings.xml
++++ b/packages/SystemUI/res/values/strings.xml
+@@ -4051,4 +4051,18 @@
+     <string name="qs_edit_mode_reset_dialog_content">
+         All Quick Settings tiles will reset to the device’s original settings
+     </string>
++    <string name="glitch_control_center_title">Control center</string>
++    <string name="mint_cc_music" formatted="false">Media</string>
++    <string name="mint_cc_playing" formatted="false">Now playing</string>
++    <string name="mint_cc_next" formatted="false">Next track</string>
++    <string name="mint_cc_previous" formatted="false">Previous track</string>
++    <string name="mint_cc_chat" formatted="false">Chat with Mint</string>
++    <string name="mint_cc_volume" formatted="false">Media volume</string>
++    <string name="mint_cc_mixer" formatted="false">App volume</string>
++    <string name="mint_cc_locked" formatted="false">Unlock to adjust volume if allowed</string>
++    <string name="mint_cc_unavailable" formatted="false">Playback unavailable. Reopen the mixer.</string>
++    <string name="mint_cc_sound" formatted="false">Sound settings</string>
++    <string name="mint_cc_empty" formatted="false">Start music, a video or a game in a supported app.</string>
++    <string name="mint_cc_hint" formatted="false">For current playback only. 100% removes attenuation.</string>
++    <string name="mint_cc_auto" formatted="false">Automatic brightness</string>
+ </resources>
+diff --git a/packages/SystemUI/res/values/styles.xml b/packages/SystemUI/res/values/styles.xml
+--- a/packages/SystemUI/res/values/styles.xml
++++ b/packages/SystemUI/res/values/styles.xml
+@@ -766,7 +766,8 @@
+         parent="@android:style/Widget.DeviceDefault.Button.Borderless">
+         <item name="android:textColor">?androidprv:attr/materialColorOnSurface</item>
+         <item name="android:textAllCaps">false</item>
+-        <item name="android:textSize">14sp</item>
++        <item name="android:textSize">17sp</item>
++        <item name="android:fontFamily">sans-serif-medium</item>
+         <item name="android:minWidth">0dp</item>
+     </style>
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/MintAudioMixer.java b/packages/SystemUI/src/com/android/systemui/qs/MintAudioMixer.java
+new file mode 100644
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/qs/MintAudioMixer.java
+@@ -0,0 +1,188 @@
++/*
++ * Copyright (C) 2026 MintGlitchOS contributors
++ * Licensed under the Apache License, Version 2.0
++ */
++package com.android.systemui.qs;
++
++import android.app.ActivityManager;
++import android.app.KeyguardManager;
++import android.content.Context;
++import android.content.Intent;
++import android.content.pm.PackageManager;
++import android.media.AudioAttributes;
++import android.media.AudioManager;
++import android.media.AudioPlaybackConfiguration;
++import android.media.PlayerProxy;
++import android.media.VolumeShaper;
++import android.os.UserHandle;
++import android.os.UserManager;
++import android.provider.Settings;
++import android.util.SparseIntArray;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.SeekBar;
++import android.widget.TextView;
++
++import com.android.systemui.res.R;
++import com.android.systemui.statusbar.phone.SystemUIDialog;
++
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++
++/** Per-session attenuation. Never alter the multiplier used to mute players during calls. */
++final class MintAudioMixer {
++    // IDs 1..4 are used by PlaybackActivityMonitor. Players own the lifetime of the curve.
++    private static final int CURVE = 5;
++    private static final SparseIntArray levels = new SparseIntArray();
++    private final Context context;
++    private final AudioManager audio;
++
++    private MintAudioMixer(Context c) {
++        context = c;
++        audio = c.getSystemService(AudioManager.class);
++    }
++
++    private boolean unlocked() {
++        return ActivityManager.getCurrentUser() == context.getUserId()
++                && !context.getSystemService(KeyguardManager.class).isKeyguardLocked()
++                && !context.getSystemService(UserManager.class)
++                        .hasUserRestriction(UserManager.DISALLOW_ADJUST_VOLUME)
++                && !audio.isVolumeFixed();
++    }
++
++    private static boolean eligible(AudioPlaybackConfiguration p, int userId) {
++        int uid = p.getClientUid();
++        int usage = p.getAudioAttributes().getUsage();
++        int type = p.getPlayerType();
++        return p.isActive() && UserHandle.isApp(uid) && UserHandle.getUserId(uid) == userId
++                && (usage == AudioAttributes.USAGE_MEDIA || usage == AudioAttributes.USAGE_GAME)
++                && (type == AudioPlaybackConfiguration.PLAYER_TYPE_JAM_AUDIOTRACK
++                || type == AudioPlaybackConfiguration.PLAYER_TYPE_JAM_MEDIAPLAYER);
++    }
++
++    static void open(Context c) {
++        try {
++            MintAudioMixer mixer = new MintAudioMixer(c);
++            if (mixer.unlocked()) mixer.show();
++            else android.widget.Toast.makeText(c, R.string.mint_cc_locked,
++                    android.widget.Toast.LENGTH_SHORT).show();
++        } catch (RuntimeException unavailable) {
++            android.widget.Toast.makeText(c, R.string.mint_cc_unavailable,
++                    android.widget.Toast.LENGTH_SHORT).show();
++        }
++    }
++
++    private String name(int uid) {
++        PackageManager pm = context.getPackageManager();
++        String[] pkgs = pm.getPackagesForUid(uid);
++        if (pkgs != null && pkgs.length == 1) {
++            try {
++                return pm.getApplicationLabel(pm.getApplicationInfo(pkgs[0], 0))
++                        .toString().replace('\n',' ').replace('\r',' ');
++            } catch (PackageManager.NameNotFoundException ignored) { }
++        }
++        return "UID " + uid;
++    }
++
++    private void show() {
++        int pad = Math.round(context.getResources().getDisplayMetrics().density * 20);
++        SystemUIDialog dialog = new SystemUIDialog(context);
++        dialog.setTitle(R.string.mint_cc_mixer);
++        ScrollView scroll = new ScrollView(context);
++        LinearLayout rows = new LinearLayout(context);
++        rows.setOrientation(LinearLayout.VERTICAL);
++        rows.setPadding(pad, pad, pad, pad);
++        scroll.addView(rows);
++        Map<Integer, List<Integer>> active = new LinkedHashMap<>();
++        List<AudioPlaybackConfiguration> players = audio.getActivePlaybackConfigurations();
++        for (int i = levels.size()-1; i >= 0; --i) {
++            int id = levels.keyAt(i);
++            if (players.stream().noneMatch(p -> p.getPlayerInterfaceId() == id))
++                levels.removeAt(i);
++        }
++        for (AudioPlaybackConfiguration p : players) {
++            if (eligible(p, context.getUserId()) && p.getPlayerProxy() != null)
++                active.computeIfAbsent(p.getClientUid(), k -> new ArrayList<>())
++                        .add(p.getPlayerInterfaceId());
++        }
++        TextView hint = new TextView(context);
++        hint.setText(active.isEmpty() ? R.string.mint_cc_empty : R.string.mint_cc_hint);
++        rows.addView(hint);
++        active.forEach((uid, ids) -> {
++            String title = name(uid);
++            TextView label = new TextView(context);
++            label.setPadding(0,pad,0,0);
++            label.setMaxLines(2);
++            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
++            rows.addView(label);
++            SeekBar slider = new SeekBar(context);
++            slider.setMax(100);
++            slider.setMinHeight(pad * 3);
++            slider.setContentDescription(title);
++            slider.setFilterTouchesWhenObscured(true);
++            int initial = levels.get(ids.get(0),100);
++            slider.setProgress(initial);
++            label.setText(title + "  ·  " + initial + "%");
++            slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
++                boolean tracking;
++                @Override public void onProgressChanged(SeekBar s, int progress, boolean user) {
++                    if (!user) return;
++                    label.setText(title + "  ·  " + progress + "%");
++                    if (!tracking) apply(s);
++                }
++                @Override public void onStartTrackingTouch(SeekBar s) { tracking = true; }
++                @Override public void onStopTrackingTouch(SeekBar s) {
++                    tracking = false;
++                    apply(s);
++                }
++                private void apply(SeekBar s) {
++                    try {
++                        if (unlocked() && change(uid, ids, s.getProgress())) return;
++                    } catch (RuntimeException ignored) { }
++                    label.setText(R.string.mint_cc_unavailable);
++                    s.setEnabled(false);
++                }
++            });
++            rows.addView(slider);
++        });
++        dialog.setView(scroll);
++        dialog.setPositiveButton(android.R.string.ok, null);
++        dialog.setNeutralButton(R.string.mint_cc_sound, (d, which) -> {
++            try {
++                if (!unlocked()) return;
++                Intent i = new Intent(Settings.ACTION_SOUND_SETTINGS)
++                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++                context.getSystemService(android.app.StatusBarManager.class).collapsePanels();
++                context.startActivity(i);
++            } catch (RuntimeException ignored) { }
++        });
++        dialog.show();
++    }
++
++    private boolean change(int uid, List<Integer> ids, int value) {
++        boolean any = false;
++        float gain = Math.max(0, Math.min(100, value)) / 100f;
++        for (AudioPlaybackConfiguration p : audio.getActivePlaybackConfigurations()) {
++            int id = p.getPlayerInterfaceId();
++            if (p.getClientUid() != uid || !ids.contains(id) || !eligible(p, context.getUserId()))
++                continue;
++            PlayerProxy proxy = p.getPlayerProxy();
++            if (proxy == null) continue;
++            if (value == 100) {
++                proxy.applyVolumeShaper(new VolumeShaper.Configuration(CURVE),
++                        new VolumeShaper.Operation.Builder().terminate().build());
++                levels.delete(id);
++            } else {
++                VolumeShaper.Configuration curve = new VolumeShaper.Configuration.Builder()
++                        .setId(CURVE).setDuration(60)
++                        .setCurve(new float[]{0f,1f},new float[]{gain,gain}).build();
++                proxy.applyVolumeShaper(curve, VolumeShaper.Operation.PLAY);
++                levels.put(id, value);
++            }
++            any = true;
++        }
++        return any;
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/MintControlCenter.java b/packages/SystemUI/src/com/android/systemui/qs/MintControlCenter.java
+new file mode 100644
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/qs/MintControlCenter.java
+@@ -0,0 +1,508 @@
++/*
++ * Copyright (C) 2026 MintGlitchOS contributors
++ * Licensed under the Apache License, Version 2.0
++ */
++package com.android.systemui.qs;
++
++import android.content.Context;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.PackageManager;
++import android.content.res.Configuration;
++import android.content.res.Resources;
++import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
++import android.graphics.drawable.GradientDrawable;
++import android.media.AudioManager;
++import android.os.UserManager;
++import android.provider.Settings;
++import android.text.TextUtils;
++import android.view.Gravity;
++import android.view.KeyEvent;
++import android.view.MotionEvent;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.FrameLayout;
++import android.widget.ImageButton;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.SeekBar;
++import android.widget.TextView;
++
++import androidx.core.graphics.drawable.RoundedBitmapDrawable;
++import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory;
++
++import com.android.settingslib.utils.ThreadUtils;
++import com.android.systemui.plugins.qs.QSTile;
++import com.android.systemui.qs.QSPanelControllerBase.TileRecord;
++import com.android.systemui.settings.brightness.MintLevel;
++import com.android.systemui.qs.tileimpl.QSTileViewImpl;
++import com.android.systemui.res.R;
++import com.android.systemui.settings.brightness.BrightnessSliderView;
++
++import java.lang.ref.WeakReference;
++import java.util.ArrayList;
++
++/** Expanded portrait panel only. Pin the real QSTileViews, never copies of their actions. */
++final class MintControlCenter extends LinearLayout {
++    private static final int PANEL = 0xff161d25;
++    private static final int INK = 0xffeff4f8;
++    private static final String MINT_HOME = "app.contouros.home";
++    private static volatile Bitmap sMintPortrait;
++    private final ArrayList<TileRecord> pinned = new ArrayList<>();
++    // User-selected records are owned by QSHost. Only absent radio specs need one-off tiles.
++    private final TileRecord[] temporary = new TileRecord[4];
++    private final View[] radios = new View[4];
++    private int owner = -1;
++    private final FrameLayout signals;
++    private final TextView volumeLevel;
++    private final LinearLayout actions;
++    private final BrightnessSliderView brightness;
++    private final AudioManager audio;
++    private final SeekBar volume;
++    private final ImageButton play;
++    private final ImageButton mixer;
++    private final TextView music;
++    private boolean listening;
++    private boolean dragging;
++
++    static boolean supported(Context c) {
++        Configuration config = c.getResources().getConfiguration();
++        return config.orientation == Configuration.ORIENTATION_PORTRAIT
++                && config.screenWidthDp >= 360 && config.screenWidthDp < 600
++                && config.screenHeightDp >= 560 && config.fontScale <= 1.3f
++                && Settings.Secure.getInt(c.getContentResolver(), "glitchos_shade_mode", 1) != 0
++                && Settings.Secure.getInt(c.getContentResolver(), "glitchos_cc_vertical", 1) != 0
++                && Settings.Secure.getInt(c.getContentResolver(), "glitchos_cc_featured", 1) != 0;
++    }
++
++    private int dp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++
++    private GradientDrawable surface(int fill, int radius) {
++        GradientDrawable g = new GradientDrawable();
++        g.setColor(fill);
++        g.setCornerRadius(dp(radius));
++        g.setStroke(Math.max(1, dp(1)), 0x2ecbc3f3);
++        return g;
++    }
++
++    private LayoutParams half(int gap) {
++        LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
++        lp.setMarginEnd(dp(gap));
++        return lp;
++    }
++
++    private LinearLayout row(boolean squares) {
++        LinearLayout row = new LinearLayout(getContext()) {
++            @Override protected void onMeasure(int ws, int hs) {
++                int width = MeasureSpec.getSize(ws);
++                int side = ObsidianGeometry.half(width, dp(ObsidianGeometry.GAP));
++                int height = squares ? side : dp(ObsidianGeometry.ACTIONS);
++                int w = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY);
++                int h = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY);
++                getChildAt(0).measure(w, h);
++                getChildAt(1).measure(w, h);
++                setMeasuredDimension(width, height);
++            }
++
++            @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
++                for (int i = 0; i < 2; i++) {
++                    View child = getChildAt(i);
++                    int w = child.getMeasuredWidth();
++                    int x = ((i == 0) == isLayoutRtl()) ? getWidth() - w : 0;
++                    child.layout(x, 0, x + w, getHeight());
++                }
++            }
++        };
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
++        lp.bottomMargin = dp(ObsidianGeometry.GAP);
++        addView(row, lp);
++        return row;
++    }
++
++    // Use the very same tile art as PresenceView. No package code is loaded.
++    // Only the small decoded bitmap survives panel recreation, never a View or Context.
++    private static synchronized Bitmap loadMintPortrait(PackageManager pm) {
++        if (sMintPortrait != null) return sMintPortrait;
++        try {
++            ApplicationInfo home = pm.getApplicationInfo(MINT_HOME, PackageManager.MATCH_SYSTEM_ONLY);
++            Resources res = pm.getResourcesForApplication(home);
++            int id = res.getIdentifier("assistant_tile_cheek", "drawable", MINT_HOME);
++            if (id == 0) return null;
++            BitmapFactory.Options opts = new BitmapFactory.Options();
++            opts.inScaled = false;
++            opts.inJustDecodeBounds = true;
++            BitmapFactory.decodeResource(res, id, opts);
++            if (opts.outWidth <= 0 || opts.outWidth != opts.outHeight || opts.outWidth > 512) {
++                return null;
++            }
++            opts.inJustDecodeBounds = false;
++            opts.inSampleSize = opts.outWidth >= 320 ? 2 : 1;
++            sMintPortrait = BitmapFactory.decodeResource(res, id, opts);
++            return sMintPortrait;
++        } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
++            // Missing or invalid optional art must never prevent opening the shade.
++            return null;
++        }
++    }
++
++    private static void showMintPortrait(TextView chat, Bitmap portrait, int size) {
++        RoundedBitmapDrawable icon = RoundedBitmapDrawableFactory.create(
++                chat.getResources(), portrait);
++        icon.setCircular(true);
++        icon.setFilterBitmap(true);
++        icon.setBounds(0, 0, size, size);
++        chat.setCompoundDrawablesRelative(icon, null, null, null);
++    }
++
++    private static void bindMintPortrait(TextView chat, int size) {
++        Bitmap cached = sMintPortrait;
++        if (cached != null) {
++            showMintPortrait(chat, cached, size);
++            return;
++        }
++        WeakReference<TextView> target = new WeakReference<>(chat);
++        PackageManager pm = chat.getContext().getPackageManager();
++        ThreadUtils.postOnBackgroundThread(() -> {
++            Bitmap portrait = loadMintPortrait(pm);
++            if (portrait == null) return;
++            ThreadUtils.postOnMainThread(() -> {
++                TextView view = target.get();
++                if (view != null) showMintPortrait(view, portrait, size);
++            });
++        });
++    }
++
++    private TextView label(int text, int sp) {
++        TextView v = new TextView(getContext());
++        v.setText(text);
++        v.setTextColor(INK);
++        v.setTextSize(sp);
++        v.setGravity(Gravity.CENTER);
++        v.setSingleLine(true);
++        v.setEllipsize(TextUtils.TruncateAt.END);
++        return v;
++    }
++
++    private ImageButton button(int image, int text) {
++        ImageButton b = new ImageButton(getContext());
++        b.setImageResource(image);
++        b.setColorFilter(INK);
++        b.setPadding(dp(7), dp(7), dp(7), dp(7));
++        b.setBackgroundResource(android.R.drawable.list_selector_background);
++        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
++        b.setContentDescription(getContext().getString(text));
++        return b;
++    }
++
++    private ImageButton transport(LinearLayout parent, int image, int text, int key) {
++        ImageButton b = button(image, text);
++        b.setOnClickListener(v -> {
++            try {
++                audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
++                audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
++            } catch (SecurityException ignored) { }
++        });
++        parent.addView(b, half(0));
++        return b;
++    }
++
++    MintControlCenter(Context c, BrightnessSliderView original, OnClickListener chatAction) {
++        super(c);
++        audio = c.getSystemService(AudioManager.class);
++        setOrientation(VERTICAL);
++        LinearLayout upper = row(true);
++        signals = new FrameLayout(c) {
++            @Override protected void onMeasure(int ws, int hs) {
++                int side = MeasureSpec.getSize(ws);
++                int gap = dp(ObsidianGeometry.GAP);
++                int cell = ObsidianGeometry.half(side - 2 * gap, gap);
++                int spec = MeasureSpec.makeMeasureSpec(cell, MeasureSpec.EXACTLY);
++                for (View radio : radios) if (radio != null) radio.measure(spec, spec);
++                setMeasuredDimension(side, side);
++            }
++
++            @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
++                int gap = dp(ObsidianGeometry.GAP);
++                for (int i = 0; i < radios.length; i++) {
++                    View v = radios[i];
++                    if (v == null) continue;
++                    int x = ObsidianGeometry.coordinate(i, true, isLayoutRtl(), getWidth(), gap);
++                    int y = ObsidianGeometry.coordinate(i, false, false, getHeight(), gap);
++                    v.layout(x, y, x + v.getMeasuredWidth(), y + v.getMeasuredHeight());
++                }
++            }
++        };
++        signals.setBackground(surface(0xff121922, 8));
++        upper.addView(signals);
++
++        // Keep artwork, metadata, routing and privacy policy in the native MediaHost.
++        LinearLayout player = new LinearLayout(c);
++        player.setOrientation(VERTICAL);
++        player.setGravity(Gravity.CENTER);
++        player.setBackground(surface(0xff101620, 8));
++        upper.addView(player);
++        ImageView glyph = new ImageView(c);
++        glyph.setImageResource(R.drawable.ic_music_note);
++        glyph.setColorFilter(0xffbbf2cf);
++        player.addView(glyph, dp(32), dp(32));
++        music = label(R.string.mint_cc_music, 14);
++        player.addView(music, LayoutParams.MATCH_PARENT, dp(35));
++        LinearLayout keys = new LinearLayout(c);
++        player.addView(keys, LayoutParams.MATCH_PARENT, dp(48));
++        transport(keys, android.R.drawable.ic_media_previous, R.string.mint_cc_previous,
++                KeyEvent.KEYCODE_MEDIA_PREVIOUS);
++        play = transport(keys, android.R.drawable.ic_media_play, R.string.keyboard_key_media_play_pause,
++                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
++        play.setBackground(surface(0xffb3ebd5, 8));
++        play.setColorFilter(0xff14251e);
++        transport(keys, android.R.drawable.ic_media_next, R.string.mint_cc_next,
++                KeyEvent.KEYCODE_MEDIA_NEXT);
++
++        LinearLayout lower = row(false);
++        actions = new LinearLayout(c);
++        actions.setOrientation(VERTICAL);
++        lower.addView(actions);
++        TextView chat = label(R.string.mint_cc_chat, 14);
++        chat.setBackground(surface(0xff1d2b30, 8));
++        chat.setSingleLine(false);
++        chat.setMaxLines(2);
++        chat.setOnClickListener(chatAction);
++        chat.setFocusable(true);
++        chat.setFilterTouchesWhenObscured(true);
++        chat.setTextColor(0xffbbf2cf);
++        bindMintPortrait(chat, dp(28));
++        chat.setCompoundDrawablePadding(dp(4));
++        chat.setPaddingRelative(dp(8),0,dp(6),0);
++        actions.addView(chat, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
++
++        LinearLayout levels = new LinearLayout(c);
++        lower.addView(levels);
++        brightness = original;
++        brightness.setMintVertical(true);
++        levels.addView(brightness, half(ObsidianGeometry.LEVEL_GAP));
++        LinearLayout sound = new LinearLayout(c);
++        sound.setOrientation(VERTICAL);
++        levels.addView(sound, half(0));
++        volume = new SeekBar(c);
++        volume.setContentDescription(c.getString(R.string.mint_cc_volume));
++        volume.setThumb(null);
++        volume.setPadding(0, 0, 0, 0);
++        volume.setBackground(null);
++        volume.setSplitTrack(false);
++        volume.setLayoutDirection(LAYOUT_DIRECTION_LTR);
++        MintLevel.apply(volume);
++        volumeLevel = label(R.string.mint_cc_volume, 12);
++        volumeLevel.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
++        volumeLevel.setBackground(surface(0xe01b2026, 8));
++        volumeLevel.setPadding(dp(4), dp(1), dp(4), dp(1));
++        showVolume(volume.getProgress());
++        volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
++            @Override public void onProgressChanged(SeekBar s, int progress, boolean user) {
++                showVolume(progress);
++                if (!user || !s.isEnabled() || !listening) return;
++                try {
++                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0);
++                } catch (SecurityException | IllegalArgumentException ignored) {
++                    s.setEnabled(false);
++                }
++            }
++            @Override public void onStartTrackingTouch(SeekBar s) { dragging = true; }
++            @Override public void onStopTrackingTouch(SeekBar s) { dragging = false; }
++        });
++        FrameLayout level = new FrameLayout(c) {
++            @Override protected void onMeasure(int ws, int hs) {
++                super.onMeasure(ws, hs);
++                volume.measure(hs, ws);
++            }
++            @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
++                super.onLayout(changed, l, t, r, b);
++                int x = (getWidth()-getHeight())/2;
++                volume.layout(x, -x, x+getHeight(), -x+getWidth());
++            }
++            @Override public boolean dispatchTouchEvent(MotionEvent e) {
++                if (e.getActionMasked() == MotionEvent.ACTION_DOWN)
++                    getParent().requestDisallowInterceptTouchEvent(true);
++                return super.dispatchTouchEvent(e);
++            }
++        };
++        level.setBackground(surface(0xff1a222b, 8));
++        level.setClipToOutline(true);
++        volume.setRotation(-90);
++        level.addView(volume, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
++        FrameLayout.LayoutParams pct = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT,
++                LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
++        pct.topMargin = dp(9);
++        level.addView(volumeLevel, pct);
++        ImageView speaker = new ImageView(c);
++        speaker.setImageResource(R.drawable.ic_volume_media);
++        speaker.setColorFilter(INK);
++        speaker.setBackground(surface(0xb0222732, 18));
++        speaker.setPadding(dp(5),dp(5),dp(5),dp(5));
++        FrameLayout.LayoutParams badge = new FrameLayout.LayoutParams(dp(34), dp(34),
++                Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
++        badge.bottomMargin = dp(13);
++        level.addView(speaker, badge);
++        sound.addView(level, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
++        mixer = button(R.drawable.ic_settings_24dp, R.string.mint_cc_mixer);
++        mixer.setBackground(surface(PANEL, 8));
++        mixer.setColorFilter(0xffbbf2cf);
++        mixer.setFilterTouchesWhenObscured(true);
++        mixer.setOnClickListener(v -> MintAudioMixer.open(c));
++        LayoutParams mix = new LayoutParams(LayoutParams.MATCH_PARENT, dp(ObsidianGeometry.BUTTON));
++        mix.topMargin = dp(ObsidianGeometry.LEVEL_GAP);
++        sound.addView(mixer, mix);
++    }
++
++    private void showVolume(int level) {
++        int span = volume.getMax() - volume.getMin();
++        double pct = span > 0 ? (level - volume.getMin()) / (double) span : 0;
++        volumeLevel.setText(java.text.NumberFormat.getPercentInstance(
++                getResources().getConfiguration().getLocales().get(0)).format(pct));
++    }
++
++    // Provide independent radio actions even with Internet. Never rewrite QS_TILES or
++    // remove Internet, Hotspot, VPN, etc. from the scrollable stock tile layout.
++    void bindSignals(QSHost host) {
++        int user = host != null ? host.getUserId() : -1;
++        if (user != owner || host == null) {
++            for (int i = 0; i < temporary.length; i++) discardTemporary(i);
++            owner = user;
++        }
++        if (host == null) return;
++        for (int i = 0; i < radios.length; i++) {
++            if (radios[i] != null) continue;
++            String spec = ObsidianGeometry.signal(i);
++            QSTile tile = host.createTile(spec);
++            if (tile == null) continue;
++            if (!tile.isAvailable() || !spec.equals(tile.getTileSpec())) {
++                tile.destroy();
++                continue;
++            }
++            QSTileViewImpl view = new QSTileViewImpl(getContext(), false, null);
++            TileRecord record = new TileRecord(tile, view);
++            view.init(tile);
++            if (!pin(record)) {
++                tile.destroy();
++                continue;
++            }
++            temporary[i] = record;
++            record.callback = new QSTile.Callback() {
++                @Override public void onStateChanged(QSTile.State state) {
++                    view.onStateChanged(state);
++                }
++            };
++            tile.addCallback(record.callback);
++            tile.refreshState();
++        }
++    }
++
++    private void discardTemporary(int slot) {
++        TileRecord r = temporary[slot];
++        if (r == null) return;
++        temporary[slot] = null;
++        r.tile.removeCallback(r.callback);
++        unpin(r);
++        r.tile.destroy();
++    }
++
++    boolean pin(TileRecord r) {
++        if (!(r.tileView instanceof QSTileViewImpl v)) return false;
++        String s = r.tile.getTileSpec();
++        if (s == null) return false;
++        int kind;
++        switch (s) {
++            case "dnd": kind = 2; break;
++            case "custom(app.contouros.home/.ShowScreenTile)":
++            case "custom(app.contouros.home/app.contouros.home.ShowScreenTile)":
++                kind = 3; break;
++            default:
++                if (ObsidianGeometry.position(s) < 0) return false;
++                kind = 1;
++        }
++        // PagedTileLayout only redistributes its children during the next measure pass.
++        if (kind == 1) {
++            int slot = ObsidianGeometry.position(s);
++            if (radios[slot] != null && temporary[slot] == null) return false;
++        }
++        if (v.getParent() instanceof TileLayout old) old.removeTile(r);
++        if (v.getParent() != null) return false;
++        v.setMintSlot(kind);
++        if (kind == 1) {
++            int slot = ObsidianGeometry.position(s);
++            discardTemporary(slot);
++            radios[slot] = v;
++            signals.addView(v);
++        } else {
++            LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1);
++            if (kind == 2) lp.bottomMargin = dp(ObsidianGeometry.ACTION_GAP);
++            else lp.topMargin = dp(ObsidianGeometry.ACTION_GAP);
++            actions.addView(v, kind == 2 ? 0 : actions.getChildCount(), lp);
++        }
++        pinned.add(r);
++        r.tile.setListening(this, listening);
++        return true;
++    }
++
++    boolean unpin(TileRecord r) {
++        if (!pinned.remove(r)) return false;
++        r.tile.setListening(this, false);
++        ((ViewGroup) r.tileView.getParent()).removeView(r.tileView);
++        ((QSTileViewImpl) r.tileView).setMintSlot(0);
++        for (int i = 0; i < radios.length; i++) {
++            if (radios[i] == r.tileView) radios[i] = null;
++        }
++        return true;
++    }
++
++    void release() {
++        setListening(false);
++        bindSignals(null);
++        for (TileRecord record : new ArrayList<>(pinned)) unpin(record);
++        ((ViewGroup) brightness.getParent()).removeView(brightness);
++        brightness.setMintVertical(false);
++    }
++
++    void setListening(boolean next) {
++        if (listening == next) return;
++        listening = next;
++        for (TileRecord r : pinned) r.tile.setListening(this, next);
++        removeCallbacks(refresh);
++        if (listening && isAttachedToWindow()) post(refresh);
++    }
++
++    @Override protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        if (listening) post(refresh);
++    }
++
++    @Override protected void onDetachedFromWindow() {
++        removeCallbacks(refresh);
++        super.onDetachedFromWindow();
++    }
++
++    private final Runnable refresh = new Runnable() {
++        @Override public void run() {
++            if (!listening || !isAttachedToWindow()) return;
++            try {
++                boolean playing = audio.isMusicActive();
++                play.setImageResource(playing ? android.R.drawable.ic_media_pause
++                        : android.R.drawable.ic_media_play);
++                music.setText(playing ? R.string.mint_cc_playing : R.string.mint_cc_music);
++                boolean allowed = !audio.isVolumeFixed() && !getContext().getSystemService(
++                        UserManager.class).hasUserRestriction(UserManager.DISALLOW_ADJUST_VOLUME);
++                volume.setEnabled(allowed);
++                if (!dragging) {
++                    volume.setMax(audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
++                    volume.setMin(audio.getStreamMinVolume(AudioManager.STREAM_MUSIC));
++                    volume.setProgress(audio.getStreamVolume(AudioManager.STREAM_MUSIC));
++                }
++            } catch (SecurityException | IllegalArgumentException ignored) {
++                volume.setEnabled(false);
++            }
++            postDelayed(this, 1000);
++        }
++    };
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/ObsidianGeometry.java b/packages/SystemUI/src/com/android/systemui/qs/ObsidianGeometry.java
+new file mode 100644
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/qs/ObsidianGeometry.java
+@@ -0,0 +1,41 @@
++/*
++ * Copyright (C) 2026 MintGlitchOS
++ * Licensed under the Apache License, Version 2.0
++ */
++package com.android.systemui.qs;
++
++/** Dimensions in pixels. A leftover physical pixel goes into the central gutter. */
++final class ObsidianGeometry {
++    static final int GAP = 8;
++    static final int ACTIONS = 204;
++    static final int LEVEL_GAP = 10;
++    static final int BUTTON = 48;
++    static final int ACTION_GAP = 9;
++
++    static int half(int width, int gap) {
++        return Math.max(0, width - gap) / 2;
++    }
++
++    static String signal(int index) {
++        return switch (index) {
++            case 0 -> "wifi";
++            case 1 -> "cell";
++            case 2 -> "bt";
++            case 3 -> "airplane";
++            default -> throw new IllegalArgumentException();
++        };
++    }
++
++    static int position(String spec) {
++        for (int i = 0; i < 4; i++) if (signal(i).equals(spec)) return i;
++        return -1;
++    }
++
++    static int coordinate(int index, boolean column, boolean rtl, int side, int gap) {
++        int cell = half(side - 2 * gap, gap);
++        int slot = column ? ((index % 2) ^ (rtl ? 1 : 0)) : index / 2;
++        return slot == 0 ? gap : side - gap - cell;
++    }
++
++    private ObsidianGeometry() {}
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/PagedTileLayout.java b/packages/SystemUI/src/com/android/systemui/qs/PagedTileLayout.java
+--- a/packages/SystemUI/src/com/android/systemui/qs/PagedTileLayout.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/PagedTileLayout.java
+@@ -86,6 +86,60 @@
+     private int mLastExcessHeight;
+     private int mMinRows = 1;
+     private int mMaxColumns = TileLayout.NO_MAX_COLUMNS;
++    private android.database.ContentObserver mCcSettingsObserver;
++
++    private boolean isVerticalCc() {
++        return android.provider.Settings.Secure.getInt(
++                getContext().getContentResolver(), "glitchos_cc_vertical", 1) != 0;
++    }
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        if (mCcSettingsObserver == null) {
++            mCcSettingsObserver = new android.database.ContentObserver(
++                    new android.os.Handler(android.os.Looper.getMainLooper())) {
++                @Override
++                public void onChange(boolean selfChange) {
++                    setCurrentItem(0, false);
++                    updateResources();
++                    forceTilesRedistribution("glitchos_cc_prefs");
++                    requestLayout();
++                }
++            };
++            android.content.ContentResolver cr = getContext().getContentResolver();
++            cr.registerContentObserver(
++                    android.provider.Settings.Secure.getUriFor("glitchos_cc_vertical"),
++                    false, mCcSettingsObserver);
++            cr.registerContentObserver(
++                    android.provider.Settings.Secure.getUriFor("glitchos_cc_columns"),
++                    false, mCcSettingsObserver);
++            cr.registerContentObserver(
++                    android.provider.Settings.Secure.getUriFor("glitchos_cc_featured"),
++                    false, mCcSettingsObserver);
++        }
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        if (mCcSettingsObserver != null) {
++            getContext().getContentResolver().unregisterContentObserver(mCcSettingsObserver);
++            mCcSettingsObserver = null;
++        }
++        super.onDetachedFromWindow();
++    }
++
++    @Override
++    public boolean onInterceptTouchEvent(MotionEvent ev) {
++        if (isVerticalCc()) return false;
++        return super.onInterceptTouchEvent(ev);
++    }
++
++    @Override
++    public boolean onTouchEvent(MotionEvent ev) {
++        if (isVerticalCc()) return false;
++        return super.onTouchEvent(ev);
++    }
+ 
+     /**
+      * it's fine to read this value when class is initialized because SysUI is always restarted
+@@ -352,6 +406,7 @@
+     public void setPageIndicator(PageIndicator indicator) {
+         mPageIndicator = indicator;
+         mPageIndicator.setNumPages(mPages.size());
++        mPageIndicator.setVisibility((isVerticalCc() || mPages.size() <= 1) ? View.GONE : View.VISIBLE);
+         mPageIndicator.setLocation(mPageIndicatorPosition);
+         mPageIndicator.setPageScrollActionListener(swipeDirection -> {
+             if (mScroller.isFinished()) {
+@@ -469,6 +524,7 @@
+         }
+         if (mPageIndicator != null) {
+             mPageIndicator.setNumPages(numPages);
++            mPageIndicator.setVisibility((isVerticalCc() || numPages <= 1) ? View.GONE : View.VISIBLE);
+         }
+         if (NP == numPages) {
+             return;
+@@ -554,17 +610,19 @@
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+ 
+         final int nTiles = mTiles.size();
++        final boolean vertical = isVerticalCc();
+         // If we have no reason to recalculate the number of rows, skip this step. In particular,
+         // if the height passed by its parent is the same as the last time, we try not to remeasure.
+-        if (mDistributeTiles || mLastMaxHeight != MeasureSpec.getSize(heightMeasureSpec)
++        if (vertical || mDistributeTiles || mLastMaxHeight != MeasureSpec.getSize(heightMeasureSpec)
+                 || mLastExcessHeight != mExcessHeight) {
+ 
+             mLastMaxHeight = MeasureSpec.getSize(heightMeasureSpec);
+             mLastExcessHeight = mExcessHeight;
+             // Only change the pages if the number of rows or columns (from updateResources) has
+             // changed or the tiles have changed
+-            int availableHeight = mLastMaxHeight - mExcessHeight;
+-            if (mPages.get(0).updateMaxRows(availableHeight, nTiles) || mDistributeTiles) {
++            int availableHeight = vertical ? (Integer.MAX_VALUE / 4) : (mLastMaxHeight - mExcessHeight);
++            if (mPages.get(0).updateMaxRows(availableHeight, nTiles) || mDistributeTiles
++                    || (vertical && (mPages.size() > 1 || mPages.get(0).mRecords.size() != nTiles))) {
+                 mDistributeTiles = false;
+                 distributeTiles();
+             }
+@@ -576,21 +634,28 @@
+             }
+         }
+ 
+-        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
++        int childHeightSpec = vertical
++                ? MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
++                : heightMeasureSpec;
++        super.onMeasure(widthMeasureSpec, childHeightSpec);
+ 
+         // The ViewPager likes to eat all of the space, instead force it to wrap to the max height
+         // of the pages.
+         int maxHeight = 0;
+         final int N = getChildCount();
+         for (int i = 0; i < N; i++) {
+-            int height = getChildAt(i).getMeasuredHeight();
++            View child = getChildAt(i);
++            if (vertical) {
++                child.measure(widthMeasureSpec, childHeightSpec);
++            }
++            int height = child.getMeasuredHeight();
+             if (height > maxHeight) {
+                 maxHeight = height;
+             }
+         }
+         if (mPages.get(0).getParent() == null) {
+             // Measure page 0 so we know how tall it is if it's not attached to the pager.
+-            mPages.get(0).measure(widthMeasureSpec, heightMeasureSpec);
++            mPages.get(0).measure(widthMeasureSpec, childHeightSpec);
+             int height = mPages.get(0).getMeasuredHeight();
+             if (height > maxHeight) {
+                 maxHeight = height;
+@@ -618,6 +683,9 @@
+      * Gets the number of pages in this paged tile layout
+      */
+     public int getNumPages() {
++        if (isVerticalCc()) {
++            return 1;
++        }
+         final int nTiles = mTiles.size();
+         // We should always have at least one page, even if it's empty.
+         int numPages = Math.max(nTiles / mPages.get(0).maxTiles(), 1);
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java b/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
+@@ -238,22 +238,156 @@ public class QSPanel extends LinearLayout {
+      * Used to add the brightness slider after construction.
+      */
+     public void setBrightnessView(@NonNull View view) {
++        restoreMintPanel();
+         if (mBrightnessView != null) {
+             removeView(mBrightnessView);
+             mChildrenLayoutTop.remove(mBrightnessView);
+             mMovableContentStartIndex--;
+         }
+-        addView(view, 0);
++        View title = findViewById(R.id.glitch_control_center_title);
++        View mini = title != null ? installMiniMyataBar(title) : null;
++        int insertIdx = mini != null ? indexOfChild(mini) + 1 : (title == null ? 0 : indexOfChild(title) + 1);
++        addView(view, insertIdx);
+         mBrightnessView = view;
+         mAutoBrightnessView = view.findViewById(R.id.brightness_icon);
+ 
+         setBrightnessViewMargin();
+ 
+         mMovableContentStartIndex++;
++        syncMintPanel();
++    }
++
++    private View mMiniMyataBar;
++    private QSHost mMintHost;
++    private android.graphics.drawable.Drawable mStandardBackground;
++    private android.content.res.ColorStateList mStandardTitleColor;
++
++    void bindMintSignals(@Nullable QSHost host) {
++        mMintHost = host;
++        if (mMintPanel != null) mMintPanel.bindSignals(host);
++    }
++
++    private MintControlCenter mMintPanel;
++    private ViewGroup.LayoutParams mStandardBrightnessParams;
++    private final ArrayList<QSPanelControllerBase.TileRecord> mAllRecords = new ArrayList<>();
++
++    private void restoreMintPanel() {
++        if (mMintPanel == null) return;
++        int position = indexOfChild(mMintPanel);
++        for (QSPanelControllerBase.TileRecord r : mAllRecords) mTileLayout.removeTile(r);
++        mMintPanel.release();
++        removeView(mMintPanel);
++        mChildrenLayoutTop.remove(mMintPanel);
++        mMintPanel = null;
++        setBackground(mStandardBackground);
++        android.widget.TextView title = findViewById(R.id.glitch_control_center_title);
++        if (title != null && mStandardTitleColor != null) title.setTextColor(mStandardTitleColor);
++        addView(mBrightnessView, position, mStandardBrightnessParams);
++        mMiniMyataBar.setVisibility(VISIBLE);
++        for (QSPanelControllerBase.TileRecord r : mAllRecords) mTileLayout.addTile(r);
++    }
++
++    private void syncMintPanel() {
++        if (mMiniMyataBar == null || mBrightnessView == null) return;
++        if (!(mBrightnessView instanceof com.android.systemui.settings.brightness.BrightnessSliderView slider)
++                || !MintControlCenter.supported(mContext)) {
++            restoreMintPanel();
++            return;
++        }
++        if (mMintPanel != null) return;
++        int index = indexOfChild(slider);
++        if (index < 0) return;
++        mStandardBackground = getBackground();
++        setBackground(new android.graphics.drawable.ColorDrawable(0xff090c12));
++        android.widget.TextView title = findViewById(R.id.glitch_control_center_title);
++        if (title != null) {
++            mStandardTitleColor = title.getTextColors();
++            title.setTextColor(0xffeff4f8);
++        }
++        mStandardBrightnessParams = slider.getLayoutParams();
++        removeView(slider);
++        mChildrenLayoutTop.remove(slider);
++        mMiniMyataBar.setVisibility(GONE);
++        mMintPanel = new MintControlCenter(mContext, slider, v ->
++                triggerMiniMyata(mContext, "app.contouros.home.ACTION_MINI_MYATA"));
++        addView(mMintPanel, index, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
++        for (QSPanelControllerBase.TileRecord r : mAllRecords) {
++            if (mMintPanel.pin(r)) mTileLayout.removeTile(r);
++        }
++        mMintPanel.bindSignals(mMintHost);
++        mMintPanel.setListening(mListening);
++    }
++
++    private View installMiniMyataBar(View titleView) {
++        if (mMiniMyataBar != null && mMiniMyataBar.getParent() == this) {
++            return mMiniMyataBar;
++        }
++        Context ctx = getContext();
++        float d = ctx.getResources().getDisplayMetrics().density;
++        android.widget.LinearLayout bar = new android.widget.LinearLayout(ctx);
++        bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        int ph = (int) (12 * d);
++        int pv = (int) (8 * d);
++        bar.setPadding(ph, pv, ph, pv);
++        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
++        bg.setCornerRadius(18 * d);
++        bg.setColor(0xEE131823);
++        bg.setStroke(Math.max(1, (int) (1.2f * d)), 0x55A8F0C6);
++        bar.setBackground(bg);
++
++        android.widget.TextView badge = new android.widget.TextView(ctx);
++        badge.setText("● МЯТА");
++        badge.setTextSize(12f);
++        badge.setTextColor(0xFFA8F0C6);
++        android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(
++                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        bar.addView(badge, blp);
++
++        android.widget.TextView btnChat = buildMiniPill(ctx, d, "Чат", 0xFF1C2433, 0xFFEAEEF5);
++        btnChat.setOnClickListener(v -> triggerMiniMyata(ctx, "app.contouros.home.ACTION_MINI_MYATA"));
++        bar.addView(btnChat);
++
++        android.widget.LinearLayout.LayoutParams barLp = new android.widget.LinearLayout.LayoutParams(
++                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
++                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
++        barLp.setMargins((int) (4 * d), (int) (4 * d), (int) (4 * d), (int) (8 * d));
++        int idx = titleView == null ? 0 : indexOfChild(titleView) + 1;
++        addView(bar, idx, barLp);
++        mMovableContentStartIndex++;
++        mMiniMyataBar = bar;
++        return bar;
++    }
++
++    private static android.widget.TextView buildMiniPill(Context ctx, float d, String text, int fill, int fg) {
++        android.widget.TextView tv = new android.widget.TextView(ctx);
++        tv.setText(text);
++        tv.setTextSize(12f);
++        tv.setTextColor(fg);
++        tv.setPadding((int) (11 * d), (int) (6 * d), (int) (11 * d), (int) (6 * d));
++        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
++        g.setCornerRadius(14 * d);
++        g.setColor(fill);
++        g.setStroke(Math.max(1, (int) d), 0x44A8F0C6);
++        tv.setBackground(g);
++        tv.setClickable(true);
++        tv.setFocusable(true);
++        return tv;
++    }
++
++    private static void triggerMiniMyata(Context ctx, String action) {
++        try {
++            android.app.StatusBarManager sbm = ctx.getSystemService(android.app.StatusBarManager.class);
++            if (sbm != null) sbm.collapsePanels();
++        } catch (RuntimeException ignored) {}
++        android.content.Intent i = new android.content.Intent(action);
++        i.setPackage("app.contouros.home");
++        i.addFlags(android.content.Intent.FLAG_RECEIVER_FOREGROUND);
++        ctx.sendBroadcast(i);
+     }
+ 
+     private void setBrightnessViewMargin() {
+-        if (mBrightnessView != null) {
++        if (mBrightnessView != null && mMintPanel == null) {
+             MarginLayoutParams lp = (MarginLayoutParams) mBrightnessView.getLayoutParams();
+             // For Brightness Slider to extend its boundary to draw focus background
+             int offset = getResources()
+@@ -456,6 +590,7 @@ public class QSPanel extends LinearLayout {
+     @Override
+     protected void onConfigurationChanged(Configuration newConfig) {
+         super.onConfigurationChanged(newConfig);
++        syncMintPanel();
+         if (!isAttachedToWindow()) {
+             mHadConfigurationChangeWhileDetached = true;
+         }
+@@ -477,6 +612,10 @@ public class QSPanel extends LinearLayout {
+     protected void onFinishInflate() {
+         super.onFinishInflate();
+         mFooter = findViewById(R.id.qs_footer);
++        // Keep the title above the slider and tile pages when the media layout changes.
++        if (findViewById(R.id.glitch_control_center_title) != null) {
++            mMovableContentStartIndex++;
++        }
+     }
+ 
+     private void updateHorizontalLinearLayoutMargins() {
+@@ -586,6 +725,11 @@ public class QSPanel extends LinearLayout {
+     /** */
+     public void setListening(boolean listening) {
+         mListening = listening;
++        if (listening) {
++            syncMintPanel();
++            if (mMintPanel != null) mMintPanel.bindSignals(mMintHost);
++        }
++        if (mMintPanel != null) mMintPanel.setListening(listening);
+     }
+ 
+     protected void drawTile(QSPanelControllerBase.TileRecord r, QSTile.State state) {
+@@ -622,12 +766,14 @@ public class QSPanel extends LinearLayout {
+         tileRecord.tile.refreshState();
+ 
+         if (mTileLayout != null) {
+-            mTileLayout.addTile(tileRecord);
++            mAllRecords.add(tileRecord);
++            if (mMintPanel == null || !mMintPanel.pin(tileRecord)) mTileLayout.addTile(tileRecord);
+         }
+     }
+ 
+     void removeTile(QSPanelControllerBase.TileRecord tileRecord) {
+-        mTileLayout.removeTile(tileRecord);
++        mAllRecords.remove(tileRecord);
++        if (mMintPanel == null || !mMintPanel.unpin(tileRecord)) mTileLayout.removeTile(tileRecord);
+     }
+ 
+     public int getGridHeight() {
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSPanelControllerBase.java b/packages/SystemUI/src/com/android/systemui/qs/QSPanelControllerBase.java
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSPanelControllerBase.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSPanelControllerBase.java
+@@ -218,6 +218,7 @@ public abstract class QSPanelControllerBase<T extends QSPanel> extends ViewContr
+         // will remove the attach listener. We don't need to do that, because once this object is
+         // detached from the graph, it will be gc.
+         mHost.removeCallback(mQSHostCallback);
++        mView.bindMintSignals(null);
+         mDestroyed = true;
+         for (TileRecord record : mRecords) {
+             record.tile.removeCallback(record.callback);
+@@ -349,6 +350,7 @@ public abstract class QSPanelControllerBase<T extends QSPanel> extends ViewContr
+                 record.tile.addCallback(record.callback);
+             }
+         }
++        if (!collapsedView) mView.bindMintSignals(mHost);
+     }
+ 
+     /** */
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/SideLabelTileLayout.kt b/packages/SystemUI/src/com/android/systemui/qs/SideLabelTileLayout.kt
+--- a/packages/SystemUI/src/com/android/systemui/qs/SideLabelTileLayout.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/SideLabelTileLayout.kt
+@@ -64,22 +64,15 @@
+      * beyond that.
+      */
+     fun getPhantomTopPosition(index: Int): Int {
+-        val row = index / mColumns
+-        return getRowTop(row)
++        return getRowTop(rowForTile(index))
+     }
+ 
+     override fun updateMaxRows(allowedHeight: Int, tilesCount: Int): Boolean {
+         val previousRows = mRows
+-        mRows = mMaxAllowedRows
+-        // We want at most mMaxAllowedRows, but it could be that we don't have enough tiles to fit
+-        // that many rows. In that case, we want
+-        // `tilesCount = (mRows - 1) * mColumns + X`
+-        // where X is some remainder between 1 and `mColumns - 1`
+-        // Adding `mColumns - 1` will guarantee that the final value F will satisfy
+-        // `mRows * mColumns <= F < (mRows + 1) * mColumns
+-        if (mRows > (tilesCount + mColumns - 1) / mColumns) {
+-            mRows = (tilesCount + mColumns - 1) / mColumns
+-        }
++        val vertical = android.provider.Settings.Secure.getInt(
++                context.contentResolver, "glitchos_cc_vertical", 1) != 0
++        mRows = if (vertical) maxOf(1, rowsForTiles(tilesCount))
++                else minOf(mMaxAllowedRows, rowsForTiles(tilesCount))
+         return previousRows != mRows
+     }
+ }
+\ No newline at end of file
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/TileLayout.java b/packages/SystemUI/src/com/android/systemui/qs/TileLayout.java
+--- a/packages/SystemUI/src/com/android/systemui/qs/TileLayout.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/TileLayout.java
+@@ -3,6 +3,7 @@ package com.android.systemui.qs;
+ import static com.android.systemui.util.Utils.useQsMediaPlayer;
+ 
+ import android.content.Context;
++import android.content.res.Configuration;
+ import android.content.res.Resources;
+ import android.provider.Settings;
+ import android.util.AttributeSet;
+@@ -21,6 +22,7 @@ import com.android.systemui.flags.RefactorFlag;
+ import com.android.systemui.qs.QSPanel.QSTileLayout;
+ import com.android.systemui.qs.QSPanelControllerBase.TileRecord;
+ import com.android.systemui.qs.tileimpl.HeightOverrideable;
++import com.android.systemui.qs.tileimpl.QSTileViewImpl;
+ import com.android.systemui.qs.tileimpl.QSTileViewImplKt;
+ import com.android.systemui.res.R;
+ 
+@@ -52,6 +54,9 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+     private int mMinRows = 1;
+     private int mMaxColumns = NO_MAX_COLUMNS;
+     protected int mResourceColumns;
++    private boolean mControlCenterGrid;
++    private int mCcColumns = 3;
++    private boolean mCcFeatured = true;
+     private float mSquishinessFraction = 1f;
+     protected int mLastTileBottom;
+     protected TextView mTempTextView;
+@@ -190,8 +195,44 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+ 
+     private boolean updateColumns() {
+         int oldColumns = mColumns;
++        boolean oldGrid = mControlCenterGrid;
++        int oldCcCols = mCcColumns;
++        boolean oldCcFeat = mCcFeatured;
+         mColumns = Math.min(mResourceColumns, mMaxColumns);
+-        return oldColumns != mColumns;
++        Configuration config = getResources().getConfiguration();
++        mControlCenterGrid = getId() == R.id.tile_page && mColumns == 2
++                && config.orientation == Configuration.ORIENTATION_PORTRAIT
++                && config.screenWidthDp >= 360 && config.screenWidthDp < 600
++                && config.fontScale <= 1.3f;
++        int colsPref = Settings.Secure.getInt(mContext.getContentResolver(), "glitchos_cc_columns", 3);
++        mCcColumns = colsPref < 2 ? 2 : (colsPref > 4 ? 4 : colsPref);
++        mCcFeatured = Settings.Secure.getInt(mContext.getContentResolver(), "glitchos_cc_featured", 1) != 0
++                && mCcColumns >= 3;
++        return oldColumns != mColumns || oldGrid != mControlCenterGrid
++                || oldCcCols != mCcColumns || oldCcFeat != mCcFeatured;
++    }
++
++    protected int rowForTile(int index) {
++        if (mControlCenterGrid) {
++            if (mCcFeatured) {
++                return index < 2 ? 0 : 1 + (index - 2) / mCcColumns;
++            }
++            return index / mCcColumns;
++        }
++        return index / mColumns;
++    }
++
++    protected int rowsForTiles(int count) {
++        return count == 0 ? 0 : rowForTile(count - 1) + 1;
++    }
++
++    private int featuredExtraHeight() {
++        return getResources().getDimensionPixelSize(R.dimen.glitch_qs_featured_extra_height);
++    }
++
++    private int widthForColumns(int availableWidth, int columns) {
++        return (availableWidth - (columns - 1) * mCellMarginHorizontal - 2 * mSidePadding)
++                / columns;
+     }
+ 
+     @Override
+@@ -204,24 +245,35 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+         final int availableWidth = width - getPaddingStart() - getPaddingEnd();
+         final int heightMode = MeasureSpec.getMode(heightMeasureSpec);
+         if (heightMode == MeasureSpec.UNSPECIFIED) {
+-            mRows = (numTiles + mColumns - 1) / mColumns;
++            mRows = rowsForTiles(numTiles);
+         }
+-        final int gaps = mColumns - 1;
+-        mCellWidth =
+-                (availableWidth - (mCellMarginHorizontal * gaps) - mSidePadding * 2) / mColumns;
++        mCellWidth = widthForColumns(availableWidth, mColumns);
++        final boolean cards = mControlCenterGrid;
++        final int regularHeight = cards ? Math.max(getCellHeight(), getResources()
++                .getDimensionPixelSize(R.dimen.glitch_qs_compact_height)) : getCellHeight();
++        if (cards) mCellHeight = regularHeight;
+ 
+         // Measure each QS tile.
+         View previousView = this;
+-        int verticalMeasure = exactly(getCellHeight());
+-        for (TileRecord record : mRecords) {
++        for (int i = 0; i < numTiles; i++) {
++            TileRecord record = mRecords.get(i);
+             if (record.tileView.getVisibility() == GONE) continue;
+-            record.tileView.measure(exactly(mCellWidth), verticalMeasure);
++            boolean featured = cards && mCcFeatured && i < 2;
++            if (record.tileView instanceof QSTileViewImpl tile) {
++                tile.setControlCenterLayout(cards, featured);
++            }
++            int cellWidth = cards
++                    ? (featured ? widthForColumns(availableWidth, 2) : widthForColumns(availableWidth, mCcColumns))
++                    : mCellWidth;
++            record.tileView.measure(exactly(cellWidth),
++                    exactly(regularHeight + (featured ? featuredExtraHeight() : 0)));
+             previousView = record.tileView.updateAccessibilityOrder(previousView);
+-            mCellHeight = record.tileView.getMeasuredHeight();
++            if (!cards) mCellHeight = record.tileView.getMeasuredHeight();
+         }
+ 
+         int height = (mCellHeight + mCellMarginVertical) * mRows;
+         height -= mCellMarginVertical;
++        if (cards && mCcFeatured && mRows > 0) height += featuredExtraHeight();
+ 
+         if (height < 0) height = 0;
+ 
+@@ -281,23 +333,24 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+ 
+     private void layoutTileRecords(int numRecords, boolean forLayout) {
+         final boolean isRtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+-        int row = 0;
+-        int column = 0;
+         mLastTileBottom = 0;
+ 
+         // Layout each QS tile.
+-        final int tilesToLayout = Math.min(numRecords, mRows * mColumns);
+-        for (int i = 0; i < tilesToLayout; i++, column++) {
+-            // If we reached the last column available to layout a tile, wrap back to the next row.
+-            if (column == mColumns) {
+-                column = 0;
+-                row++;
+-            }
+-
++        final boolean cards = mControlCenterGrid;
++        final int tilesToLayout = mRows == 0 ? 0 : Math.min(numRecords, maxTiles());
++        for (int i = 0; i < tilesToLayout; i++) {
+             final TileRecord record = mRecords.get(i);
++            final int row = rowForTile(i);
++            final int columns = cards ? ((mCcFeatured && row == 0) ? 2 : mCcColumns) : mColumns;
++            final int column = cards
++                    ? (mCcFeatured ? (row == 0 ? i : (i - 2) % mCcColumns) : (i % mCcColumns))
++                    : (i % columns);
+             final int top = getRowTop(row);
+-            final int left = getColumnStart(isRtl ? mColumns - column - 1 : column);
+-            final int right = left + mCellWidth;
++            final int visualColumn = isRtl ? columns - column - 1 : column;
++            final int width = record.tileView.getMeasuredWidth();
++            final int left = cards ? getPaddingLeft() + mSidePadding
++                    + visualColumn * (width + mCellMarginHorizontal) : getColumnStart(visualColumn);
++            final int right = left + width;
+             final int bottom = top + record.tileView.getMeasuredHeight();
+             if (forLayout) {
+                 record.tileView.layout(left, top, right, bottom);
+@@ -320,7 +373,8 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+ 
+     protected int getRowTop(int row) {
+         float scale = QSTileViewImplKt.constrainSquishiness(mSquishinessFraction);
+-        return (int) (row * (mCellHeight * scale + mCellMarginVertical));
++        int extra = row > 0 && mControlCenterGrid && mCcFeatured ? featuredExtraHeight() : 0;
++        return (int) ((row * mCellHeight + extra) * scale + row * mCellMarginVertical);
+     }
+ 
+     protected int getColumnStart(int column) {
+@@ -344,6 +398,9 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
+         // Each layout should be able to hold at least one tile. If there's not enough room to
+         // show even 1 or there are no tiles, it probably means we are in the middle of setting
+         // up.
++        if (mControlCenterGrid && mRows > 0) {
++            return mCcFeatured ? (2 + (mRows - 1) * mCcColumns) : (mRows * mCcColumns);
++        }
+         return Math.max(mColumns * mRows, 1);
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSIconViewImpl.java b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSIconViewImpl.java
+--- a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSIconViewImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSIconViewImpl.java
+@@ -237,8 +237,17 @@
+         }
+     }
+ 
++    private Integer mMintInk;
++
++    void setMintInk(Integer ink) {
++        if (java.util.Objects.equals(ink, mMintInk)) return;
++        mMintInk = ink;
++        if (mIcon instanceof ImageView iv)
++            iv.setImageTintList(ColorStateList.valueOf(ink == null ? mTint : ink));
++    }
++
+     public void setTint(ImageView iv, int color) {
+-        iv.setImageTintList(ColorStateList.valueOf(color));
++        iv.setImageTintList(ColorStateList.valueOf(mMintInk == null ? color : mMintInk));
+         mTint = color;
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileViewImpl.kt b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileViewImpl.kt
+--- a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileViewImpl.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileViewImpl.kt
+@@ -47,6 +47,7 @@ import android.view.accessibility.AccessibilityEvent
+ import android.view.accessibility.AccessibilityNodeInfo
+ import android.view.animation.AccelerateDecelerateInterpolator
+ import android.widget.Button
++import android.widget.FrameLayout
+ import android.widget.ImageView
+ import android.widget.LinearLayout
+ import android.widget.Switch
+@@ -55,6 +56,7 @@ import androidx.annotation.VisibleForTesting
+ import androidx.core.animation.doOnCancel
+ import androidx.core.animation.doOnEnd
+ import androidx.core.animation.doOnStart
++import androidx.core.graphics.ColorUtils
+ import androidx.core.graphics.drawable.updateBounds
+ import com.android.app.tracing.traceSection
+ import com.android.settingslib.Utils
+@@ -98,7 +100,18 @@ constructor(
+     }
+ 
+     private val icon: QSIconViewImpl = QSIconViewImpl(context)
++    private val iconWell = if (collapsed) null else FrameLayout(context).apply {
++        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
++        background = GradientDrawable().apply {
++            shape = GradientDrawable.RECTANGLE
++            cornerRadius = 8f * context.resources.displayMetrics.density
++        }
++    }
+     private var position: Int = INVALID
++    private var originalRadius = 0f
++    private var mintSlot = 0
++    private var controlCenterCard = false
++    private var featuredCard = false
+     private var hasLongClickEffect: Boolean = true
+ 
+     override fun setPosition(position: Int) {
+@@ -161,7 +174,7 @@ constructor(
+     private lateinit var qsTileBackground: RippleDrawable
+     private lateinit var qsTileFocusBackground: Drawable
+     private lateinit var backgroundDrawable: LayerDrawable
+-    private lateinit var backgroundBaseDrawable: Drawable
++    private lateinit var backgroundBaseDrawable: GradientDrawable
+     private lateinit var backgroundOverlayDrawable: Drawable
+ 
+     private var backgroundColor: Int = 0
+@@ -233,7 +246,13 @@ constructor(
+         setPaddingRelative(startPadding, padding, padding, padding)
+ 
+         val iconSize = resources.getDimensionPixelSize(R.dimen.qs_icon_size)
+-        addView(icon, LayoutParams(iconSize, iconSize))
++        if (iconWell == null) {
++            addView(icon, LayoutParams(iconSize, iconSize))
++        } else {
++            val wellSize = resources.getDimensionPixelSize(R.dimen.glitch_qs_icon_well_size)
++            iconWell.addView(icon, FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER))
++            addView(iconWell, LayoutParams(wellSize, wellSize))
++        }
+ 
+         createAndAddLabels()
+         createAndAddSideView()
+@@ -246,10 +265,97 @@ constructor(
+ 
+     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+         Trace.traceBegin(Trace.TRACE_TAG_APP, "QSTileViewImpl#onMeasure")
+-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
++        if (mintSlot != 0) {
++            val width = MeasureSpec.getSize(widthMeasureSpec)
++            val height = MeasureSpec.getSize(heightMeasureSpec)
++            val d = resources.displayMetrics.density
++            val iconSide = minOf((32*d).toInt(), height, width)
++            val space = if (mintSlot == 1) 0 else (width - iconSide - (18*d).toInt()).coerceAtLeast(0)
++            iconWell!!.measure(MeasureSpec.makeMeasureSpec(iconSide, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(iconSide, MeasureSpec.EXACTLY))
++            labelContainer.measure(MeasureSpec.makeMeasureSpec(space, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(if (mintSlot == 1) 0 else height, MeasureSpec.AT_MOST))
++            sideView.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY))
++            setMeasuredDimension(width, height)
++        } else if (controlCenterCard) {
++            val width = MeasureSpec.getSize(widthMeasureSpec)
++            val height = MeasureSpec.getSize(heightMeasureSpec)
++            val contentWidth = (width - paddingLeft - paddingRight).coerceAtLeast(0)
++            val wellSize = resources.getDimensionPixelSize(R.dimen.glitch_qs_icon_well_size)
++            iconWell!!.measure(MeasureSpec.makeMeasureSpec(wellSize, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(wellSize, MeasureSpec.EXACTLY))
++            labelContainer.measure(MeasureSpec.makeMeasureSpec(contentWidth, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec((height - paddingTop - paddingBottom - wellSize)
++                    .coerceAtLeast(0), MeasureSpec.AT_MOST))
++            sideView.measure(MeasureSpec.makeMeasureSpec(contentWidth / 3, MeasureSpec.AT_MOST),
++                MeasureSpec.makeMeasureSpec(wellSize, MeasureSpec.AT_MOST))
++            setMeasuredDimension(width, height)
++        } else {
++            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
++        }
+         Trace.endSection()
+     }
+ 
++    /** 0 = ordinary, 1 = connectivity square, 2 = DND, 3 = compact screen tile. */
++    fun setMintSlot(slot: Int) {
++        if (collapsed || mintSlot == slot) return
++        singleAnimator.cancel()
++        if (mintSlot == 0 && !controlCenterCard) originalRadius = backgroundBaseDrawable.cornerRadius
++        if (slot == 0) backgroundBaseDrawable.cornerRadius = originalRadius
++        mintSlot = slot
++        secondaryLabel.visibility =
++            if (slot != 0 || TextUtils.isEmpty(secondaryLabel.text)) GONE else VISIBLE
++        controlCenterCard = false
++        featuredCard = false
++        updateCardAppearance()
++        val state = if (lastState == INVALID) Tile.STATE_INACTIVE else lastState
++        setAllColors(getBackgroundColorForState(state, lastDisabledByPolicy),
++            getLabelColorForState(state, lastDisabledByPolicy),
++            getSecondaryLabelColorForState(state, lastDisabledByPolicy),
++            getChevronColorForState(state, lastDisabledByPolicy), getOverlayColorForState(state))
++        requestLayout()
++    }
++
++    fun setControlCenterLayout(card: Boolean, featured: Boolean) {
++        if (collapsed || (controlCenterCard == card && featuredCard == featured)) return
++        if (!controlCenterCard && card) originalRadius = backgroundBaseDrawable.cornerRadius
++        if (!card) backgroundBaseDrawable.cornerRadius = originalRadius
++        controlCenterCard = card
++        featuredCard = featured
++        updateCardAppearance()
++        val state = if (lastState == INVALID) Tile.STATE_INACTIVE else lastState
++        setAllColors(getBackgroundColorForState(state, lastDisabledByPolicy),
++            getLabelColorForState(state, lastDisabledByPolicy),
++            getSecondaryLabelColorForState(state, lastDisabledByPolicy),
++            getChevronColorForState(state, lastDisabledByPolicy), getOverlayColorForState(state))
++    }
++
++    private fun updateCardAppearance() {
++        label.setSingleLine(mintSlot < 2)
++        label.maxLines = if (mintSlot >= 2) 2 else 1
++        if (mintSlot != 0) {
++            label.textSize = 13f
++            label.gravity = Gravity.START
++            secondaryLabel.gravity = Gravity.START
++            setPadding(0, 0, 0, 0)
++            return
++        }
++        val labelSize = when {
++            featuredCard -> R.dimen.glitch_qs_featured_label_size
++            controlCenterCard -> R.dimen.glitch_qs_compact_label_size
++            else -> R.dimen.qs_tile_text_size
++        }
++        FontSizeUtils.updateFontSize(label, labelSize)
++        val alignment = if (controlCenterCard && !featuredCard) Gravity.CENTER_HORIZONTAL else Gravity.START
++        label.gravity = alignment
++        secondaryLabel.gravity = alignment
++        val padding = resources.getDimensionPixelSize(if (controlCenterCard && !featuredCard)
++            R.dimen.glitch_qs_card_inset else R.dimen.qs_tile_padding)
++        val start = if (controlCenterCard) padding else resources.getDimensionPixelSize(R.dimen.qs_tile_start_padding)
++        setPaddingRelative(start, padding, padding, padding)
++    }
++
+     override fun resetOverride() {
+         heightOverride = HeightOverrideable.NO_OVERRIDE
+         updateHeight()
+@@ -260,8 +366,13 @@ constructor(
+     }
+ 
+     fun updateResources() {
+-        FontSizeUtils.updateFontSize(label, R.dimen.qs_tile_text_size)
+-        FontSizeUtils.updateFontSize(secondaryLabel, R.dimen.qs_tile_text_size)
++        updateCardAppearance()
++        FontSizeUtils.updateFontSize(secondaryLabel, R.dimen.glitch_qs_secondary_label_size)
++        iconWell?.layoutParams?.apply {
++            val wellSize = resources.getDimensionPixelSize(R.dimen.glitch_qs_icon_well_size)
++            height = wellSize
++            width = wellSize
++        }
+ 
+         val iconSize = context.resources.getDimensionPixelSize(R.dimen.qs_icon_size)
+         icon.layoutParams.apply {
+@@ -269,10 +380,6 @@ constructor(
+             width = iconSize
+         }
+ 
+-        val padding = resources.getDimensionPixelSize(R.dimen.qs_tile_padding)
+-        val startPadding = resources.getDimensionPixelSize(R.dimen.qs_tile_start_padding)
+-        setPaddingRelative(startPadding, padding, padding, padding)
+-
+         val labelMargin = resources.getDimensionPixelSize(R.dimen.qs_label_container_margin)
+         (labelContainer.layoutParams as MarginLayoutParams).apply { marginStart = labelMargin }
+ 
+@@ -342,7 +449,8 @@ constructor(
+         backgroundDrawable =
+             qsTileBackground.findDrawableByLayerId(R.id.background) as LayerDrawable
+         backgroundBaseDrawable =
+-            backgroundDrawable.findDrawableByLayerId(R.id.qs_tile_background_base)
++            (backgroundDrawable.findDrawableByLayerId(R.id.qs_tile_background_base).mutate()
++                as GradientDrawable).apply { orientation = GradientDrawable.Orientation.TL_BR }
+         backgroundOverlayDrawable =
+             backgroundDrawable.findDrawableByLayerId(R.id.qs_tile_background_overlay)
+         backgroundOverlayDrawable.mutate().setTintMode(PorterDuff.Mode.SRC)
+@@ -350,7 +458,40 @@ constructor(
+     }
+ 
+     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+-        super.onLayout(changed, l, t, r, b)
++        if (mintSlot != 0) {
++            val well = requireNotNull(iconWell)
++            val w = r - l
++            val h = b - t
++            val inset = (8 * resources.displayMetrics.density).toInt()
++            val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
++            val x = if (mintSlot == 1) (w - well.measuredWidth)/2
++                else if (rtl) w - inset - well.measuredWidth else inset
++            val y = (h - well.measuredHeight)/2
++            well.layout(x, y, x + well.measuredWidth, y + well.measuredHeight)
++            sideView.layout(0, 0, 0, 0)
++            val left = if (rtl) inset else w - inset - labelContainer.measuredWidth
++            val top = (h - labelContainer.measuredHeight)/2
++            labelContainer.layout(left, top, left + labelContainer.measuredWidth,
++                top + labelContainer.measuredHeight)
++        } else if (controlCenterCard) {
++            val well = requireNotNull(iconWell)
++            val width = r - l
++            val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
++            val iconX = when {
++                !featuredCard -> (width - well.measuredWidth) / 2
++                rtl -> width - paddingRight - well.measuredWidth
++                else -> paddingLeft
++            }
++            val sideX = if (rtl) paddingLeft else width - paddingRight - sideView.measuredWidth
++            val sideY = paddingTop + (well.measuredHeight - sideView.measuredHeight) / 2
++            val labelBottom = b - t - paddingBottom
++            well.layout(iconX, paddingTop, iconX + well.measuredWidth, paddingTop + well.measuredHeight)
++            sideView.layout(sideX, sideY, sideX + sideView.measuredWidth, sideY + sideView.measuredHeight)
++            labelContainer.layout(paddingLeft, labelBottom - labelContainer.measuredHeight,
++                width - paddingRight, labelBottom)
++        } else {
++            super.onLayout(changed, l, t, r, b)
++        }
+         updateHeight()
+         maybeUpdateLongPressEffectWidth(measuredWidth.toFloat())
+     }
+@@ -771,6 +912,7 @@ constructor(
+         // Right side icon
+         loadSideViewDrawableIfNecessary(state)
+ 
++        if (mintSlot != 0) secondaryLabel.visibility = GONE
+         label.isEnabled = !state.disabledByPolicy
+ 
+         lastState = state.state
+@@ -814,12 +956,32 @@ constructor(
+     }
+ 
+     private fun setColor(color: Int) {
+-        backgroundBaseDrawable.mutate().setTint(color)
++        if (mintSlot != 0 || controlCenterCard) {
++            icon.setMintInk(if (color == 0xff193534.toInt()) 0xffbbf2cf.toInt()
++                else 0xffa8b7c8.toInt())
++            backgroundBaseDrawable.colors = intArrayOf(color, color)
++            backgroundBaseDrawable.cornerRadius = 8f * resources.displayMetrics.density
++            backgroundBaseDrawable.setStroke(resources.getDimensionPixelSize(R.dimen.glitch_shade_edge_width),
++                if (color == 0xff193534.toInt()) 0x3fa2ffe8 else 0x2ecbc3f3)
++            backgroundColor = color
++            return
++        }
++        icon.setMintInk(null)
++        val light = ColorUtils.calculateLuminance(color) > 0.45
++        val leadingColor = if (featuredCard) ColorUtils.blendARGB(color,
++            if (light) 0xffeff4f8.toInt() else 0xff332945.toInt(), 0.4f) else color
++        backgroundBaseDrawable.colors = intArrayOf(leadingColor, color)
++        val strokeColor = if (light) 0x33090D12 else 0x38CBC3F3
++        backgroundBaseDrawable.setStroke(
++            resources.getDimensionPixelSize(R.dimen.glitch_shade_edge_width),
++            strokeColor,
++        )
+         backgroundColor = color
+     }
+ 
+     private fun setLabelColor(color: Int) {
+         label.setTextColor(color)
++        (iconWell?.background as? GradientDrawable)?.setColor(Utils.applyAlpha(0.14f, color))
+     }
+ 
+     private fun setSecondaryLabelColor(color: Int) {
+@@ -871,6 +1033,13 @@ constructor(
+     }
+ 
+     private fun getBackgroundColorForState(state: Int, disabledByPolicy: Boolean = false): Int {
++        if (mintSlot != 0 || controlCenterCard) return when {
++            state == Tile.STATE_UNAVAILABLE || disabledByPolicy -> 0xff121922.toInt()
++            mintSlot == 3 -> 0xff203232.toInt()
++            state == Tile.STATE_ACTIVE -> 0xff193534.toInt()
++            mintSlot == 1 -> 0xff1d2630.toInt()
++            else -> 0xff161d25.toInt()
++        }
+         return when {
+             state == Tile.STATE_UNAVAILABLE || disabledByPolicy -> colorUnavailable
+             state == Tile.STATE_ACTIVE -> colorActive
+@@ -883,6 +1052,11 @@ constructor(
+     }
+ 
+     private fun getLabelColorForState(state: Int, disabledByPolicy: Boolean = false): Int {
++        if (mintSlot != 0 || controlCenterCard) return when {
++            state == Tile.STATE_UNAVAILABLE || disabledByPolicy -> 0xffaeb9bd.toInt()
++            mintSlot == 3 || state == Tile.STATE_ACTIVE -> 0xffbbf2cf.toInt()
++            else -> 0xfff1f6f5.toInt()
++        }
+         return when {
+             state == Tile.STATE_UNAVAILABLE || disabledByPolicy -> colorLabelUnavailable
+             state == Tile.STATE_ACTIVE -> colorLabelActive
+@@ -895,6 +1069,7 @@ constructor(
+     }
+ 
+     private fun getSecondaryLabelColorForState(state: Int, disabledByPolicy: Boolean = false): Int {
++        if (mintSlot != 0 || controlCenterCard) return 0xffadc0cf.toInt()
+         return when {
+             state == Tile.STATE_UNAVAILABLE || disabledByPolicy -> colorSecondaryLabelUnavailable
+             state == Tile.STATE_ACTIVE -> colorSecondaryLabelActive
+@@ -910,6 +1085,7 @@ constructor(
+         getSecondaryLabelColorForState(state, disabledByPolicy)
+ 
+     private fun getOverlayColorForState(state: Int): Int {
++        if (mintSlot != 0 || controlCenterCard) return Color.TRANSPARENT
+         return when (state) {
+             Tile.STATE_ACTIVE -> overlayColorActive
+             Tile.STATE_INACTIVE -> overlayColorInactive
+@@ -1092,6 +1268,28 @@ constructor(
+             chevronView.imageTintList?.defaultColor ?: 0,
+         )
+ 
++    private var lastGlitchMs: Long = 0L
++
++    private fun maybeTriggerTileGlitch(isActiveTile: Boolean) {
++        if (!isAttachedToWindow || !isActiveTile) return
++        val enabled = try {
++            android.provider.Settings.Secure.getInt(context.contentResolver, "glitchos_glitch_enabled", 1) != 0
++        } catch (_: Throwable) { true }
++        if (!enabled) return
++        val now = android.os.SystemClock.uptimeMillis()
++        if (now - lastGlitchMs < 1500L) return
++        val rng = java.util.concurrent.ThreadLocalRandom.current()
++        if (rng.nextInt(100) < 38) {
++            lastGlitchMs = now
++            val dx = (if (rng.nextBoolean()) 1f else -1f) * (3.5f * resources.displayMetrics.density)
++            animate().translationX(dx).setDuration(48L).withEndAction {
++                animate().translationX(-dx * 0.55f).setDuration(42L).withEndAction {
++                    animate().translationX(0f).setDuration(55L).start()
++                }.start()
++            }.start()
++        }
++    }
++
+     inner class StateChangeRunnable(private val state: QSTile.State) : Runnable {
+         override fun run() {
+             var traceTag = "QSTileViewImpl#handleStateChanged"
+@@ -1123,4 +1321,5 @@ private fun colorValuesHolder(name: String, vararg values: Int): PropertyValuesH
+     return PropertyValuesHolder.ofInt(name, *values).apply {
+         setEvaluator(ArgbEvaluator.getInstance())
+     }
++
+ }
+diff --git a/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderController.java b/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderController.java
+--- a/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderController.java
++++ b/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderController.java
+@@ -257,6 +257,7 @@
+             new SeekBar.OnSeekBarChangeListener() {
+         @Override
+         public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
++            mView.updateLevel(progress);
+             if (mListener != null) {
+                 mListener.onChanged(mTracking, progress, false);
+                 if (fromUser) {
+@@ -274,7 +275,7 @@
+                 mBrightnessSliderHapticPlugin.onStartTrackingTouch();
+             }
+ 
+-            if (mMirrorController != null) {
++            if (mMirrorController != null && !mView.isMintVertical()) {
+                 mMirrorController.showMirror();
+                 mMirrorController.setLocationAndSize(mView);
+             }
+@@ -289,7 +290,7 @@
+                 mBrightnessSliderHapticPlugin.onStopTrackingTouch();
+             }
+ 
+-            if (mMirrorController != null) {
++            if (mMirrorController != null && !mView.isMintVertical()) {
+                 mMirrorController.hideMirror();
+             }
+         }
+diff --git a/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderView.java b/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderView.java
+--- a/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderView.java
++++ b/packages/SystemUI/src/com/android/systemui/settings/brightness/BrightnessSliderView.java
+@@ -26,6 +26,9 @@ import android.view.MotionEvent;
+ import android.view.View;
+ import android.widget.LinearLayout;
+ import android.widget.SeekBar.OnSeekBarChangeListener;
++import android.widget.TextView;
++
++import java.text.NumberFormat;
+ 
+ import androidx.annotation.Keep;
+ import androidx.annotation.NonNull;
+@@ -44,6 +47,9 @@ public class BrightnessSliderView extends LinearLayout {
+ 
+     @NonNull
+     private ToggleSeekBar mSlider;
++    private TextView mBrightnessLevel;
++    private int mDisplayedPercent = -1;
++    private android.database.ContentObserver mPctObserver;
+     private DispatchTouchEventListener mListener;
+     private Gefingerpoken mOnInterceptListener;
+     @Nullable
+@@ -66,6 +72,10 @@ public class BrightnessSliderView extends LinearLayout {
+         setLayerType(LAYER_TYPE_HARDWARE, null);
+ 
+         mSlider = requireViewById(R.id.slider);
++        mBrightnessLevel = requireViewById(R.id.glitch_brightness_level);
++        mintOriginalColor = mBrightnessLevel.getCurrentTextColor();
++        updateLevel(mSlider.getProgress());
++        updatePercentVisibility();
+         mSlider.setAccessibilityLabel(getContentDescription().toString());
+         setBoundaryOffset();
+ 
+@@ -103,7 +113,11 @@ public class BrightnessSliderView extends LinearLayout {
+ 
+     @Override
+     public boolean dispatchTouchEvent(MotionEvent ev) {
+-        if (mListener != null) {
++        if (mintVertical && ev.getActionMasked() == MotionEvent.ACTION_DOWN
++                && ev.getY() < getHeight() - (mintDp(10) + mintDp(48))) {
++            getParent().requestDisallowInterceptTouchEvent(true);
++        }
++        if (mListener != null && !mintVertical) {
+             mListener.onDispatchTouchEvent(ev);
+         }
+         return super.dispatchTouchEvent(ev);
+@@ -156,6 +170,7 @@ public class BrightnessSliderView extends LinearLayout {
+      */
+     public void setMax(int max) {
+         mSlider.setMax(max);
++        updateLevel(mSlider.getProgress());
+     }
+ 
+     /**
+@@ -164,6 +179,51 @@ public class BrightnessSliderView extends LinearLayout {
+      */
+     public void setValue(int value) {
+         mSlider.setProgress(value);
++        updateLevel(mSlider.getProgress());
++    }
++
++    void updateLevel(int progress) {
++        int max = mSlider.getMax();
++        int percent = max > 0 ? Math.round(100f * progress / max) : 0;
++        if (percent == mDisplayedPercent) return;
++        mDisplayedPercent = percent;
++        NumberFormat format = NumberFormat.getPercentInstance(
++                getResources().getConfiguration().getLocales().get(0));
++        mBrightnessLevel.setText(format.format(percent / 100.0));
++    }
++
++    private void updatePercentVisibility() {
++        if (mBrightnessLevel == null || !(mBrightnessLevel.getParent() instanceof View)) return;
++        boolean show = android.provider.Settings.Secure.getInt(
++                getContext().getContentResolver(), "glitchos_cc_brightness_pct", 1) != 0;
++        ((View) mBrightnessLevel.getParent()).setVisibility(show ? View.VISIBLE : View.GONE);
++    }
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        updatePercentVisibility();
++        if (mPctObserver == null) {
++            mPctObserver = new android.database.ContentObserver(
++                    new android.os.Handler(android.os.Looper.getMainLooper())) {
++                @Override
++                public void onChange(boolean selfChange) {
++                    updatePercentVisibility();
++                }
++            };
++            getContext().getContentResolver().registerContentObserver(
++                    android.provider.Settings.Secure.getUriFor("glitchos_cc_brightness_pct"),
++                    false, mPctObserver);
++        }
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        if (mPctObserver != null) {
++            getContext().getContentResolver().unregisterContentObserver(mPctObserver);
++            mPctObserver = null;
++        }
++        super.onDetachedFromWindow();
+     }
+ 
+     /**
+@@ -185,9 +245,114 @@ public class BrightnessSliderView extends LinearLayout {
+         return super.onInterceptTouchEvent(ev);
+     }
+ 
++    private int mintOriginalColor;
++    private boolean mintVertical;
++    private MintLevel originalTrack;
++    private android.widget.ImageView sun;
++    private Drawable autoBackground;
++    private android.graphics.ColorFilter autoTint;
++    private android.widget.ImageView.ScaleType autoScale;
++
++    public void setMintVertical(boolean vertical) {
++        if (mintVertical == vertical) return;
++        mintVertical = vertical;
++        android.widget.ImageView auto = requireViewById(R.id.brightness_icon);
++        View caption = (View) mBrightnessLevel.getParent();
++        caption.setTranslationZ(vertical ? mintDp(1) : 0f);
++        if (vertical) {
++            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
++            bg.setColor(0xe01b2026);
++            bg.setCornerRadius(mintDp(8));
++            originalTrack = MintLevel.apply(mSlider);
++            autoBackground = auto.getBackground();
++            autoTint = auto.getColorFilter();
++            autoScale = auto.getScaleType();
++            android.graphics.drawable.GradientDrawable button = new android.graphics.drawable.GradientDrawable();
++            button.setColor(0xff161d25);
++            button.setStroke(Math.max(1, mintDp(1)), 0x2ecbc3f3);
++            button.setCornerRadius(mintDp(8));
++            auto.setBackground(button);
++            auto.setScaleType(android.widget.ImageView.ScaleType.CENTER);
++            auto.setColorFilter(0xffbbf2cf);
++            sun = new android.widget.ImageView(getContext());
++            sun.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
++            sun.setImageResource(R.drawable.ic_brightness);
++            sun.setColorFilter(0xffeff4f8);
++            sun.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
++            sun.setPadding(mintDp(5), mintDp(5), mintDp(5), mintDp(5));
++            android.graphics.drawable.GradientDrawable badge = new android.graphics.drawable.GradientDrawable();
++            badge.setColor(0xb0222732);
++            badge.setCornerRadius(mintDp(18));
++            sun.setBackground(badge);
++            addView(sun, mintDp(34), mintDp(34));
++            caption.setBackground(bg);
++            mBrightnessLevel.setTextColor(0xfff1f6f5);
++            mBrightnessLevel.setGravity(android.view.Gravity.CENTER);
++            mBrightnessLevel.setPadding(mintDp(4),mintDp(1),mintDp(4),mintDp(1));
++        } else {
++            originalTrack.restore(mSlider);
++            originalTrack = null;
++            auto.setBackground(autoBackground);
++            auto.setColorFilter(autoTint);
++            auto.setScaleType(autoScale);
++            removeView(sun);
++            sun = null;
++            caption.setBackground(null);
++            mBrightnessLevel.setPadding(0,0,0,0);
++            mBrightnessLevel.setTextColor(mintOriginalColor);
++        }
++        mSlider.setRotation(vertical ? -90f : 0f);
++        mSlider.setLayoutDirection(vertical ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_INHERIT);
++        auto.setContentDescription(getContext().getString(R.string.mint_cc_auto));
++        ((android.view.ViewGroup) mBrightnessLevel.getParent()).getChildAt(0)
++                .setVisibility(vertical ? GONE : VISIBLE);
++        mBrightnessLevel.setTextSize(vertical ? 12 : 20);
++        requestLayout();
++    }
++
++    boolean isMintVertical() { return mintVertical; }
++
++    private int mintDp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++
++    @Override protected void onMeasure(int ws, int hs) {
++        super.onMeasure(ws, hs);
++        if (!mintVertical) return;
++        int width = MeasureSpec.getSize(ws);
++        int height = MeasureSpec.getSize(hs);
++        int length = Math.max(0, height - (mintDp(10) + mintDp(48)));
++        int fixed = MeasureSpec.EXACTLY;
++        int badge = MeasureSpec.makeMeasureSpec(mintDp(34), fixed);
++        sun.measure(badge, badge);
++        mSlider.measure(MeasureSpec.makeMeasureSpec(length, fixed),
++                MeasureSpec.makeMeasureSpec(width, fixed));
++        requireViewById(R.id.brightness_icon).measure(MeasureSpec.makeMeasureSpec(width, fixed),
++                MeasureSpec.makeMeasureSpec(mintDp(48), fixed));
++        ((View) mBrightnessLevel.getParent()).measure(
++                MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
++                MeasureSpec.makeMeasureSpec(mintDp(28), MeasureSpec.AT_MOST));
++        setMeasuredDimension(width, height);
++    }
++
+     @Override
+     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+         super.onLayout(changed, left, top, right, bottom);
++        if (mintVertical) {
++            int w = right - left, h = bottom - top;
++            int x = (w - mSlider.getMeasuredWidth())/2;
++            mSlider.layout(x, -x, x+mSlider.getMeasuredWidth(), -x+w);
++            View auto = requireViewById(R.id.brightness_icon);
++            auto.layout(0, h - mintDp(48), w, h);
++            int sx = (w - sun.getMeasuredWidth()) / 2;
++            int sy = mSlider.getMeasuredWidth() - mintDp(13);
++            sun.layout(sx, sy - sun.getMeasuredHeight(), sx + sun.getMeasuredWidth(), sy);
++            View caption = (View) mBrightnessLevel.getParent();
++            int start = (w - caption.getMeasuredWidth())/2;
++            caption.layout(start, mintDp(9), start+caption.getMeasuredWidth(),
++                    mintDp(9)+caption.getMeasuredHeight());
++
++        }
+         applySliderScale();
+         int horizontalMargin =
+                 getResources().getDimensionPixelSize(R.dimen.notification_side_paddings);
+@@ -212,7 +377,7 @@ public class BrightnessSliderView extends LinearLayout {
+     }
+ 
+     private void applySliderScale() {
+-        if (mProgressDrawable != null) {
++        if (!mintVertical && mProgressDrawable != null) {
+             final Rect r = mProgressDrawable.getBounds();
+             int height = (int) (mProgressDrawable.getIntrinsicHeight() * mScale);
+             int inset = (mProgressDrawable.getIntrinsicHeight() - height) / 2;
+diff --git a/packages/SystemUI/src/com/android/systemui/settings/brightness/MintLevel.java b/packages/SystemUI/src/com/android/systemui/settings/brightness/MintLevel.java
+new file mode 100644
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/settings/brightness/MintLevel.java
+@@ -0,0 +1,62 @@
++/*
++ * Copyright (C) 2026 MintGlitchOS
++ * Licensed under the Apache License, Version 2.0
++ */
++package com.android.systemui.settings.brightness;
++
++import android.content.res.ColorStateList;
++import android.graphics.drawable.ClipDrawable;
++import android.graphics.drawable.Drawable;
++import android.graphics.drawable.GradientDrawable;
++import android.graphics.drawable.LayerDrawable;
++import android.view.Gravity;
++import android.widget.SeekBar;
++
++/** Both sliders are real, rotated SeekBars. The clip follows their actual progress. */
++public final class MintLevel {
++    private final Drawable progress;
++    private final Drawable background;
++    private final ColorStateList fillTint;
++    private final ColorStateList trackTint;
++    private final boolean clip;
++    private final int maxHeight;
++
++    private MintLevel(SeekBar slider) {
++        progress = slider.getProgressDrawable();
++        background = slider.getBackground();
++        fillTint = slider.getProgressTintList();
++        trackTint = slider.getProgressBackgroundTintList();
++        clip = slider.getClipToOutline();
++        maxHeight = slider.getMaxHeight();
++    }
++
++    public static MintLevel apply(SeekBar slider) {
++        MintLevel original = new MintLevel(slider);
++        float density = slider.getResources().getDisplayMetrics().density;
++        GradientDrawable track = new GradientDrawable();
++        track.setColor(0xff1a222b);
++        track.setCornerRadius(8f * density);
++        slider.setBackground(track);
++        slider.setClipToOutline(true);
++        slider.setMaxHeight(Math.round(160 * density));
++        GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
++                new int[]{0xff255b50, 0xff3a7869});
++        LayerDrawable levels = new LayerDrawable(new Drawable[]{
++                new ClipDrawable(fill, Gravity.LEFT, ClipDrawable.HORIZONTAL)
++        });
++        levels.setId(0, android.R.id.progress);
++        slider.setProgressDrawable(levels);
++        slider.setProgressTintList(null);
++        slider.setProgressBackgroundTintList(null);
++        return original;
++    }
++
++    void restore(SeekBar slider) {
++        slider.setBackground(background);
++        slider.setClipToOutline(clip);
++        slider.setMaxHeight(maxHeight);
++        slider.setProgressDrawable(progress);
++        slider.setProgressTintList(fillTint);
++        slider.setProgressBackgroundTintList(trackTint);
++    }
++}

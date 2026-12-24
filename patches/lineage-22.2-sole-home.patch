@@ -1,0 +1,926 @@
+diff --git a/quickstep/AndroidManifest-launcher.xml b/quickstep/AndroidManifest-launcher.xml
+index 55736af53b..07717d9f63 100644
+--- a/quickstep/AndroidManifest-launcher.xml
++++ b/quickstep/AndroidManifest-launcher.xml
+@@ -52,16 +52,8 @@
+             android:resizeableActivity="true"
+             android:resumeWhilePausing="true"
+             android:taskAffinity=""
+-            android:exported="true"
++            android:exported="false"
+             android:enabled="true">
+-            <intent-filter>
+-                <action android:name="android.intent.action.MAIN" />
+-                <action android:name="android.intent.action.SHOW_WORK_APPS" />
+-                <category android:name="android.intent.category.HOME" />
+-                <category android:name="android.intent.category.DEFAULT" />
+-                <category android:name="android.intent.category.MONKEY"/>
+-                <category android:name="android.intent.category.LAUNCHER_APP" />
+-            </intent-filter>
+             <meta-data
+                 android:name="com.android.launcher3.grid.control"
+                 android:value="${packageName}.grid_control" />
+@@ -70,5 +62,14 @@
+                 android:value="${packageName}.grid_control" />
+         </activity>
+ 
++        <provider
++            android:name="com.android.quickstep.util.MintCacheGuardProvider"
++            android:authorities="com.android.launcher3.glitchos.cache_guard"
++            android:directBootAware="false"
++            android:exported="true"
++            android:grantUriPermissions="false"
++            android:multiprocess="false"
++            android:permission="android.permission.WRITE_SECURE_SETTINGS" />
++
+     </application>
+ </manifest>
+diff --git a/quickstep/res/layout/overview_actions_container.xml b/quickstep/res/layout/overview_actions_container.xml
+index fcd2e5495a..c203a1c1c9 100644
+--- a/quickstep/res/layout/overview_actions_container.xml
++++ b/quickstep/res/layout/overview_actions_container.xml
+@@ -35,6 +35,15 @@
+             android:text="@string/action_screenshot"
+             android:theme="@style/ThemeControlHighlightWorkspaceColor" />
+ 
++        <Button
++            android:id="@+id/action_clear_unlocked"
++            style="@style/OverviewActionButton"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="@dimen/overview_actions_button_spacing"
++            android:text="@string/recents_clear_all"
++            android:theme="@style/ThemeControlHighlightWorkspaceColor" />
++
+         <Button
+             android:id="@+id/action_split"
+             style="@style/OverviewActionButton"
+diff --git a/quickstep/src/com/android/quickstep/OverviewComponentObserver.java b/quickstep/src/com/android/quickstep/OverviewComponentObserver.java
+index e3da9f55f9..524b438ad1 100644
+--- a/quickstep/src/com/android/quickstep/OverviewComponentObserver.java
++++ b/quickstep/src/com/android/quickstep/OverviewComponentObserver.java
+@@ -92,6 +92,7 @@ public final class OverviewComponentObserver {
+     private Intent mOverviewIntent;
+     private boolean mIsHomeAndOverviewSame;
+     private boolean mIsDefaultHome;
++    private final boolean mHasHomeActivity;
+     private boolean mIsHomeDisabled;
+ 
+     @Inject
+@@ -102,10 +103,14 @@ public final class OverviewComponentObserver {
+         mCurrentHomeIntent = createHomeIntent();
+         mMyHomeIntent = new Intent(mCurrentHomeIntent).setPackage(mContext.getPackageName());
+         ResolveInfo info = context.getPackageManager().resolveActivity(mMyHomeIntent, 0);
+-        ComponentName myHomeComponent =
+-                new ComponentName(context.getPackageName(), info.activityInfo.name);
+-        mMyHomeIntent.setComponent(myHomeComponent);
+-        mConfigChangesMap.append(myHomeComponent.hashCode(), info.activityInfo.configChanges);
++        // glitchOS keeps Quickstep as the recents provider without exposing its desktop.
++        mHasHomeActivity = info != null && info.activityInfo != null;
++        if (mHasHomeActivity) {
++            ComponentName myHomeComponent =
++                    new ComponentName(context.getPackageName(), info.activityInfo.name);
++            mMyHomeIntent.setComponent(myHomeComponent);
++            mConfigChangesMap.append(myHomeComponent.hashCode(), info.activityInfo.configChanges);
++        }
+         mSetupWizardPkg = context.getString(R.string.setup_wizard_pkg);
+ 
+         ComponentName fallbackComponent = new ComponentName(mContext, RecentsActivity.class);
+@@ -166,7 +171,8 @@ public final class OverviewComponentObserver {
+             defaultHome = null;
+         }
+ 
+-        mIsDefaultHome = Objects.equals(mMyHomeIntent.getComponent(), defaultHome);
++        mIsDefaultHome = mHasHomeActivity
++                && Objects.equals(mMyHomeIntent.getComponent(), defaultHome);
+ 
+         // Set assistant visibility to 0 from launcher's perspective, ensures any elements that
+         // launcher made invisible become visible again before the new activity control helper
+@@ -177,7 +183,7 @@ public final class OverviewComponentObserver {
+ 
+         if (SEPARATE_RECENTS_ACTIVITY.get() || Flags.enableLauncherOverviewInWindow()) {
+             mIsDefaultHome = false;
+-            if (defaultHome == null) {
++            if (defaultHome == null && mHasHomeActivity) {
+                 defaultHome = mMyHomeIntent.getComponent();
+             }
+         }
+@@ -187,7 +193,7 @@ public final class OverviewComponentObserver {
+                 + ", isDefaultHomeNull=" + (defaultHome == null)
+                 + ", mIsDefaultHome=" + mIsDefaultHome);
+ 
+-        if (!mIsHomeDisabled && (defaultHome == null || mIsDefaultHome)) {
++        if (mHasHomeActivity && !mIsHomeDisabled && (defaultHome == null || mIsDefaultHome)) {
+             // User default home is same as out home app. Use Overview integrated in Launcher.
+             mContainerInterface = LauncherActivityInterface.INSTANCE;
+             mIsHomeAndOverviewSame = true;
+diff --git a/quickstep/src/com/android/quickstep/TaskIconCache.java b/quickstep/src/com/android/quickstep/TaskIconCache.java
+index c4221a10df..a9c9284bdf 100644
+--- a/quickstep/src/com/android/quickstep/TaskIconCache.java
++++ b/quickstep/src/com/android/quickstep/TaskIconCache.java
+@@ -15,7 +15,6 @@
+  */
+ package com.android.quickstep;
+ 
+-import static com.android.launcher3.Flags.enableOverviewIconMenu;
+ import static com.android.launcher3.util.DisplayController.CHANGE_DENSITY;
+ import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
+ 
+@@ -193,9 +192,8 @@ public class TaskIconCache implements TaskIconDataSource, DisplayInfoChangeListe
+         if (activityInfo != null) {
+             entry.contentDescription = getBadgedContentDescription(
+                     activityInfo, task.key.userId, task.taskDescription);
+-            if (enableOverviewIconMenu()) {
+-                entry.title = Utilities.trim(activityInfo.loadLabel(mContext.getPackageManager()));
+-            }
++            // Both the app chip and the phone deck use the per-user activity label.
++            entry.title = Utilities.trim(activityInfo.loadLabel(mContext.getPackageManager()));
+         }
+ 
+         mIconCache.put(task.key, entry);
+diff --git a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
+index ff9c9f65d0..6e7953e0e4 100644
+--- a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
++++ b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
+@@ -395,6 +395,16 @@ public class TaskOverlayFactory implements ResourceBasedOverride {
+             public void onSaveAppPair() {
+                 endLiveTileMode(TaskOverlay.this::saveAppPair);
+             }
++
++            @Override
++            public void onClearUnlocked() {
++                endLiveTileMode(() -> {
++                    RecentsView rv = mTaskContainer.getTaskView().getRecentsView();
++                    if (rv != null) {
++                        rv.dismissUnlockedTasks();
++                    }
++                });
++            }
+         }
+     }
+ 
+@@ -411,5 +421,8 @@ public class TaskOverlayFactory implements ResourceBasedOverride {
+ 
+         /** User wants to save an app pair with current group of apps. */
+         void onSaveAppPair();
++
++        /** User wants to close all unlocked tasks while keeping 🔒 pinned apps alive. */
++        default void onClearUnlocked() {}
+     }
+ }
+diff --git a/quickstep/src/com/android/quickstep/fallback/FallbackRecentsView.java b/quickstep/src/com/android/quickstep/fallback/FallbackRecentsView.java
+index daad6b75e9..f4cf2c70b3 100644
+--- a/quickstep/src/com/android/quickstep/fallback/FallbackRecentsView.java
++++ b/quickstep/src/com/android/quickstep/fallback/FallbackRecentsView.java
+@@ -130,7 +130,7 @@ public class FallbackRecentsView<CONTAINER_TYPE extends Context & RecentsViewCon
+             @Nullable AnimatorSet animatorSet, GestureState.GestureEndTarget endTarget,
+             TaskViewSimulator[] taskViewSimulators) {
+         super.onPrepareGestureEndAnimation(animatorSet, endTarget, taskViewSimulators);
+-        if (mHomeTask != null && endTarget == RECENTS && animatorSet != null) {
++        if (mHomeTask != null && endTarget == RECENTS) {
+             TaskView tv = getTaskViewByTaskId(mHomeTask.key.id);
+             if (tv != null) {
+                 PendingAnimation pa = new PendingAnimation(TASK_DISMISS_DURATION);
+@@ -139,7 +139,14 @@ public class FallbackRecentsView<CONTAINER_TYPE extends Context & RecentsViewCon
+                 pa.addEndListener(e -> setCurrentTask(-1));
+                 AnimatorPlaybackController controller = pa.createPlaybackController();
+                 controller.dispatchOnStart();
+-                animatorSet.play(controller.getAnimationPlayer());
++                if (animatorSet != null) {
++                    animatorSet.play(controller.getAnimationPlayer());
++                } else {
++                    // Atomic overview commands have no gesture animator. Remove the invisible
++                    // home placeholder immediately so the latest real task is centered.
++                    controller.setPlayFraction(1);
++                    controller.dispatchOnEnd();
++                }
+             }
+         }
+     }
+@@ -333,4 +340,14 @@ public class FallbackRecentsView<CONTAINER_TYPE extends Context & RecentsViewCon
+     public boolean supportsAppPairs() {
+         return false;
+     }
++
++    private void hideHomeTaskPlaceholder() {
++        if (mHomeTask == null) return;
++        TaskView tv = getTaskViewByTaskId(mHomeTask.key.id);
++        if (tv != null) {
++            tv.setAlpha(0f);
++            tv.setVisibility(android.view.View.INVISIBLE);
++        }
++    }
++
+ }
+diff --git a/quickstep/src/com/android/quickstep/util/GlitchLockedTasks.java b/quickstep/src/com/android/quickstep/util/GlitchLockedTasks.java
+new file mode 100644
+index 0000000000..d3b1ab4ae2
+--- /dev/null
++++ b/quickstep/src/com/android/quickstep/util/GlitchLockedTasks.java
+@@ -0,0 +1,53 @@
++package com.android.quickstep.util;
++
++import android.content.Context;
++import android.content.SharedPreferences;
++import java.util.HashSet;
++import java.util.Set;
++
++/**
++ * Persists user-locked apps in glitchOS Recents (iOS-style cards with manual lock 🔒).
++ * Locked apps are skipped when tapping "Закрыть все" (Clear All).
++ */
++public final class GlitchLockedTasks {
++    private static final String PREFS = "glitchos_locked_tasks";
++    private static final String KEY_LOCKED = "locked_packages_v1";
++
++    private GlitchLockedTasks() { }
++
++    public static boolean isLocked(Context context, String packageName) {
++        if (context == null || packageName == null || packageName.isEmpty()) return false;
++        SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++        Set<String> set = p.getStringSet(KEY_LOCKED, null);
++        return set != null && set.contains(packageName);
++    }
++
++    // Same process and same monitor as toggle(). No broadcasts or stale mirrors.
++    static synchronized Set<String> snapshot(Context context) {
++        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++        Set<String> locked = prefs.getStringSet(KEY_LOCKED, null);
++        if (locked != null) return new HashSet<>(locked);
++        // An existing but unreadable store is not an empty list.
++        java.io.File file = context.getSharedPreferencesPath(PREFS);
++        if (prefs.contains(KEY_LOCKED) || file.exists()
++                || new java.io.File(file.getPath() + ".bak").exists()) return null;
++        return new HashSet<>();
++    }
++
++    public static synchronized boolean toggle(Context context, String packageName) {
++        if (context == null || packageName == null || packageName.isEmpty()) return false;
++        SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++        Set<String> cur = p.getStringSet(KEY_LOCKED, null);
++        Set<String> next = cur == null ? new HashSet<String>() : new HashSet<String>(cur);
++        boolean nowLocked;
++        if (next.contains(packageName)) {
++            next.remove(packageName);
++            nowLocked = false;
++        } else {
++            next.add(packageName);
++            nowLocked = true;
++        }
++        p.edit().putStringSet(KEY_LOCKED, next).apply();
++        return nowLocked;
++    }
++}
+diff --git a/quickstep/src/com/android/quickstep/util/TaskCornerRadius.java b/quickstep/src/com/android/quickstep/util/TaskCornerRadius.java
+index 6f9c99a431..62c168f9b5 100644
+--- a/quickstep/src/com/android/quickstep/util/TaskCornerRadius.java
++++ b/quickstep/src/com/android/quickstep/util/TaskCornerRadius.java
+@@ -27,12 +27,18 @@ public class TaskCornerRadius {
+ 
+     public static float get(Context context) {
+         Resources resources = context.getResources();
++        // Preview corners belong to the snapshot. FullscreenDrawParams independently
++        // interpolates to the device's window radius when the app is opened.
++        float density = resources.getDisplayMetrics().density;
++        float phoneRadius = Math.min(30f * density, resources.getDisplayMetrics().widthPixels * 0.075f);
++        boolean phone = resources.getConfiguration().smallestScreenWidthDp < 600;
+         if (!supportsRoundedCornersOnWindows(resources)) {
+-            return resources.getDimension(R.dimen.task_corner_radius_small);
++            return phone ? phoneRadius : resources.getDimension(R.dimen.task_corner_radius_small);
+         }
+ 
+         float overriddenRadius =
+                 resources.getDimension(R.dimen.task_corner_radius_override);
+-        return (overriddenRadius > 0) ? overriddenRadius : Themes.getDialogCornerRadius(context);
++        float base = (overriddenRadius > 0) ? overriddenRadius : Themes.getDialogCornerRadius(context);
++        return Math.max(base, phone ? phoneRadius : 26f * density);
+     }
+ }
+diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+index 764bf0b3d8..97431c8bd3 100644
+--- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
++++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+@@ -179,6 +179,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         // casting this.
+         View screenshotButton = findViewById(R.id.action_screenshot);
+         screenshotButton.setOnClickListener(this);
++        View clearUnlockedButton = findViewById(R.id.action_clear_unlocked);
++        if (clearUnlockedButton != null) {
++            clearUnlockedButton.setOnClickListener(this);
++        }
+         mSplitButton = findViewById(R.id.action_split);
+         mSplitButton.setOnClickListener(this);
+         mSaveAppPairButton.setOnClickListener(this);
+@@ -201,6 +205,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         int id = view.getId();
+         if (id == R.id.action_screenshot) {
+             mCallbacks.onScreenshot();
++        } else if (id == R.id.action_clear_unlocked) {
++            mCallbacks.onClearUnlocked();
+         } else if (id == R.id.action_split) {
+             mCallbacks.onSplit();
+         } else if (id == R.id.action_save_app_pair) {
+diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
+index 6752775be3..b6b1687dde 100644
+--- a/quickstep/src/com/android/quickstep/views/RecentsView.java
++++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
+@@ -1414,8 +1414,9 @@ public abstract class RecentsView<
+             int screenEnd = screenStart + getPagedOrientationHandler().getMeasuredSize(this);
+             return isTaskViewWithinBounds(tv, screenStart, screenEnd, /*taskViewTranslation=*/ 0);
+         } else {
+-            // For now, just check if it's the active task or an adjacent task
+-            return Math.abs(indexOfChild(tv) - getNextPage()) <= 1;
++            int relative = indexOfChild(tv) - getNextPage();
++            // The second older card is exposed and preloaded in the phone stack.
++            return Math.abs(relative) <= 1 || (relative == 2 && useMintDeck());
+         }
+     }
+ 
+@@ -2156,6 +2157,9 @@ public abstract class RecentsView<
+             taskView.setFullscreenProgress(mFullscreenProgress);
+         }
+         mClearAllButton.setFullscreenProgress(fullscreenProgress);
++        if (getPageCount() > 0) {
++            updateMintDeck(getPagedOrientationHandler().getPrimaryScroll(this));
++        }
+ 
+         // Fade out the actions view quickly (0.1 range)
+         mActionsView.getFullscreenAlpha().updateValue(
+@@ -2427,6 +2431,83 @@ public abstract class RecentsView<
+ 
+         // Clear all button alpha was set by the previous line.
+         mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
++        updateMintDeck(scroll);
++    }
++
++    private boolean useMintDeck() {
++        DeviceProfile dp = mContainer.getDeviceProfile();
++        return !dp.isTablet && !dp.isLandscape && !showAsGrid()
++                && mSplitSelectStateController != null && !isSplitSelectionActive()
++                && getPagedOrientationHandler().getDegreesRotated() == 0
++                && isPageScrollsInitialized() && getWidth() > 0;
++    }
++
++    // Work in page distances, independent of scrolling direction or the current page index.
++    // Quickstep reverses pager RTL, so in LTR an older task has a *smaller* snap position.
++    private static final class MintDeckGeometry {
++        float shift, scale, elevation, titleAlpha;
++
++        void compute(float screen, float card, float span, float offset, float direction,
++                float progress, boolean live) {
++            float page = direction * offset / span;
++            float depth = Math.max(0f, page);
++            float behind = Math.min(depth, 2f);
++            float side = Math.max(0f, (screen - card) * 0.5f);
++            float bias = live ? 0f : Math.min(screen * 0.058f, side * 0.5f);
++            // Leave no more than one fifth of the available margin as the outer inset.
++            // A fixed inset would consume both strips beside a wide live task.
++            float margin = side + bias;
++            float inset = Math.min(screen * 0.025f, margin * 0.2f);
++            float step = Math.min(screen * 0.073f, (margin - inset) * 0.5f);
++            float tuck = Math.max(0f, depth - 2f);
++            float shrink = behind * 0.059f + tuck * 0.14f;
++            float edge = bias - step * behind + tuck * (step + screen * 0.025f);
++            // The newer page glides out above the stack. Keep its edge outside the viewport
++            // once settled, including when PagedView leaves a narrow strip at the trailing edge.
++            float exit = Math.max(0f, (screen + card) * 0.5f + screen * 0.02f - span);
++            float translation = page >= 0f
++                    ? offset + direction * (edge - card * shrink * 0.5f)
++                    : direction * (bias + (exit - bias) * Math.min(1f, -page));
++            shift = translation * progress;
++            scale = 1f - shrink * progress;
++            elevation = (14f - 4f * depth) * progress;
++            // Hide titles on the tucked cards. The incoming title appears only once the
++            // outgoing one is clear of its leading edge.
++            titleAlpha = Math.max(0f, 1f - Math.abs(page) * 2.5f) * progress;
++        }
++    }
++
++    private final MintDeckGeometry mMintDeck = new MintDeckGeometry();
++
++    private void updateMintDeck(int scroll) {
++        boolean enabled = useMintDeck();
++        float progress = Math.max(0f, Math.min(1f, 1f - Math.max(mFullscreenProgress,
++                mTaskModalness)));
++        float direction = mIsRtl ? 1f : -1f;
++        float density = getResources().getDisplayMetrics().density;
++        // A live surface is positioned by TaskViewSimulator, not the snapshot View.
++        // Leave that surface and its anchor untouched until the screenshot takes over.
++        boolean live = mRemoteTargetHandles != null && !mRunningTaskShowScreenshot
++                && mRunningTaskViewId != -1;
++        for (int i = 0; i < getChildCount(); i++) {
++            View child = getChildAt(i);
++            if (!(child instanceof TaskView)) continue;
++            TaskView task = (TaskView) child;
++            int width = task.getMeasuredWidth();
++            float span = Math.max(1f, width + mPageSpacing);
++            float offset = scroll - getScrollForPage(i);
++            float page = direction * offset / span;
++            if (!enabled || width == 0 || task.getVisibility() != VISIBLE
++                    || page < -1.5f || page >= 2.5f) {
++                task.setMintDeckTransform(0f, 1f, 0f, 0f);
++                continue;
++            }
++            mMintDeck.compute(getWidth(), width, span, offset, direction, progress, live);
++            boolean liveTask = live && task.getTaskViewId() == mRunningTaskViewId;
++            task.setMintDeckTransform(liveTask ? 0f : mMintDeck.shift,
++                    liveTask ? 1f : mMintDeck.scale, mMintDeck.elevation * density,
++                    mMintDeck.titleAlpha);
++        }
+     }
+ 
+     @Override
+@@ -4528,7 +4609,71 @@ public abstract class RecentsView<
+ 
+     @SuppressWarnings("unused")
+     private void dismissAllTasks(View view) {
+-        runDismissAnimation(createAllTasksDismissAnimation(DISMISS_TASK_DURATION));
++        dismissUnlockedTasks();
++    }
++
++    /**
++     * Closes only unlocked Recents tasks via removeTask (NEVER forceStopPackage),
++     * preserving 🔒 pinned apps and all background notifications/services.
++     */
++    public void dismissUnlockedTasks() {
++        List<TaskView> unlocked = new ArrayList<>();
++        boolean hasLocked = false;
++        for (TaskView tv : getTaskViews()) {
++            if (tv.isGlitchLocked()) {
++                hasLocked = true;
++            } else {
++                unlocked.add(tv);
++            }
++        }
++        if (!hasLocked) {
++            runDismissAnimation(createAllTasksDismissAnimation(DISMISS_TASK_DURATION));
++            mContainer.getStatsLogManager().logger().log(LAUNCHER_TASK_CLEAR_ALL);
++            return;
++        }
++        if (unlocked.isEmpty()) {
++            android.widget.Toast.makeText(getContext(),
++                    "Все открытые приложения закреплены (🔒)",
++                    android.widget.Toast.LENGTH_SHORT).show();
++            return;
++        }
++        if (FeatureFlags.IS_STUDIO_BUILD && mPendingAnimation != null) {
++            throw new IllegalStateException("Another pending animation is still running");
++        }
++        PendingAnimation anim = new PendingAnimation(DISMISS_TASK_DURATION);
++        final List<Integer> idsToRemove = new ArrayList<>();
++        for (TaskView tv : unlocked) {
++            addDismissedTaskAnimations(tv, DISMISS_TASK_DURATION, anim);
++            for (int id : tv.getTaskIds()) {
++                idsToRemove.add(id);
++            }
++        }
++        mPendingAnimation = anim;
++        mPendingAnimation.addEndListener(isSuccess -> {
++            if (isSuccess) {
++                finishRecentsAnimation(true /* toRecents */, false /* shouldPip */, () -> {
++                    UI_HELPER_EXECUTOR.getHandler().post(() -> {
++                        for (int id : idsToRemove) {
++                            ActivityManagerWrapper.getInstance().removeTask(id);
++                        }
++                    });
++                    for (TaskView tv : unlocked) {
++                        mTopRowIdSet.remove(tv.getTaskViewId());
++                        removeViewInLayout(tv);
++                    }
++                    updateTaskSize();
++                    updateChildTaskOrientations();
++                    updateClearAllFunction();
++                    updateScrollSynchronously();
++                    resetTaskVisuals();
++                    if (getTaskViewCount() > 0) {
++                        snapToPage(0);
++                    }
++                });
++            }
++            mPendingAnimation = null;
++        });
++        runDismissAnimation(anim);
+         mContainer.getStatsLogManager().logger().log(LAUNCHER_TASK_CLEAR_ALL);
+     }
+ 
+diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
+index d207edf02b..cca58c4f45 100644
+--- a/quickstep/src/com/android/quickstep/views/TaskView.kt
++++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
+@@ -23,14 +23,17 @@ import android.annotation.IdRes
+ import android.app.ActivityOptions
+ import android.content.Context
+ import android.graphics.Canvas
++import android.graphics.Color
+ import android.graphics.PointF
+ import android.graphics.Rect
+ import android.graphics.drawable.Drawable
++import android.graphics.drawable.GradientDrawable
+ import android.os.Bundle
+ import android.util.AttributeSet
+ import android.util.FloatProperty
+ import android.util.Log
+ import android.view.Display
++import android.view.Gravity
+ import android.view.LayoutInflater
+ import android.view.MotionEvent
+ import android.view.View
+@@ -40,6 +43,7 @@ import android.view.ViewStub
+ import android.view.accessibility.AccessibilityNodeInfo
+ import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
+ import android.widget.FrameLayout
++import android.widget.TextView
+ import android.widget.Toast
+ import androidx.annotation.IntDef
+ import androidx.annotation.VisibleForTesting
+@@ -83,6 +87,7 @@ import com.android.quickstep.util.ActiveGestureErrorDetector
+ import com.android.quickstep.util.ActiveGestureLog
+ import com.android.quickstep.util.BorderAnimator
+ import com.android.quickstep.util.BorderAnimator.Companion.createSimpleBorderAnimator
++import com.android.quickstep.util.GlitchLockedTasks
+ import com.android.quickstep.util.RecentsOrientedState
+ import com.android.quickstep.util.TaskCornerRadius
+ import com.android.quickstep.util.TaskRemovedDuringLaunchListener
+@@ -486,6 +491,11 @@ constructor(
+     private val pendingThumbnailLoadRequests = mutableListOf<CancellableTask<*>>()
+     private val pendingIconLoadRequests = mutableListOf<CancellableTask<*>>()
+     private var isClickableAsLiveTile = true
++    private var glitchLockBadge: TextView? = null
++    private var mintDeckTitle: TextView? = null
++    private var mintDeckTitleAlpha = 0f
++    private var mintDeckScale = 1f
++    private var mintDeckShift = 0f
+ 
+     init {
+         setOnClickListener { _ -> onClick() }
+@@ -611,6 +621,8 @@ constructor(
+     }
+ 
+     override fun onRecycle() {
++        setMintDeckTransform(0f, 1f, 0f, 0f)
++        mintDeckTitle?.text = null
+         resetPersistentViewTransforms()
+         attachAlpha = 1f
+         splitAlpha = 1f
+@@ -724,6 +736,71 @@ constructor(
+             }
+         }
+         setOrientationState(orientedState)
++        bindGlitchLockBadge()
++    }
++
++    fun isGlitchLocked(): Boolean =
++        ::taskContainers.isInitialized &&
++            taskContainers.any {
++                GlitchLockedTasks.isLocked(context, it.task.key.packageName)
++            }
++
++    private fun bindGlitchLockBadge() {
++        val pkg = taskContainers.firstOrNull()?.task?.key?.packageName ?: return
++        val density = context.resources.displayMetrics.density
++        val padH = (10f * density).toInt()
++        val padV = (5f * density).toInt()
++        val badge =
++            glitchLockBadge
++                ?: TextView(context).also { tv ->
++                    tv.elevation = 16f * density
++                    tv.textSize = 13f
++                    tv.isClickable = true
++                    tv.isFocusable = true
++                    tv.setPadding(padH, padV, padH, padV)
++                    val lp =
++                        LayoutParams(
++                            LayoutParams.WRAP_CONTENT,
++                            LayoutParams.WRAP_CONTENT,
++                            Gravity.TOP or Gravity.END,
++                        )
++                    lp.topMargin =
++                        container.deviceProfile.overviewTaskThumbnailTopMarginPx +
++                            (10f * density).toInt()
++                    lp.marginEnd = (12f * density).toInt()
++                    addView(tv, lp)
++                    glitchLockBadge = tv
++                }
++        updateGlitchLockVisual(badge, GlitchLockedTasks.isLocked(context, pkg))
++        badge.setOnClickListener {
++            val nowLocked = GlitchLockedTasks.toggle(context, pkg)
++            updateGlitchLockVisual(badge, nowLocked)
++            Toast.makeText(
++                    context,
++                    if (nowLocked) "Закреплено в Недавних 🔒" else "Снято с замка 🔓",
++                    Toast.LENGTH_SHORT,
++                )
++                .show()
++        }
++        badge.bringToFront()
++    }
++
++    private fun updateGlitchLockVisual(badge: TextView, locked: Boolean) {
++        val density = context.resources.displayMetrics.density
++        val bg = GradientDrawable()
++        bg.cornerRadius = 14f * density
++        if (locked) {
++            badge.text = "🔒"
++            badge.setTextColor(Color.rgb(187, 242, 207))
++            bg.setColor(Color.argb(230, 18, 42, 36))
++            bg.setStroke((1.5f * density).toInt().coerceAtLeast(1), Color.rgb(187, 242, 207))
++        } else {
++            badge.text = "🔓"
++            badge.setTextColor(Color.rgb(220, 228, 236))
++            bg.setColor(Color.argb(175, 9, 13, 18))
++            bg.setStroke((1f * density).toInt().coerceAtLeast(1), Color.argb(80, 203, 195, 243))
++        }
++        badge.background = bg
+     }
+ 
+     protected fun createTaskContainer(
+@@ -791,9 +868,70 @@ constructor(
+     open fun setOrientationState(orientationState: RecentsOrientedState) {
+         this.orientedState = orientationState
+         taskContainers.forEach { it.iconView.setIconOrientation(orientationState, isGridTask) }
++        configureMintHeader(orientationState)
+         setThumbnailOrientation(orientationState)
+     }
+ 
++    private fun configureMintHeader(state: RecentsOrientedState) {
++        // App chips already render the title. Preserve split-pair icons, desktop and tablet
++        // layouts, and the original icon's click, long-press and profile badge.
++        val profile = container.deviceProfile
++        val icon = taskContainers.singleOrNull()?.iconView
++        if (type != TaskViewType.SINGLE || icon !is IconView || profile.isTablet ||
++            profile.isLandscape || state.orientationHandler.degreesRotated != 0f
++        ) {
++            mintDeckTitle?.visibility = GONE
++            return
++        }
++        icon.updateLayoutParams<LayoutParams> { gravity = Gravity.TOP or Gravity.START }
++        val density = resources.displayMetrics.density
++        val size = minOf(profile.overviewTaskIconDrawableSizePx, (32f * density).toInt())
++        icon.setDrawableSize(size, size)
++        val title = mintDeckTitle ?: TextView(context).also {
++            it.setSingleLine(true)
++            it.ellipsize = android.text.TextUtils.TruncateAt.END
++            it.textSize = 16f
++            it.setTextColor(Color.WHITE)
++            it.typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
++            it.setShadowLayer(3f * density, 0f, density, Color.BLACK)
++            it.gravity = Gravity.CENTER_VERTICAL or Gravity.START
++            it.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
++            addView(it, LayoutParams(LayoutParams.MATCH_PARENT, profile.overviewTaskIconSizePx))
++            mintDeckTitle = it
++        }
++        title.updateLayoutParams<LayoutParams> {
++            gravity = Gravity.TOP or Gravity.START
++            height = minOf(profile.overviewTaskIconSizePx, profile.overviewTaskThumbnailTopMarginPx)
++            marginStart = profile.overviewTaskIconSizePx + (2f * density).toInt()
++            marginEnd = (48f * density).toInt()
++        }
++        title.visibility = VISIBLE
++        title.text = if (icon.getDrawable() == null) null else firstTask.title
++        updateMintTitleAlpha()
++    }
++
++    private fun updateMintTitleAlpha() {
++        mintDeckTitle?.alpha = mintDeckTitleAlpha * settledProgress * (1f - modalness)
++    }
++
++    // Keep these contributions separate from Quickstep's dismissal, resistance, split and
++    // fullscreen transforms. Never overwrite TaskView alpha, which also hides the home stub.
++    fun setMintDeckTransform(shift: Float, scale: Float, lift: Float, titleAlpha: Float) {
++        if (mintDeckShift != shift) {
++            mintDeckShift = shift
++            applyTranslationX()
++        }
++        if (mintDeckScale != scale) {
++            mintDeckScale = scale
++            applyScale()
++        }
++        if (elevation != lift) elevation = lift
++        if (mintDeckTitleAlpha != titleAlpha) {
++            mintDeckTitleAlpha = titleAlpha
++            updateMintTitleAlpha()
++        }
++    }
++
+     protected open fun setThumbnailOrientation(orientationState: RecentsOrientedState) {
+         taskContainers.forEach {
+             it.overlay.updateOrientationState(orientationState)
+@@ -867,6 +1005,12 @@ constructor(
+         taskContainers[0].snapshotView.updateLayoutParams<LayoutParams> {
+             topMargin = container.deviceProfile.overviewTaskThumbnailTopMarginPx
+         }
++        glitchLockBadge?.updateLayoutParams<LayoutParams> {
++            val density = context.resources.displayMetrics.density
++            topMargin =
++                container.deviceProfile.overviewTaskThumbnailTopMarginPx +
++                    (10f * density).toInt()
++        }
+         taskContainers.forEach { it.digitalWellBeingToast?.setupLayout() }
+     }
+ 
+@@ -957,6 +1101,7 @@ constructor(
+ 
+     protected open fun onIconLoaded(taskContainer: TaskContainer) {
+         setIcon(taskContainer.iconView, taskContainer.task.icon)
++        mintDeckTitle?.text = taskContainer.task.title
+         if (enableOverviewIconMenu()) {
+             setText(taskContainer.iconView, taskContainer.task.title)
+         }
+@@ -965,6 +1110,7 @@ constructor(
+ 
+     protected open fun onIconUnloaded(taskContainer: TaskContainer) {
+         setIcon(taskContainer.iconView, null)
++        mintDeckTitle?.text = null
+         if (enableOverviewIconMenu()) {
+             setText(taskContainer.iconView, null)
+         }
+@@ -1441,6 +1587,7 @@ constructor(
+      * versa). Icons fade in, and DWB banners slide in with a "shift up" animation.
+      */
+     private fun onSettledProgressUpdated(settledProgress: Float) {
++        updateMintTitleAlpha()
+         taskContainers.forEach {
+             it.iconView.setContentAlpha(settledProgress)
+             it.digitalWellBeingToast?.bannerOffsetPercentage = 1f - settledProgress
+@@ -1517,7 +1664,7 @@ constructor(
+     fun getSizeAdjustment(fullscreenEnabled: Boolean) = if (fullscreenEnabled) nonGridScale else 1f
+ 
+     private fun applyScale() {
+-        val scale = persistentScale * dismissScale
++        val scale = persistentScale * dismissScale * mintDeckScale
+         scaleX = scale
+         scaleY = scale
+         updateFullscreenParams()
+@@ -1538,6 +1685,7 @@ constructor(
+                 taskResistanceTranslationX +
+                 splitSelectTranslationX +
+                 gridEndTranslationX +
++                mintDeckShift +
+                 persistentTranslationX
+     }
+ 
+@@ -1583,6 +1731,7 @@ constructor(
+     }
+ 
+     private fun onModalnessUpdated(modalness: Float) {
++        updateMintTitleAlpha()
+         isClickable = modalness == 0f
+         taskContainers.forEach {
+             it.iconView.setModalAlpha(1 - modalness)
+diff --git a/quickstep/src/com/android/quickstep/util/MintCacheGuardProvider.java b/quickstep/src/com/android/quickstep/util/MintCacheGuardProvider.java
+new file mode 100644
+index 0000000000..777ee9e111
+--- /dev/null
++++ b/quickstep/src/com/android/quickstep/util/MintCacheGuardProvider.java
+@@ -0,0 +1,151 @@
++/*
++ * Copyright 2026 MintGlitchOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.quickstep.util;
++
++import android.Manifest;
++import android.app.ActivityManager;
++import android.app.ActivityManager.RunningAppProcessInfo;
++import android.app.ActivityManager.RunningServiceInfo;
++import android.content.ContentProvider;
++import android.content.ContentValues;
++import android.content.Context;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.PackageInfo;
++import android.content.pm.PackageManager;
++import android.database.Cursor;
++import android.net.Uri;
++import android.os.Binder;
++import android.os.Bundle;
++import android.os.Process;
++import android.os.RemoteException;
++import android.os.UserHandle;
++import android.os.UserManager;
++
++import java.util.HashSet;
++import java.util.List;
++import java.util.Set;
++
++/** Same-user bridge from ContourHome to the owner of the pinned-task preferences. */
++public final class MintCacheGuardProvider extends ContentProvider {
++    private static final String HOME = "app.contouros.home";
++    private static final int LIMIT = 1024;
++
++    @Override public boolean onCreate() { return true; }
++
++    @Override public Bundle call(String method, String arg, Bundle request) {
++        final Context context = getContext();
++        if (context == null || request == null || arg != null
++                || !("snapshot".equals(method) || "trim".equals(method))) return null;
++        // ContentProvider.call() does not by itself enforce read/write permissions.
++        context.enforceCallingPermission(Manifest.permission.WRITE_SECURE_SETTINGS, "Mint cache");
++        final int uid = Binder.getCallingUid();
++        if (!UserHandle.isSameUser(uid, Process.myUid()) || !HOME.equals(getCallingPackage())) {
++            return null;
++        }
++        long token = Binder.clearCallingIdentity();
++        try {
++            PackageManager pm = context.getPackageManager();
++            ApplicationInfo home = pm.getApplicationInfo(HOME, 0);
++            String[] owners = pm.getPackagesForUid(uid);
++            if (!home.enabled || !home.isSystemApp() || home.uid != uid || owners == null
++                    || owners.length != 1 || !HOME.equals(owners[0])
++                    || !context.getSystemService(UserManager.class).isUserUnlocked()) return null;
++            String[] keep = request.getStringArray("keep");
++            if (keep == null || keep.length > LIMIT) return null;
++            Set<String> blocked = new HashSet<>();
++            for (String name : keep) {
++                if (name == null || name.isEmpty() || name.length() > 255) return null;
++                blocked.add(name);
++            }
++            return inspect(context, pm, blocked, "trim".equals(method), request);
++        } catch (RuntimeException | RemoteException | PackageManager.NameNotFoundException unavailable) {
++            return null;
++        } finally {
++            Binder.restoreCallingIdentity(token);
++        }
++    }
++
++    private Bundle inspect(Context context, PackageManager pm, Set<String> blocked, boolean trim,
++            Bundle request) throws RemoteException, PackageManager.NameNotFoundException {
++        ActivityManager am = context.getSystemService(ActivityManager.class);
++        if (am == null || am.getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE) return null;
++        List<RunningAppProcessInfo> running = am.getRunningAppProcesses();
++        List<RunningServiceInfo> services = am.getRunningServices(LIMIT + 1);
++        if (running == null || services == null || services.size() > LIMIT) return null;
++        Set<Integer> seen = new HashSet<>(), multiple = new HashSet<>(), busy = new HashSet<>();
++        for (RunningAppProcessInfo row : running) {
++            if (row == null) return null;
++            if (!seen.add(row.uid)) multiple.add(row.uid);
++        }
++        for (RunningServiceInfo s : services) {
++            if (s == null || s.service == null) return null;
++            if (UserHandle.isSameUser(s.uid, Process.myUid())) busy.add(s.uid);
++            blocked.add(s.service.getPackageName());
++        }
++        Set<String> locked = GlitchLockedTasks.snapshot(context);
++        if (locked == null || locked.size() > LIMIT || locked.contains(null)) return null;
++        blocked.addAll(locked);
++        long expected = trim ? request.getLong("start", -1) : 0;
++        if (trim && expected <= 0) return null;
++        Bundle result = new Bundle();
++        result.putBoolean("trimmed", false);
++        result.putStringArray("locked", locked.toArray(new String[0]));
++        result.putIntArray("busy", busy.stream().mapToInt(Integer::intValue).toArray());
++        int probes = 0;
++        for (RunningAppProcessInfo row : running) {
++            String pkg = row.processName;
++            if (pkg == null || pkg.isEmpty() || row.pid <= 0 || !UserHandle.isApp(row.uid)
++                    || !UserHandle.isSameUser(row.uid, Process.myUid())
++                    || multiple.contains(row.uid) || busy.contains(row.uid) || blocked.contains(pkg)
++                    || pkg.equals(HOME) || pkg.equals("com.termux") || pkg.startsWith("com.termux.")
++                    || row.pkgList == null || row.pkgList.length != 1 || !pkg.equals(row.pkgList[0])
++                    || row.importance != RunningAppProcessInfo.IMPORTANCE_CACHED
++                    || row.importanceReasonCode != RunningAppProcessInfo.REASON_UNKNOWN
++                    || row.importanceReasonPid != 0 || row.importanceReasonComponent != null) continue;
++            if (trim && (row.uid != request.getInt("uid", -1) || row.pid != request.getInt("pid", -1)
++                    || !pkg.equals(request.getString("pkg")))) continue;
++            PackageInfo info = pm.getPackageInfo(pkg, 0);
++            ApplicationInfo app = info.applicationInfo;
++            if (app == null || !app.enabled || app.uid != row.uid || !pkg.equals(app.packageName)
++                    || info.sharedUserId != null || (app.flags & (ApplicationInfo.FLAG_SYSTEM
++                    | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP | ApplicationInfo.FLAG_PERSISTENT
++                    | ApplicationInfo.FLAG_SUSPENDED | ApplicationInfo.FLAG_STOPPED)) != 0) continue;
++            String[] owners = pm.getPackagesForUid(row.uid);
++            if (owners == null || owners.length != 1 || !pkg.equals(owners[0])) continue;
++            // Frozen or recently trimmed tasks are common; bound even read-only probes.
++            if (!trim && ++probes > 4) break;
++            synchronized (GlitchLockedTasks.class) {
++                Set<String> current = GlitchLockedTasks.snapshot(context);
++                if (!locked.equals(current) || current.contains(pkg)) return null;
++                // The system server verifies actual Recents identity, process start sequence,
++                // service ownership and cached state under its own locks before dispatch.
++                long start = ActivityManager.getService().mintCachedProcess(pkg, row.uid, row.pid, expected);
++                if (trim) {
++                    if (expected != start) return null;
++                    Bundle receipt = new Bundle();
++                    receipt.putBoolean("trimmed", true);
++                    return receipt;
++                }
++                if (start <= 0) continue;
++                result.putString("pkg", pkg);
++                result.putInt("flags", app.flags);
++                result.putBoolean("single", true);
++                result.putInt("uid", row.uid);
++                result.putInt("pid", row.pid);
++                result.putLong("start", start);
++                return result;
++            }
++        }
++        // Even when every package is pinned, the authenticated owner can expose the fresh
++        // pin set. No candidate or service completeness is inferred from an empty result.
++        return trim ? null : result;
++    }
++
++    @Override public Cursor query(Uri uri, String[] p, String s, String[] a, String order) { return null; }
++    @Override public String getType(Uri uri) { return null; }
++    @Override public Uri insert(Uri uri, ContentValues values) { return null; }
++    @Override public int update(Uri uri, ContentValues values, String s, String[] args) { return 0; }
++    @Override public int delete(Uri uri, String s, String[] args) { return 0; }
++}

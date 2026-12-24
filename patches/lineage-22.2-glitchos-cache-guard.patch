@@ -1,0 +1,100 @@
+diff --git a/core/java/android/app/IActivityManager.aidl b/core/java/android/app/IActivityManager.aidl
+index d7259fc..37a4641 100644
+--- a/core/java/android/app/IActivityManager.aidl
++++ b/core/java/android/app/IActivityManager.aidl
+@@ -1040,4 +1040,9 @@ interface IActivityManager {
+      */
+     @EnforcePermission("INTERACT_ACROSS_USERS_FULL")
+     IBinder refreshIntentCreatorToken(in Intent intent);
++
++    /** Recents-only. Zero start sequence probes, a matching sequence requests one advisory trim.
++     * @hide */
++    @EnforcePermission("WRITE_SECURE_SETTINGS")
++    long mintCachedProcess(String packageName, int uid, int pid, long startSeq);
+ }
+diff --git a/services/core/java/com/android/server/am/ActivityManagerService.java b/services/core/java/com/android/server/am/ActivityManagerService.java
+index bf597b0..75215d7 100644
+--- a/services/core/java/com/android/server/am/ActivityManagerService.java
++++ b/services/core/java/com/android/server/am/ActivityManagerService.java
+@@ -3138,6 +3138,81 @@ public class ActivityManagerService extends IActivityManager.Stub
+         return procState[0];
+     }
+ 
++    /**
++     * Quickstep verifies the pin set under its owner lock for the duration of this call.
++     * Never expose the shell trim API, a selectable trim level, or any process-kill path.
++     */
++    @Override
++    @android.annotation.EnforcePermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
++    public long mintCachedProcess(String packageName, int uid, int pid, long startSeq)
++            throws RemoteException {
++        mintCachedProcess_enforcePermission();
++        final int caller = Binder.getCallingUid();
++        final int user = UserHandle.getUserId(caller);
++        if (!mAtmInternal.isCallerRecents(caller) || !UserHandle.isSameUser(caller, uid)
++                || uid == caller || !UserHandle.isApp(uid) || pid <= 0 || startSeq < 0
++                || packageName == null || packageName.isEmpty() || "android".equals(packageName)
++                || "app.contouros.home".equals(packageName) || "com.termux".equals(packageName)
++                || packageName.startsWith("com.termux.")) return 0L;
++        final long token = Binder.clearCallingIdentity();
++        try {
++            if (!mUserController.isUserRunning(user, ActivityManager.FLAG_AND_UNLOCKED)
++                    || user != mUserController.getCurrentUserId()
++                    || getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE) return 0L;
++            final PackageManager pm = mContext.getPackageManager();
++            final String[] owners = pm.getPackagesForUid(uid);
++            if (owners == null || owners.length != 1 || !packageName.equals(owners[0])) return 0L;
++            synchronized (this) {
++                final ProcessRecord app = getProcessRecordLocked(packageName, uid);
++                if (app == null || app.uid != uid || app.getPid() != pid || app.getStartSeq() <= 0
++                        || (startSeq != 0 && startSeq != app.getStartSeq())
++                        || !packageName.equals(app.processName) || app.getPkgList().size() != 1
++                        || !app.getPkgList().containsKey(packageName)
++                        || app.info == null || !app.info.enabled || app.info.uid != uid
++                        || !packageName.equals(app.info.packageName)
++                        || (app.info.flags & (ApplicationInfo.FLAG_SYSTEM
++                                | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
++                                | ApplicationInfo.FLAG_PERSISTENT | ApplicationInfo.FLAG_STOPPED
++                                | ApplicationInfo.FLAG_SUSPENDED)) != 0
++                        || app.isPersistent() || app.isKilled() || app.isRemoved()
++                        || app.isPendingStart() || app.getThread() == null
++                        || app.mServices.hasForegroundServices()
++                        || app.mServices.numberOfRunningServices() != 0
++                        || app.mServices.numberOfExecutingServices() != 0
++                        || app.mServices.numberOfConnections() != 0) return 0L;
++                // Includes services being restarted, even when no process is currently attached.
++                final List<ActivityManager.RunningServiceInfo> services =
++                        mServices.getRunningServiceInfoLocked(1025, 0, caller, true, false);
++                if (services == null || services.size() > 1024) return 0L;
++                for (ActivityManager.RunningServiceInfo service : services) {
++                    if (service == null || service.uid == uid || service.service == null
++                            || packageName.equals(service.service.getPackageName())) return 0L;
++                }
++                synchronized (mProcLock) {
++                    final UidRecord record = app.getUidRecord();
++                    if (record == null || record.getNumOfProcs() != 1
++                            || !app.isCached() || app.mOptRecord.isFrozen()
++                            || app.mState.getCurProcState() < ActivityManager.PROCESS_STATE_CACHED_ACTIVITY
++                            || app.mState.getCurProcState() > ActivityManager.PROCESS_STATE_CACHED_EMPTY
++                            || app.mState.getSetProcState() != app.mState.getCurProcState()
++                            || app.mState.getSetAdj() < ProcessList.CACHED_APP_MIN_ADJ
++                            || app.mState.getCurAdj() < ProcessList.CACHED_APP_MIN_ADJ
++                            || app.mState.getCurAdj() > ProcessList.CACHED_APP_MAX_ADJ
++                            || app.mProfile.getTrimMemoryLevel() >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
++                        return 0L;
++                    }
++                    if (startSeq > 0) {
++                        app.getThread().scheduleTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND);
++                        app.mProfile.setTrimMemoryLevel(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND);
++                    }
++                    return app.getStartSeq();
++                }
++            }
++        } finally {
++            Binder.restoreCallingIdentity(token);
++        }
++    }
++
+     @Override
+     public boolean setProcessMemoryTrimLevel(String process, int userId, int level)
+             throws RemoteException {

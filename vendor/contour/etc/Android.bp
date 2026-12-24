@@ -1,0 +1,81 @@
+prebuilt_etc {
+    name: "privapp-permissions-contourhome.xml",
+    product_specific: true,
+    sub_dir: "permissions",
+    src: "privapp-permissions-contourhome.xml",
+    filename_from_src: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-contourhome.xml",
+    product_specific: true,
+    sub_dir: "default-permissions",
+    src: "default-permissions-contourhome.xml",
+    filename_from_src: true,
+}
+
+prebuilt_etc {
+    name: "init.glitchos.rc",
+    product_specific: true,
+    sub_dir: "init",
+    src: "init.glitchos.rc",
+    filename_from_src: true,
+}
+
+prebuilt_etc {
+    name: "glitchos_root_ctl.sh",
+    product_specific: true,
+    src: "glitchos_root_ctl.sh",
+    filename_from_src: true,
+}
+
+prebuilt_font {
+    name: "MintCut-Regular.ttf",
+    src: "MintCut-Regular.ttf",
+}
+
+prebuilt_font {
+    name: "MintDot-Regular.ttf",
+    src: "MintDot-Regular.ttf",
+}
+
+cc_binary {
+    name: "glitchos_perfd",
+    product_specific: true,
+    srcs: ["glitchos_perfd.cpp"],
+    shared_libs: ["liblog"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}
+
+// Run boot events from the same immutable product as the selected manager.
+// Do not give the service permission to execute mutable files from /data.
+genrule {
+    name: "mint_ksud_payload",
+    tools: ["zipsync"],
+    srcs: [":glitchos_ksun_apk_file"],
+    out: ["ksud"],
+    cmd: "$(location zipsync) -d $(genDir)/unpacked -zip-prefix lib/arm64-v8a " +
+        "-f libksud.so $(in) && cp $(genDir)/unpacked/libksud.so $(out)",
+}
+
+cc_prebuilt_binary {
+    name: "mint_ksud",
+    stem: "ksud",
+    product_specific: true,
+    compile_multilib: "64",
+    stl: "none",
+    srcs: [":mint_ksud_payload"],
+    strip: {
+        none: true,
+    },
+    shared_libs: [
+        "liblog",
+        "libdl",
+        "libm",
+        "libc",
+    ],
+}

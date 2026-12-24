@@ -1,0 +1,1 @@
+genfscon sysfs /module/kernelsu/parameters/enabled u:object_r:glitchos_ksu_switch:s0

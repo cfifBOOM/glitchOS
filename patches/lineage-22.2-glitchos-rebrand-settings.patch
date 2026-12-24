@@ -1,0 +1,1945 @@
+diff --git a/res/values-ru/cm_strings.xml b/res/values-ru/cm_strings.xml
+index 73112d4d306..b1986cb1541 100644
+--- a/res/values-ru/cm_strings.xml
++++ b/res/values-ru/cm_strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+-     Copyright (C) 2017-2023 The LineageOS Project
++     Copyright (C) 2017-2023 The MintGlitchØS Project
+ 
+      Licensed under the Apache License, Version 2.0 (the "License");
+      you may not use this file except in compliance with the License.
+@@ -23,7 +23,7 @@
+     <string name="backup_transport_title">Выберите поставщика резервного копирования</string>
+     <string name="berry_black_theme_title">Натурально черный</string>
+     <string name="berry_black_theme_summary">Натурально черный фон для темной темы</string>
+-    <string name="lineagelicense_title">Политика конфиденциальности LineageOS</string>
++    <string name="lineagelicense_title">Правовая информация MintGlitchØS</string>
+     <string name="show_dev_countdown_cm">{count, plural,
+       =1      {Вы в # шаге от включения настроек разработчика.}
+       other   {Вы в # шагах от включения настроек разработчика.}
+diff --git a/res/values/cm_strings.xml b/res/values/cm_strings.xml
+index b3e7df2a079..133164ee942 100644
+--- a/res/values/cm_strings.xml
++++ b/res/values/cm_strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+-     Copyright (C) 2017-2023 The LineageOS Project
++     Copyright (C) 2017-2023 The MintGlitchØS Project
+ 
+      Licensed under the Apache License, Version 2.0 (the "License");
+      you may not use this file except in compliance with the License.
+@@ -36,8 +36,8 @@
+     <string name="berry_black_theme_title">Pure black</string>
+     <string name="berry_black_theme_summary">Pure black background for dark theme</string>
+ 
+-    <!-- Device Info screen. LineageOS legal. -->
+-    <string name="lineagelicense_title">LineageOS legal</string>
++    <!-- Device Info screen. MintGlitchØS legal. -->
++    <string name="lineagelicense_title">MintGlitchØS legal</string>
+ 
+     <!-- [CHAR LIMIT=NONE] Device Info screen. Countdown for user taps to enable development settings -->
+     <string name="show_dev_countdown_cm">{count, plural,
+diff --git a/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java b/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
+index ac4b0dd3c0c..82edaaecc51 100644
+--- a/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
+@@ -83,7 +83,8 @@ public class BuildNumberPreferenceController extends BasePreferenceController im
+ 
+     @Override
+     public CharSequence getSummary() {
+-        return BidiFormatter.getInstance().unicodeWrap(Build.DISPLAY);
++        String display = Build.DISPLAY != null ? Build.DISPLAY.replace("MintGlitchOS", "MintGlitchØS").replace("lineage_", "MintGlitchØS_").replace("glitchos_", "MintGlitchØS_") : "";
++        return BidiFormatter.getInstance().unicodeWrap(display);
+     }
+ 
+     @Override
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreferenceController.java
+index 11988f7002e..cddbbccc9bf 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreferenceController.java
+@@ -37,7 +37,8 @@ public class SimpleBuildNumberPreferenceController extends BasePreferenceControl
+ 
+     @Override
+     public CharSequence getSummary() {
+-        return BidiFormatter.getInstance().unicodeWrap(Build.DISPLAY);
++        String display = Build.DISPLAY != null ? Build.DISPLAY.replace("MintGlitchOS", "MintGlitchØS").replace("lineage_", "MintGlitchØS_").replace("glitchos_", "MintGlitchØS_") : "";
++        return BidiFormatter.getInstance().unicodeWrap(display);
+     }
+ }
+ // LINT.ThenChange(SimpleBuildNumberPreference.kt)
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 3b74b93..48742a1 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -1337,6 +1337,13 @@
+             </intent-filter>
+         </activity>
+ 
++        <activity
++            android:name=".notification.modes.MintDndActivity"
++            android:permission="android.permission.WRITE_SECURE_SETTINGS"
++            android:exported="true"
++            android:excludeFromRecents="true"
++            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
++
+         <activity
+             android:name="Settings$ModesSettingsActivity"
+             android:label="@string/zen_modes_list_title"
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
+index 9399292..eb0f569 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
+@@ -76,8 +76,11 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
+ 
+     @Override
+     public CharSequence getSummary() {
+-        return SystemProperties.get(KEY_LINEAGE_VERSION_PROP,
+-                mContext.getString(R.string.unknown));
++        // Match Updater. Leave ro.lineage.version and the build identifier intact.
++        String version = SystemProperties.get("ro.lineage.build.version");
++        return TextUtils.isEmpty(version)
++                ? SystemProperties.get(KEY_LINEAGE_VERSION_PROP, mContext.getString(R.string.unknown))
++                : version;
+     }
+ 
+     @Override
+diff --git a/src/com/android/settings/notification/modes/MintDndActivity.java b/src/com/android/settings/notification/modes/MintDndActivity.java
+new file mode 100644
+--- /dev/null
++++ b/src/com/android/settings/notification/modes/MintDndActivity.java
+@@ -0,0 +1,237 @@
++package com.android.settings.notification.modes;
++
++import android.app.Activity;
++import android.app.ActivityManager;
++import android.app.AlertDialog;
++import android.app.AutomaticZenRule;
++import android.app.KeyguardManager;
++import android.app.NotificationManager;
++import android.content.ComponentName;
++import android.content.Intent;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.PackageManager;
++import android.os.Bundle;
++import android.os.UserManager;
++import android.provider.Settings;
++import android.service.notification.ZenModeConfig;
++import android.service.notification.ZenModeConfig.ZenRule;
++
++import com.android.settingslib.notification.modes.ZenMode;
++import com.android.settingslib.notification.modes.ZenModesBackend;
++
++import java.time.ZonedDateTime;
++import java.util.Objects;
++
++/**
++ * Foreground request for Settings' own manual DND mode. A caller never supplies
++ * a rule ID, policy, URI or callback. Never runs as a receiver on boot.
++ */
++public final class MintDndActivity extends Activity {
++    private static final String HOME = "app.contouros.home";
++    private static final String LEGACY = "implicit_" + HOME;
++    private NotificationManager nm;
++    private ZenModesBackend backend;
++    private boolean enable;
++    private int minutes;
++    private int until;
++    private long deadlineMs;
++    private AlertDialog dialog;
++    private boolean submitted;
++
++    @Override protected void onCreate(Bundle state) {
++        super.onCreate(state);
++        try {
++            nm = getSystemService(NotificationManager.class);
++            if (!allowed() || (state != null && state.getBoolean("submitted"))) {
++                finish();
++                return;
++            }
++            String op = getIntent().getStringExtra("operation");
++            minutes = getIntent().getIntExtra("minutes", -1);
++            until = getIntent().getIntExtra("untilMinute", -2);
++            enable = "ON".equals(op);
++            if ((!enable && !"OFF".equals(op)) || minutes < 0 || minutes > 1440
++                    || until < -1 || until >= 1440 || (until >= 0 && minutes != 0)
++                    || (!enable && (minutes != 0 || until >= 0))) {
++                finish();
++                return;
++            }
++            backend = ZenModesBackend.getInstance(this);
++            ZenRule old = legacy();
++            if (old != null && !eligible(old)) {
++                report("custom");
++                return;
++            }
++            if (enable && nm.getZenModeConfig().isManualActive() && (minutes > 0 || until >= 0)) {
++                report("existing");
++                return;
++            }
++            if (enable && until >= 0) {
++                deadlineMs = state == null ? clockDeadline() : state.getLong("deadline", -1L);
++                if (deadlineMs <= System.currentTimeMillis()) {
++                    report("expired");
++                    return;
++                }
++            } else if (enable && minutes == 0 && !nm.getZenModeConfig().isManualActive()) {
++                minutes = Settings.Secure.getInt(getContentResolver(), Settings.Secure.ZEN_DURATION,
++                        Settings.Secure.ZEN_DURATION_FOREVER);
++                if (minutes < 0 || minutes > 1440) {
++                    report("duration");
++                    return;
++                }
++            }
++            if (old == null) {
++                apply(null);
++                return;
++            }
++            String action = enable ? "Включить штатный режим" : "Выключить ручной режим";
++            String time = until >= 0 ? String.format(java.util.Locale.ROOT, " до %02d:%02d", until / 60, until % 60)
++                    : minutes > 0 ? " на " + minutes + " мин" : "";
++            dialog = new AlertDialog.Builder(this)
++                    .setTitle("Один режим «Не беспокоить»")
++                    .setMessage((old.isActive() ? "Старое правило Мяты активно. " : "")
++                            + action + time + " и удалить старое правило Мяты? "
++                            + "Будут действовать исключения и расписания Android. "
++                            + "Если у Мяты был свой таймер, его срок не сохранится.")
++                    .setNegativeButton("Оставить как есть", (d, w) -> finish())
++                    .setPositiveButton("Подтвердить", (d, w) -> apply(old))
++                    .setOnCancelListener(d -> finish()).create();
++            dialog.getWindow().setHideOverlayWindows(true);
++            dialog.show();
++            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
++        } catch (RuntimeException e) {
++            report("error");
++        }
++    }
++
++    private boolean allowed() {
++        ComponentName caller = getCallingActivity();
++        if (caller == null || !HOME.equals(caller.getPackageName()) || !HOME.equals(getCallingPackage())
++                || !(caller.getClassName().equals(HOME + ".AssistantActivity")
++                    || caller.getClassName().equals(HOME + ".HomeActivity"))) return false;
++        try {
++            ApplicationInfo info = getPackageManager().getApplicationInfo(HOME, 0);
++            UserManager user = getSystemService(UserManager.class);
++            return HOME.equals(getLaunchedFromPackage()) && info.uid == getLaunchedFromUid()
++                    && info.isSystemApp() && info.isPrivilegedApp()
++                    && getUserId() == ActivityManager.getCurrentUser()
++                    && user.isUserUnlocked() && !user.hasUserRestriction(UserManager.DISALLOW_ADJUST_VOLUME)
++                    && !getSystemService(KeyguardManager.class).isDeviceLocked()
++                    && nm.isNotificationPolicyAccessGrantedForPackage(HOME);
++        } catch (PackageManager.NameNotFoundException e) {
++            return false;
++        }
++    }
++
++    private ZenRule legacy() {
++        return nm.getZenModeConfig().automaticRules.get(LEGACY);
++    }
++
++    private static boolean eligible(ZenRule rule) {
++        return HOME.equals(rule.pkg) && LEGACY.equals(rule.id)
++                && ("condition://android/implicit/" + HOME).equals(String.valueOf(rule.conditionId))
++                && rule.type == AutomaticZenRule.TYPE_OTHER && rule.component == null
++                && rule.configurationActivity == null && !rule.modified && rule.enabled
++                && rule.userModifiedFields == 0 && rule.zenPolicyUserModifiedFields == 0
++                && rule.zenDeviceEffectsUserModifiedFields == 0;
++    }
++
++    private long clockDeadline() {
++        ZonedDateTime now = ZonedDateTime.now();
++        if (now.getHour() * 60 + now.getMinute() == until) return -1L;
++        ZonedDateTime end = now.withHour(until / 60).withMinute(until % 60).withSecond(0).withNano(0);
++        if (!end.isAfter(now)) end = end.plusDays(1);
++        return end.toInstant().toEpochMilli();
++    }
++
++    private boolean matchesRequest() {
++        ZenModeConfig config = nm.getZenModeConfig();
++        return config.isManualActive() == enable && (deadlineMs == 0
++                || ZenModeConfig.tryParseCountdownConditionId(config.manualRule.conditionId) == deadlineMs);
++    }
++
++    private void apply(ZenRule consented) {
++        if (submitted) return;
++        submitted = true;
++        try {
++            if (!allowed() || !Objects.equals(consented, legacy())) {
++                report("error");
++                return;
++            }
++            ZenMode manual = backend.getMode(ZenModeConfig.MANUAL_RULE_ID);
++            if (manual == null || !manual.isManualDnd()) {
++                report("error");
++                return;
++            }
++            if (enable && manual.isActive() && (minutes > 0 || until >= 0)) {
++                report("existing");
++                return;
++            }
++            if (manual.isActive() != enable) {
++                if (!enable) {
++                    backend.deactivateMode(manual);
++                } else if (until >= 0 || minutes > 0) {
++                    if (until < 0) deadlineMs = System.currentTimeMillis() + minutes * 60_000L;
++                    if (deadlineMs <= System.currentTimeMillis()) {
++                        report("expired");
++                        return;
++                    }
++                    // Use the same Android countdown as the tile, preserving an exact wall-clock end.
++                    nm.setZenMode(Settings.Global.ZEN_MODE_IMPORTANT_INTERRUPTIONS,
++                            ZenModeConfig.toCountdownConditionId(deadlineMs, false), "MintDnd", true);
++                } else {
++                    backend.activateMode(manual, null);
++                }
++            }
++            // Never remove the old rule on an unconfirmed transition.
++            if (!matchesRequest()) {
++                report("error");
++                return;
++            }
++            if (consented != null && (!Objects.equals(consented, legacy())
++                    || !nm.removeAutomaticZenRule(LEGACY, true) || legacy() != null)) {
++                report("error");
++                return;
++            }
++            verify(0);
++        } catch (RuntimeException e) {
++            report("error");
++        }
++    }
++
++    private void verify(int attempt) {
++        if (isFinishing() || isDestroyed()) return;
++        try {
++            int filter = nm.getCurrentInterruptionFilter();
++            boolean known = filter >= NotificationManager.INTERRUPTION_FILTER_ALL
++                    && filter <= NotificationManager.INTERRUPTION_FILTER_ALARMS;
++            if (!matchesRequest()) {
++                report("error");
++            } else if (known && (filter != NotificationManager.INTERRUPTION_FILTER_ALL) == enable) {
++                report("done");
++            } else if (attempt < 5) {
++                getWindow().getDecorView().postDelayed(() -> verify(attempt + 1), 100L);
++            } else {
++                report(known && !enable ? "another" : "error");
++            }
++        } catch (RuntimeException e) {
++            report("error");
++        }
++    }
++
++    private void report(String outcome) {
++        setResult(RESULT_OK, new Intent().putExtra("outcome", outcome));
++        finish();
++    }
++
++    @Override protected void onSaveInstanceState(Bundle state) {
++        state.putBoolean("submitted", submitted);
++        state.putLong("deadline", deadlineMs);
++        super.onSaveInstanceState(state);
++    }
++
++    @Override protected void onDestroy() {
++        if (dialog != null) dialog.dismiss();
++        super.onDestroy();
++    }
++}
+diff --git a/res/drawable/homepage_highlighted_item_background.xml b/res/drawable/homepage_highlighted_item_background.xml
+index 4656a46aa5c..a6a2c979e8b 100644
+--- a/res/drawable/homepage_highlighted_item_background.xml
++++ b/res/drawable/homepage_highlighted_item_background.xml
+@@ -14,14 +14,14 @@
+   See the License for the specific language governing permissions and
+   limitations under the License.
+   -->
++
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:color="@*android:color/ripple_material_light">
+-    <item>
++    android:color="@color/section_ripple">
++    <item android:left="16dp" android:right="16dp" android:top="3dp" android:bottom="3dp">
+         <shape android:shape="rectangle">
+-            <solid
+-                android:color="@color/accent_select_background" />
+-            <corners
+-                android:radius="@dimen/homepage_preference_corner_radius" />
++            <solid android:color="@color/section_selected" />
++            <stroke android:width="2dp" android:color="@color/section_accent" />
++            <corners android:radius="@dimen/homepage_preference_corner_radius" />
+         </shape>
+     </item>
+-</ripple>
+\ No newline at end of file
++</ripple>
+diff --git a/res/drawable/homepage_selectable_item_background.xml b/res/drawable/homepage_selectable_item_background.xml
+index f5e17ea69b7..55678efcea0 100644
+--- a/res/drawable/homepage_selectable_item_background.xml
++++ b/res/drawable/homepage_selectable_item_background.xml
+@@ -14,14 +14,13 @@
+   See the License for the specific language governing permissions and
+   limitations under the License.
+   -->
++
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:color="?android:attr/colorControlHighlight">
+-    <item android:id="@android:id/mask">
++    android:color="@color/section_ripple">
++    <item android:left="16dp" android:right="16dp" android:top="3dp" android:bottom="3dp">
+         <shape android:shape="rectangle">
+-            <solid
+-                android:color="@android:color/white" />
+-            <corners
+-                android:radius="@dimen/homepage_preference_corner_radius" />
++            <solid android:color="@color/section_surface" />
++            <corners android:radius="@dimen/homepage_preference_corner_radius" />
+         </shape>
+     </item>
+ </ripple>
+diff --git a/res/drawable/ic_homepage_search.xml b/res/drawable/ic_homepage_search.xml
+index 3da1cc75a73..1c97583222b 100644
+--- a/res/drawable/ic_homepage_search.xml
++++ b/res/drawable/ic_homepage_search.xml
+@@ -20,7 +20,7 @@
+         android:height="24dp"
+         android:viewportWidth="24"
+         android:viewportHeight="24"
+-        android:tint="?android:attr/textColorSecondary">
++        android:tint="@color/section_violet">
+     <path
+         android:fillColor="#FF000000"
+         android:pathData="M20.49,19l-5.73,-5.73C15.53,12.2 16,10.91 16,9.5C16,5.91 13.09,3 9.5,3S3,5.91 3,9.5C3,13.09 5.91,16 9.5,16c1.41,0 2.7,-0.47 3.77,-1.24L19,20.49L20.49,19zM5,9.5C5,7.01 7.01,5 9.5,5S14,7.01 14,9.5S11.99,14 9.5,14S5,11.99 5,9.5z"/>
+diff --git a/res/drawable/preference_background.xml b/res/drawable/preference_background.xml
+index 12bdea8..b5c89ab 100644
+--- a/res/drawable/preference_background.xml
++++ b/res/drawable/preference_background.xml
+@@ -14,5 +14,12 @@
+      limitations under the License.
+ -->
+ 
+-<color xmlns:android="http://schemas.android.com/apk/res/android"
+-       android:color="?android:attr/colorBackground" />
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="@color/section_ripple">
++    <item android:left="12dp" android:right="12dp" android:top="3dp" android:bottom="3dp">
++        <shape android:shape="rectangle">
++            <solid android:color="@color/section_surface" />
++            <corners android:radius="16dp" />
++        </shape>
++    </item>
++</ripple>
+diff --git a/res/drawable/preference_background_highlighted.xml b/res/drawable/preference_background_highlighted.xml
+index 1d98ced..ba78265 100644
+--- a/res/drawable/preference_background_highlighted.xml
++++ b/res/drawable/preference_background_highlighted.xml
+@@ -14,11 +14,12 @@
+ -->
+ 
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:color="?android:colorControlHighlight">
+-    <item>
+-        <shape
+-            android:shape="rectangle"
+-            android:tint="@color/preference_highlight_color">
++    android:color="@color/section_ripple">
++    <item android:left="12dp" android:right="12dp" android:top="3dp" android:bottom="3dp">
++        <shape android:shape="rectangle">
++            <solid android:color="@color/section_selected" />
++            <stroke android:width="3dp" android:color="@color/section_accent" />
++            <corners android:radius="16dp" />
+         </shape>
+     </item>
+-</ripple>
+\ No newline at end of file
++</ripple>
+diff --git a/res/layout/homepage_preference.xml b/res/layout/homepage_preference.xml
+index 38cb4910d81..9fd910aa045 100644
+--- a/res/layout/homepage_preference.xml
++++ b/res/layout/homepage_preference.xml
+@@ -17,14 +17,14 @@
+ 
+ <LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:minHeight="@dimen/homepage_preference_min_height"
+     android:gravity="center_vertical"
+-    android:background="?android:attr/selectableItemBackground"
++    android:background="@drawable/homepage_selectable_item_background"
+     android:clipToPadding="false"
++    android:padding="0dp"
+     android:baselineAligned="false">
+ 
+     <LinearLayout
+@@ -40,6 +40,7 @@
+ 
+         <androidx.preference.internal.PreferenceImageView
+             android:id="@android:id/icon"
++            android:tint="@color/section_icon_tint"
+             android:layout_width="24dp"
+             android:layout_height="24dp"
+             app:maxWidth="48dp"
+@@ -55,7 +56,7 @@
+         android:paddingTop="16dp"
+         android:paddingBottom="16dp"
+         android:paddingStart="@dimen/homepage_preference_text_padding_start"
+-        android:paddingEnd="24dp">
++        android:paddingEnd="32dp">
+ 
+         <TextView
+             android:id="@android:id/title"
+@@ -63,11 +64,11 @@
+             android:layout_height="wrap_content"
+             android:layout_gravity="start"
+             android:textAlignment="viewStart"
+-            android:singleLine="true"
++            android:maxLines="2"
+             android:textAppearance="?android:attr/textAppearanceListItem"
+             android:hyphenationFrequency="normalFast"
+             android:lineBreakWordStyle="phrase"
+-            android:ellipsize="marquee"/>
++            android:ellipsize="end"/>
+ 
+         <TextView
+             android:id="@android:id/summary"
+@@ -78,7 +79,7 @@
+             android:layout_gravity="start"
+             android:textAlignment="viewStart"
+             android:textAppearance="?android:attr/textAppearanceSmall"
+-            android:textColor="?androidprv:attr/materialColorOnSurfaceVariant"
++            android:textColor="@color/section_secondary_text"
+             android:maxLines="4"
+             android:hyphenationFrequency="normalFast"
+             android:lineBreakWordStyle="phrase"
+diff --git a/res/layout/homepage_preference_v2.xml b/res/layout/homepage_preference_v2.xml
+index ebb7ca9dae6..3d7338d7982 100644
+--- a/res/layout/homepage_preference_v2.xml
++++ b/res/layout/homepage_preference_v2.xml
+@@ -17,7 +17,6 @@
+ 
+ <LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:paddingStart="?android:attr/listPreferredItemPaddingStart"
+@@ -63,11 +62,11 @@
+             android:layout_height="wrap_content"
+             android:layout_gravity="start"
+             android:textAlignment="viewStart"
+-            android:singleLine="true"
++            android:maxLines="2"
+             android:textAppearance="?android:attr/textAppearanceListItem"
+             android:hyphenationFrequency="normalFast"
+             android:lineBreakWordStyle="phrase"
+-            android:ellipsize="marquee"/>
++            android:ellipsize="end"/>
+ 
+         <TextView
+             android:id="@android:id/summary"
+@@ -78,7 +77,7 @@
+             android:layout_gravity="start"
+             android:textAlignment="viewStart"
+             android:textAppearance="?android:attr/textAppearanceSmall"
+-            android:textColor="?androidprv:attr/materialColorOnSurfaceVariant"
++            android:textColor="@color/section_secondary_text"
+             android:maxLines="4"
+             android:hyphenationFrequency="normalFast"
+             android:lineBreakWordStyle="phrase"
+diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
+index 69f17f6..0abb184 100644
+--- a/res/values-night/colors.xml
++++ b/res/values-night/colors.xml
+@@ -19,7 +19,7 @@
+     <color name="homepage_accessibility_background">#783BE5</color>
+     <color name="homepage_support_background">#3F5FBD</color>
+     <color name="contextual_card_background">@*android:color/material_grey_900</color>
+-    <color name="search_bar_background">?androidprv:attr/materialColorSurfaceBright</color>
++    <color name="search_bar_background">@color/section_surface</color>
+     <color name="notification_importance_button_unselected">#5F6368</color>
+ 
+     <!-- Palette list preference colors. -->
+@@ -82,5 +82,16 @@
+ 
+     <!-- Connected displays -->
+     <color name="display_topology_background_color">@color/settingslib_color_charcoal</color>
++
++    <!-- Settings surfaces, text and interaction states. -->
++    <color name="section_canvas">#0D1119</color>
++    <color name="section_surface">#1A222D</color>
++    <color name="section_primary">#F1F6F5</color>
++    <color name="section_secondary">#B9C9C8</color>
++    <color name="section_accent">#89F4CE</color>
++    <color name="section_violet">#CBB7FA</color>
++    <color name="section_selected">#203C35</color>
++    <color name="section_ripple">#3389F4CE</color>
++    <color name="section_disabled">#839592</color>
+ </resources>
+ 
+diff --git a/res/values-night/themes.xml b/res/values-night/themes.xml
+index 141badbc9c6..704b4d1bf2e 100644
+--- a/res/values-night/themes.xml
++++ b/res/values-night/themes.xml
+@@ -18,11 +18,10 @@
+ <resources>
+ 
+     <style name="Theme.Settings.Home" parent="Theme.Settings.HomeBase">
+-        <item name="colorPrimary">@*android:color/primary_device_default_settings</item>
+-        <item name="colorPrimaryDark">@*android:color/primary_dark_device_default_settings</item>
+-        <item name="android:colorBackground">@android:color/system_surface_container_dark</item>
+-        <!-- Homepage should follow device default design, the values is same as device default theme.-->
+-        <item name="android:navigationBarColor">@android:color/black</item>
++        <item name="colorPrimary">@color/section_canvas</item>
++        <item name="colorPrimaryDark">@color/section_canvas</item>
++        <item name="android:colorBackground">@color/section_canvas</item>
++        <item name="android:navigationBarColor">@color/section_canvas</item>
+         <item name="android:statusBarColor">?attr/colorPrimaryDark</item>
+     </style>
+ 
+@@ -52,7 +51,7 @@
+     <style name="Theme.CollapsingToolbar.Settings" parent="@style/Theme.MaterialComponents.DayNight">
+         <item name="elevationOverlayEnabled">true</item>
+         <item name="elevationOverlayColor">?attr/colorPrimary</item>
+-        <item name="colorPrimary">@*android:color/primary_dark_device_default_settings</item>
+-        <item name="colorAccent">@*android:color/accent_device_default_dark</item>
++        <item name="colorPrimary">@color/section_canvas</item>
++        <item name="colorAccent">@color/section_accent</item>
+     </style>
+ </resources>
+diff --git a/res/values/colors.xml b/res/values/colors.xml
+index 91598fe..eaa1d65 100644
+--- a/res/values/colors.xml
++++ b/res/values/colors.xml
+@@ -94,7 +94,7 @@
+     <color name="icon_launcher_setting_color">@*android:color/accent_device_default_light</color>
+ 
+     <!-- Search bar background color -->
+-    <color name="search_bar_background">?androidprv:attr/materialColorSurfaceBright</color>
++    <color name="search_bar_background">@color/section_surface</color>
+ 
+     <color name="face_enroll_icon_color">#42a5f5</color> <!-- Blue 400 -->
+ 
+@@ -224,4 +224,15 @@
+ 
+     <!-- Connected displays -->
+     <color name="display_topology_background_color">@color/settingslib_color_grey100</color>
++
++    <!-- Settings surfaces, text and interaction states. -->
++    <color name="section_canvas">#0D1119</color>
++    <color name="section_surface">#1A222D</color>
++    <color name="section_primary">#F1F6F5</color>
++    <color name="section_secondary">#B9C9C8</color>
++    <color name="section_accent">#89F4CE</color>
++    <color name="section_violet">#CBB7FA</color>
++    <color name="section_selected">#203C35</color>
++    <color name="section_ripple">#3389F4CE</color>
++    <color name="section_disabled">#839592</color>
+ </resources>
+diff --git a/res/values/dimens.xml b/res/values/dimens.xml
+index d202f85..b7d72a6 100755
+--- a/res/values/dimens.xml
++++ b/res/values/dimens.xml
+@@ -76,10 +76,10 @@
+     <dimen name="preference_icon_foreground_image_inset">12dp</dimen>
+ 
+     <!-- Search bar -->
+-    <dimen name="search_bar_margin">16dp</dimen>
+-    <dimen name="search_bar_height">52dp</dimen>
+-    <dimen name="search_bar_text_size">20sp</dimen>
+-    <dimen name="search_bar_corner_radius">28dp</dimen>
++    <dimen name="search_bar_margin">12dp</dimen>
++    <dimen name="search_bar_height">48dp</dimen>
++    <dimen name="search_bar_text_size">16sp</dimen>
++    <dimen name="search_bar_corner_radius">16dp</dimen>
+     <dimen name="search_bar_content_inset">56dp</dimen>
+     <dimen name="search_bar_padding_start">4dp</dimen>
+     <dimen name="search_bar_padding_start_two_pane">8dp</dimen>
+@@ -96,11 +96,11 @@
+     <dimen name="multiple_users_user_icon_size">40dp</dimen>
+ 
+     <!-- Homepage -->
+-    <dimen name="homepage_title_margin_bottom">8dp</dimen>
+-    <dimen name="homepage_title_margin_horizontal">24dp</dimen>
++    <dimen name="homepage_title_margin_bottom">0dp</dimen>
++    <dimen name="homepage_title_margin_horizontal">0dp</dimen>
+     <dimen name="homepage_padding_horizontal_two_pane">24dp</dimen>
+-    <dimen name="homepage_preference_corner_radius">28dp</dimen>
+-    <dimen name="homepage_preference_min_height">88sp</dimen>
++    <dimen name="homepage_preference_corner_radius">22dp</dimen>
++    <dimen name="homepage_preference_min_height">80dp</dimen>
+     <dimen name="homepage_preference_icon_padding_start">32dp</dimen>
+     <dimen name="homepage_preference_icon_padding_start_two_pane">8dp</dimen>
+     <dimen name="homepage_preference_text_padding_start">16dp</dimen>
+diff --git a/res/values/styles.xml b/res/values/styles.xml
+index 5bcb805..640f702 100644
+--- a/res/values/styles.xml
++++ b/res/values/styles.xml
+@@ -247,9 +247,9 @@
+ 
+     <style name="TextAppearance.SearchBar">
+         <item name="android:layout_gravity">center</item>
+-        <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
++        <item name="android:fontFamily">sans-serif</item>
+         <item name="android:textSize">@dimen/search_bar_text_size</item>
+-        <item name="android:textColor">?androidprv:attr/materialColorOnSurfaceVariant</item>
++        <item name="android:textColor">@color/section_primary_text</item>
+         <item name="android:singleLine">true</item>
+     </style>
+ 
+@@ -455,17 +455,19 @@
+     </style>
+ 
+     <style name="SearchBarStyle">
++        <item name="cardBackgroundColor">@color/search_bar_background</item>
+         <item name="android:theme">@style/Theme.MaterialComponents.DayNight</item>
+         <item name="cardCornerRadius">@dimen/search_bar_corner_radius</item>
+         <item name="cardElevation">0dp</item>
+     </style>
+ 
+     <style name="SearchBarStyle_v2">
++        <item name="cardBackgroundColor">@color/search_bar_background</item>
+         <item name="android:theme">@style/Theme.MaterialComponents.DayNight</item>
+-        <item name="cardCornerRadius">40dp</item>
++        <item name="cardCornerRadius">@dimen/search_bar_corner_radius</item>
+         <item name="cardElevation">0dp</item>
+         <item name="strokeWidth">1dp</item>
+-        <item name="strokeColor">@color/settingslib_materialColorOutlineVariant</item>
++        <item name="strokeColor">@color/section_violet</item>
+     </style>
+ 
+     <style name="ConditionCardBorderlessButton"
+@@ -768,6 +770,8 @@
+     </style>
+ 
+     <style name="HomepageTitleText" parent="CollapsingToolbarTitle.Expanded">
++        <item name="android:textColor">@color/section_primary_text</item>
++        <item name="android:fontFamily">sans-serif-medium</item>
+         <item name="android:layout_width">wrap_content</item>
+         <item name="android:layout_height">wrap_content</item>
+         <item name="android:layout_marginBottom">@dimen/homepage_title_margin_bottom</item>
+@@ -1037,4 +1041,17 @@
+         <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
+     </style>
+ 
++    <style name="TextAppearance.SectionTitle" parent="@style/TextAppearance.PreferenceTitle.SettingsLib">
++        <item name="android:textColor">@color/section_primary_text</item>
++        <item name="android:fontFamily">sans-serif-medium</item>
++        <item name="android:textSize">18sp</item>
++    </style>
++    <style name="ObsidianSwitch" parent="@style/Switch.SettingsLib">
++        <item name="android:trackTint">@color/obsidian_track</item>
++        <item name="android:thumbTint">@color/obsidian_thumb</item>
++    </style>
++    <style name="ObsidianSwitchCompat" parent="@style/SwitchCompat.SettingsLib">
++        <item name="trackTint">@color/obsidian_track</item>
++        <item name="thumbTint">@color/obsidian_thumb</item>
++    </style>
+ </resources>
+diff --git a/res/values/styles_preference.xml b/res/values/styles_preference.xml
+index ec0a747832f..317eddde291 100644
+--- a/res/values/styles_preference.xml
++++ b/res/values/styles_preference.xml
+@@ -28,6 +28,17 @@
+         <item name="preferenceFragmentCompatStyle">@style/SettingsPreferenceFragmentStyle</item>
+     </style>
+ 
++    <style name="SettingsPreferenceTheme.Sections" parent="@style/SettingsPreferenceTheme">
++        <item name="preferenceCategoryTitleTextColor">@color/section_violet</item>
++        <item name="dialogPreferenceStyle">@style/SectionPreference</item>
++        <item name="preferenceStyle">@style/SectionPreference</item>
++        <item name="preferenceScreenStyle">@style/SectionScreenPreference</item>
++        <item name="checkBoxPreferenceStyle">@style/SectionCheckBoxPreference</item>
++        <item name="editTextPreferenceStyle">@style/SectionEditTextPreference</item>
++        <item name="switchPreferenceStyle">@style/SectionSwitchPreference</item>
++        <item name="switchPreferenceCompatStyle">@style/SectionSwitchCompatPreference</item>
++    </style>
++
+     <style name="PreferenceTheme.SetupWizard" parent="@style/SettingsPreferenceTheme">
+         <item name="preferenceFragmentCompatStyle">@style/SetupWizardPreferenceFragmentStyle</item>
+     </style>
+@@ -75,4 +86,28 @@
+         <item name="layout">@layout/vpn_app_management_preference</item>
+     </style>
+ 
++    <!-- Preserve the SettingsLib widget and dialog contract for each row type. -->
++    <style name="SectionPreference" parent="@style/SettingsPreference.SettingsLib">
++        <item name="layout">@layout/section_preference</item>
++    </style>
++
++    <style name="SectionScreenPreference" parent="@style/SettingsPreferenceScreen.SettingsLib">
++        <item name="layout">@layout/section_preference</item>
++    </style>
++
++    <style name="SectionCheckBoxPreference" parent="@style/SettingsCheckBoxPreference.SettingsLib">
++        <item name="layout">@layout/section_preference</item>
++    </style>
++
++    <style name="SectionEditTextPreference" parent="@style/SettingsEditTextPreference.SettingsLib">
++        <item name="layout">@layout/section_preference</item>
++    </style>
++
++    <style name="SectionSwitchPreference" parent="@style/SettingsSwitchPreference.SettingsLib">
++        <item name="layout">@layout/section_preference</item>
++    </style>
++
++    <style name="SectionSwitchCompatPreference" parent="@style/SettingsSwitchPreferenceCompat.SettingsLib">
++        <item name="layout">@layout/section_preference</item>
++    </style>
+ </resources>
+diff --git a/res/values/themes.xml b/res/values/themes.xml
+index 4f20d8c..9973cf3 100644
+--- a/res/values/themes.xml
++++ b/res/values/themes.xml
+@@ -25,9 +25,25 @@
+     </style>
+ 
+     <style name="Theme.Settings" parent="Theme.SettingsBase">
++        <item name="android:colorBackground">@color/section_canvas</item>
++        <item name="android:windowBackground">?android:attr/colorBackground</item>
++        <item name="android:colorAccent">@color/section_accent</item>
++        <item name="android:colorControlActivated">@color/section_accent</item>
++        <item name="android:colorControlNormal">@color/section_secondary_text</item>
++        <item name="android:windowLightStatusBar">false</item>
++        <item name="android:windowLightNavigationBar">false</item>
++        <item name="android:switchStyle">@style/ObsidianSwitch</item>
++        <item name="switchStyle">@style/ObsidianSwitchCompat</item>
++        <item name="colorControlActivated">@color/section_accent</item>
++        <item name="colorOnSurface">@color/section_primary</item>
++        <item name="colorOnSurfaceVariant">@color/section_secondary</item>
++        <item name="android:colorControlHighlight">@color/section_ripple</item>
++        <item name="android:textColorPrimary">@color/section_primary_text</item>
++        <item name="android:textColorSecondary">@color/section_secondary_text</item>
++        <item name="android:textAppearanceListItem">@style/TextAppearance.SectionTitle</item>
+         <item name="android:clipToPadding">false</item>
+         <item name="android:clipChildren">false</item>
+-        <item name="preferenceTheme">@style/SettingsPreferenceTheme</item>
++        <item name="preferenceTheme">@style/SettingsPreferenceTheme.Sections</item>
+         <item name="android:listPreferredItemHeight">72dip</item>
+         <item name="android:homeAsUpIndicator">@drawable/ic_arrow_back</item>
+         <item name="android:navigationBarColor">@android:color/transparent</item>
+@@ -52,7 +68,7 @@
+         <!-- Redefine the ActionBar style for contentInsetStart -->
+         <item name="android:actionBarStyle">@style/Widget.ActionBar</item>
+ 
+-        <item name="preferenceBackgroundColor">@drawable/preference_background</item>
++        <item name="preferenceBackgroundColor">@color/section_surface</item>
+ 
+         <!-- For AndroidX AlertDialog -->
+         <item name="alertDialogTheme">@style/Theme.AlertDialog</item>
+@@ -60,8 +76,8 @@
+         <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
+ 
+         <!-- For AppBarLayout -->
+-        <item name="colorPrimary">@*android:color/primary_device_default_settings_light</item>
+-        <item name="colorPrimaryVariant">@android:color/white</item>
++        <item name="colorPrimary">@color/section_canvas</item>
++        <item name="colorPrimaryVariant">@color/section_canvas</item>
+ 
+         <!-- For slice view in settings -->
+         <item name="sliceViewStyle">@style/Widget.SliceView.Settings</item>
+@@ -82,7 +98,7 @@
+     <style name="Theme.Settings.NoActionBar">
+         <item name="android:windowActionBar">false</item>
+         <item name="android:windowNoTitle">true</item>
+-        <item name="colorSurface">@color/settingslib_colorSurface</item>
++        <item name="colorSurface">@color/section_canvas</item>
+     </style>
+ 
+     <style name="Theme.SubSettings.Base" parent="Theme.Settings.NoActionBar">
+@@ -180,29 +196,28 @@
+     </style>
+ 
+     <style name="Theme.Settings.HomeBase" parent="Theme.Settings.NoActionBar">
+-        <item name="colorPrimary">@*android:color/primary_device_default_settings_light</item>
+-        <item name="colorAccent">@*android:color/accent_device_default_light</item>
++        <item name="colorPrimary">@color/section_canvas</item>
++        <item name="colorAccent">@color/section_accent</item>
+         <item name="android:listPreferredItemPaddingStart">16dp</item>
+-        <item name="preferenceTheme">@style/SettingsPreferenceTheme</item>
++        <item name="preferenceTheme">@style/SettingsPreferenceTheme.Sections</item>
+ 
+         <!-- action bar, needed for search bar icon tinting -->
+         <item name="android:actionBarTheme">@*android:style/ThemeOverlay.DeviceDefault.ActionBar</item>
+ 
+         <!-- Define this color for material design -->
+-        <item name="colorPrimaryVariant">@android:color/white</item>
++        <item name="colorPrimaryVariant">@color/section_canvas</item>
+         <!-- Workaround for E2E modification. -->
+         <!-- TODO (b/328622648) waiting for new method instead of this attribute. -->
+         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+     </style>
+ 
+     <style name="Theme.Settings.Home" parent="Theme.Settings.HomeBase">
+-        <item name="colorPrimaryDark">@*android:color/primary_dark_device_default_settings_light</item>
+-        <item name="android:windowLightStatusBar">true</item>
++        <item name="colorPrimaryDark">@color/section_canvas</item>
++        <item name="android:windowLightStatusBar">false</item>
+         <item name="android:navigationBarDividerColor">@*android:color/ripple_material_light</item>
+-        <!-- Homepage should follow device default design, the values is same as device default theme.-->
+-        <item name="android:navigationBarColor">@android:color/white</item>
++        <item name="android:navigationBarColor">@color/section_canvas</item>
+         <item name="android:statusBarColor">?attr/colorPrimaryDark</item>
+-        <item name="android:colorBackground">@android:color/system_surface_container_light</item>
++        <item name="android:colorBackground">@color/section_canvas</item>
+     </style>
+ 
+     <style name="Theme.Settings.Home.NoAnimation">
+@@ -244,7 +259,7 @@
+     <style name="Theme.CollapsingToolbar.Settings" parent="@style/Theme.MaterialComponents.DayNight">
+         <item name="elevationOverlayEnabled">true</item>
+         <item name="elevationOverlayColor">?attr/colorPrimary</item>
+-        <item name="colorPrimary">@*android:color/primary_device_default_settings_light</item>
+-        <item name="colorAccent">@*android:color/accent_device_default_light</item>
++        <item name="colorPrimary">@color/section_canvas</item>
++        <item name="colorAccent">@color/section_accent</item>
+     </style>
+ </resources>
+diff --git a/res/values/themes_expressive.xml b/res/values/themes_expressive.xml
+index 8342fe0..1a8c309 100644
+--- a/res/values/themes_expressive.xml
++++ b/res/values/themes_expressive.xml
+@@ -17,6 +17,22 @@
+ <resources
+     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android">
+     <style name="Theme.Settings.Expressive" parent="Theme.SettingsBase.Expressive">
++        <item name="android:colorBackground">@color/section_canvas</item>
++        <item name="android:windowBackground">?android:attr/colorBackground</item>
++        <item name="android:colorAccent">@color/section_accent</item>
++        <item name="android:colorControlActivated">@color/section_accent</item>
++        <item name="android:colorControlNormal">@color/section_secondary_text</item>
++        <item name="android:windowLightStatusBar">false</item>
++        <item name="android:windowLightNavigationBar">false</item>
++        <item name="android:switchStyle">@style/ObsidianSwitch</item>
++        <item name="switchStyle">@style/ObsidianSwitchCompat</item>
++        <item name="colorControlActivated">@color/section_accent</item>
++        <item name="colorOnSurface">@color/section_primary</item>
++        <item name="colorOnSurfaceVariant">@color/section_secondary</item>
++        <item name="android:colorControlHighlight">@color/section_ripple</item>
++        <item name="android:textColorPrimary">@color/section_primary_text</item>
++        <item name="android:textColorSecondary">@color/section_secondary_text</item>
++        <item name="android:textAppearanceListItem">@style/TextAppearance.SectionTitle</item>
+         <item name="android:clipToPadding">false</item>
+         <item name="android:clipChildren">false</item>
+         <item name="preferenceTheme">@style/SettingsPreferenceTheme.Expressive</item>
+@@ -44,7 +60,7 @@
+         <!-- Redefine the ActionBar style for contentInsetStart -->
+         <item name="android:actionBarStyle">@style/Widget.ActionBar</item>
+ 
+-        <item name="preferenceBackgroundColor">@drawable/preference_background</item>
++        <item name="preferenceBackgroundColor">@color/section_surface</item>
+ 
+         <!-- For AndroidX AlertDialog -->
+         <item name="alertDialogTheme">@style/Theme.AlertDialog</item>
+@@ -52,8 +68,8 @@
+         <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
+ 
+         <!-- For AppBarLayout -->
+-        <item name="colorPrimary">@*android:color/primary_device_default_settings_light</item>
+-        <item name="colorPrimaryVariant">@android:color/white</item>
++        <item name="colorPrimary">@color/section_canvas</item>
++        <item name="colorPrimaryVariant">@color/section_canvas</item>
+ 
+         <!-- For slice view in settings -->
+         <item name="sliceViewStyle">@style/Widget.SliceView.Settings</item>
+@@ -73,7 +89,7 @@
+     <style name="Theme.Settings.Expressive.NoActionBar">
+         <item name="android:windowActionBar">false</item>
+         <item name="android:windowNoTitle">true</item>
+-        <item name="colorSurface">@color/settingslib_colorSurface</item>
++        <item name="colorSurface">@color/section_canvas</item>
+     </style>
+ 
+     <style name="Theme.SubSettings.Expressive.Base" parent="Theme.Settings.Expressive.NoActionBar">
+diff --git a/res/color/section_primary_text.xml b/res/color/section_primary_text.xml
+new file mode 100644
+index 00000000000..55b68317171
+--- /dev/null
++++ b/res/color/section_primary_text.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_enabled="false" android:color="@color/section_disabled" />
++    <item android:color="@color/section_primary" />
++</selector>
+diff --git a/res/color/section_secondary_text.xml b/res/color/section_secondary_text.xml
+new file mode 100644
+index 00000000000..43fde9ee840
+--- /dev/null
++++ b/res/color/section_secondary_text.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_enabled="false" android:color="@color/section_disabled" />
++    <item android:color="@color/section_secondary" />
++</selector>
+diff --git a/res/color/section_icon_tint.xml b/res/color/section_icon_tint.xml
+new file mode 100644
+index 00000000000..93720899635
+--- /dev/null
++++ b/res/color/section_icon_tint.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_enabled="false" android:color="@color/section_disabled" />
++    <item android:color="@color/section_accent" />
++</selector>
+diff --git a/res/layout/section_preference.xml b/res/layout/section_preference.xml
+new file mode 100644
+index 00000000000..45965ee60c3
+--- /dev/null
++++ b/res/layout/section_preference.xml
+@@ -0,0 +1,48 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++    Copyright (C) 2021 The Android Open Source Project
++
++    Licensed under the Apache License, Version 2.0 (the "License");
++    you may not use this file except in compliance with the License.
++    You may obtain a copy of the License at
++
++         http://www.apache.org/licenses/LICENSE-2.0
++
++    Unless required by applicable law or agreed to in writing, software
++    distributed under the License is distributed on an "AS IS" BASIS,
++    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++    See the License for the specific language governing permissions and
++    limitations under the License.
++  -->
++
++<LinearLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:minHeight="?android:attr/listPreferredItemHeightSmall"
++    android:gravity="center_vertical"
++    android:paddingLeft="?android:attr/listPreferredItemPaddingLeft"
++    android:paddingStart="?android:attr/listPreferredItemPaddingStart"
++    android:paddingRight="?android:attr/listPreferredItemPaddingRight"
++    android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
++    android:background="@drawable/preference_background"
++    android:clipToPadding="false"
++    android:baselineAligned="false">
++
++    <include layout="@layout/settingslib_icon_frame"/>
++
++    <include layout="@layout/settingslib_preference_frame"/>
++
++    <!-- Preference should place its actual preference widget here. -->
++    <LinearLayout
++        android:id="@android:id/widget_frame"
++        android:layout_width="wrap_content"
++        android:layout_height="match_parent"
++        android:gravity="end|center_vertical"
++        android:paddingLeft="16dp"
++        android:paddingStart="16dp"
++        android:paddingRight="0dp"
++        android:paddingEnd="0dp"
++        android:orientation="vertical"/>
++
++</LinearLayout>
+diff --git a/src/com/android/settings/Utils.java b/src/com/android/settings/Utils.java
+index b3da71e..57b2366 100644
+--- a/src/com/android/settings/Utils.java
++++ b/src/com/android/settings/Utils.java
+@@ -54,6 +54,7 @@ import android.content.res.TypedArray;
+ import android.database.Cursor;
+ import android.graphics.Bitmap;
+ import android.graphics.Canvas;
++import android.graphics.Typeface;
+ import android.graphics.drawable.AdaptiveIconDrawable;
+ import android.graphics.drawable.BitmapDrawable;
+ import android.graphics.drawable.Drawable;
+@@ -142,6 +143,34 @@ public final class Utils extends com.android.settingslib.Utils {
+ 
+     private static final String TAG = "Settings";
+ 
++    // Share the user's heading choice with Home and SystemUI. Cache only the immutable font,
++    // never a user's preference. A null result keeps the original title from the current theme.
++    private static Typeface sMintDots;
++    private static Typeface sMintCut;
++
++    public static Typeface getMintHeadingTypeface(Context context) {
++        try {
++            int style = android.provider.Settings.Secure.getInt(context.getContentResolver(),
++                    "glitchos_heading_font", 0);
++            if (style == 1 || style == 2) {
++                Typeface chosen = style == 1 ? sMintDots : sMintCut;
++                if (chosen == null) {
++                    String name = style == 1 ? "MintDot-Regular.ttf" : "MintCut-Regular.ttf";
++                    java.io.File file = new java.io.File("/system/fonts", name);
++                    if (!file.isFile()) file = new java.io.File("/product/fonts", name);
++                    if (file.isFile()) chosen = Typeface.createFromFile(file);
++                    if (style == 1) sMintDots = chosen;
++                    else sMintCut = chosen;
++                }
++                return chosen;
++            }
++        } catch (RuntimeException ignored) {
++            // Settings must open even if the optional face or the preference is unavailable.
++        }
++        return null;
++    }
++
++
+     public static final String FILE_PROVIDER_AUTHORITY = "com.android.settings.files";
+ 
+     /**
+diff --git a/src/com/android/settings/core/SettingsBaseActivity.java b/src/com/android/settings/core/SettingsBaseActivity.java
+index 491ca5c..1d45480 100644
+--- a/src/com/android/settings/core/SettingsBaseActivity.java
++++ b/src/com/android/settings/core/SettingsBaseActivity.java
+@@ -24,6 +24,7 @@ import android.content.Intent;
+ import android.content.pm.PackageManager;
+ import android.content.res.Configuration;
+ import android.content.res.TypedArray;
++import android.graphics.Typeface;
+ import android.graphics.text.LineBreakConfig;
+ import android.os.Bundle;
+ import android.text.TextUtils;
+@@ -79,6 +80,9 @@ public class SettingsBaseActivity extends FragmentActivity implements CategoryHa
+     protected CollapsingToolbarLayout mCollapsingToolbarLayout;
+     protected AppBarLayout mAppBarLayout;
+     private Toolbar mToolbar;
++    private Typeface mOriginalExpandedTitle;
++    private Typeface mOriginalCollapsedTitle;
++    private boolean mMintTitleApplied;
+ 
+     @Override
+     public CategoryMixin getCategoryMixin() {
+@@ -157,6 +161,42 @@ public class SettingsBaseActivity extends FragmentActivity implements CategoryHa
+         }
+     }
+ 
++    private final android.database.ContentObserver mFontObserver =
++            new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
++                @Override public void onChange(boolean selfChange) { updateHeading(); }
++            };
++
++    @Override
++    protected void onStart() {
++        super.onStart();
++        if (mCollapsingToolbarLayout == null
++                || WizardManagerHelper.isAnySetupWizard(getIntent())) return;
++        getContentResolver().registerContentObserver(android.provider.Settings.Secure.getUriFor(
++                "glitchos_heading_font"), false, mFontObserver);
++        updateHeading();
++    }
++
++    @Override
++    protected void onStop() {
++        getContentResolver().unregisterContentObserver(mFontObserver);
++        super.onStop();
++    }
++
++    private void updateHeading() {
++        if (mCollapsingToolbarLayout == null) return;
++        Typeface face = Utils.getMintHeadingTypeface(this);
++        if (face == null && !mMintTitleApplied) return;
++        if (!mMintTitleApplied) {
++            mOriginalExpandedTitle = mCollapsingToolbarLayout.getExpandedTitleTypeface();
++            mOriginalCollapsedTitle = mCollapsingToolbarLayout.getCollapsedTitleTypeface();
++        }
++        mCollapsingToolbarLayout.setExpandedTitleTypeface(
++                face != null ? face : mOriginalExpandedTitle);
++        mCollapsingToolbarLayout.setCollapsedTitleTypeface(
++                face != null ? face : mOriginalCollapsedTitle);
++        mMintTitleApplied = face != null;
++    }
++
+     @Override
+     public void setActionBar(@androidx.annotation.Nullable Toolbar toolbar) {
+         super.setActionBar(toolbar);
+diff --git a/res/color/obsidian_thumb.xml b/res/color/obsidian_thumb.xml
+new file mode 100644
+index 0000000..35f3623
+--- /dev/null
++++ b/res/color/obsidian_thumb.xml
+@@ -0,0 +1,5 @@
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_enabled="false" android:alpha="0.5" android:color="@color/section_disabled" />
++    <item android:state_checked="true" android:color="#123B30" />
++    <item android:color="@color/section_primary" />
++</selector>
+diff --git a/res/color/obsidian_track.xml b/res/color/obsidian_track.xml
+new file mode 100644
+index 0000000..4858d14
+--- /dev/null
++++ b/res/color/obsidian_track.xml
+@@ -0,0 +1,5 @@
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_enabled="false" android:alpha="0.5" android:color="@color/section_disabled" />
++    <item android:state_checked="true" android:color="@color/section_accent" />
++    <item android:color="#414C59" />
++</selector>
+diff --git a/res/layout/obsidian_tile.xml b/res/layout/obsidian_tile.xml
+new file mode 100644
+index 0000000..994317e
+--- /dev/null
++++ b/res/layout/obsidian_tile.xml
+@@ -0,0 +1,98 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- The Preference itself owns the one actionable surface, including restrictions and TalkBack. -->
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="128dp"
++    android:layout_margin="3dp"
++    android:paddingHorizontal="12dp"
++    android:paddingVertical="8dp"
++    android:importantForAccessibility="yes">
++
++    <ImageView
++        android:id="@android:id/icon"
++        android:layout_width="22dp"
++        android:layout_height="22dp"
++        android:importantForAccessibility="no"
++        android:layout_gravity="top|start"
++        android:layout_marginTop="7dp" />
++
++    <TextView
++        android:id="@+id/obsidian_metric"
++        android:layout_width="match_parent"
++        android:layout_height="36dp"
++        android:layout_marginStart="26dp"
++        android:gravity="end|center_vertical"
++        android:textColor="@color/section_accent"
++        android:maxLines="1"
++        android:autoSizeTextType="uniform"
++        android:autoSizeMinTextSize="12sp"
++        android:autoSizeMaxTextSize="22sp"
++        android:autoSizeStepGranularity="1sp" />
++
++    <LinearLayout
++        android:id="@+id/obsidian_signal"
++        android:layout_width="wrap_content"
++        android:layout_height="36dp"
++        android:layout_gravity="top|end"
++        android:gravity="bottom"
++        android:paddingBottom="5dp"
++        android:visibility="gone"
++        android:importantForAccessibility="no"
++        android:orientation="horizontal">
++        <View android:layout_width="5dp" android:layout_height="7dp"
++            android:layout_marginStart="3dp" android:background="@color/section_accent" />
++        <View android:layout_width="5dp" android:layout_height="13dp"
++            android:layout_marginStart="3dp" android:background="@color/section_accent" />
++        <View android:layout_width="5dp" android:layout_height="19dp"
++            android:layout_marginStart="3dp" android:background="@color/section_accent" />
++        <View android:layout_width="5dp" android:layout_height="25dp"
++            android:layout_marginStart="3dp" android:background="@color/section_accent" />
++    </LinearLayout>
++
++    <LinearLayout
++        android:id="@+id/obsidian_meter"
++        android:layout_width="match_parent"
++        android:layout_height="4dp"
++        android:layout_marginTop="44dp"
++        android:background="#394952"
++        android:weightSum="100"
++        android:importantForAccessibility="no"
++        android:orientation="horizontal">
++        <View
++            android:id="@+id/obsidian_fill"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:background="@color/section_accent" />
++    </LinearLayout>
++
++    <LinearLayout
++        android:id="@+id/obsidian_labels"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_gravity="bottom"
++        android:orientation="vertical">
++        <TextView
++            android:id="@android:id/title"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:textSize="15sp"
++            android:includeFontPadding="false"
++            android:ellipsize="end"
++            android:textColor="@color/section_primary_text" />
++        <TextView
++            android:id="@android:id/summary"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="3dp"
++            android:includeFontPadding="false"
++            android:textSize="12sp"
++            android:ellipsize="end"
++            android:maxLines="2"
++            android:textColor="@color/section_secondary_text" />
++    </LinearLayout>
++    <FrameLayout
++        android:id="@android:id/widget_frame"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_gravity="end|center_vertical"/>
++</FrameLayout>
+diff --git a/res/layout/search_bar_unified_version.xml b/res/layout/search_bar_unified_version.xml
+index e9b3c10..5ff187e 100644
+--- a/res/layout/search_bar_unified_version.xml
++++ b/res/layout/search_bar_unified_version.xml
+@@ -25,11 +25,11 @@
+         android:id="@+id/search_action_bar"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:minHeight="72dp"
++        android:minHeight="@dimen/search_bar_height"
+         android:gravity="center_vertical"
+         android:orientation="horizontal"
+-        android:paddingStart="24dp"
+-        android:paddingEnd="24dp"
++        android:paddingStart="16dp"
++        android:paddingEnd="16dp"
+         android:focusedByDefault="true"
+         android:background="@drawable/search_bar_selected_background">
+ 
+diff --git a/res/layout/settings_homepage_app_bar_regular_phone_layout.xml b/res/layout/settings_homepage_app_bar_regular_phone_layout.xml
+index f817dd4..076e951 100644
+--- a/res/layout/settings_homepage_app_bar_regular_phone_layout.xml
++++ b/res/layout/settings_homepage_app_bar_regular_phone_layout.xml
+@@ -22,21 +22,28 @@
+     android:background="?android:attr/colorBackground"
+     android:orientation="vertical">
+ 
+-    <ImageView
+-        android:id="@+id/account_avatar"
+-        android:layout_width="@dimen/avatar_length"
+-        android:layout_height="@dimen/avatar_length"
+-        android:layout_marginTop="@dimen/avatar_margin_top"
+-        android:layout_marginEnd="@dimen/avatar_margin_end"
+-        android:layout_gravity="end"
+-        android:visibility="invisible"
+-        android:accessibilityTraversalAfter="@id/homepage_title"
+-        android:contentDescription="@string/search_bar_account_avatar_content_description"/>
+-
+-    <TextView
+-        android:id="@+id/homepage_title"
+-        android:text="@string/settings_label"
+-        style="@style/HomepageTitleText"/>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:minHeight="56dp"
++        android:paddingHorizontal="12dp"
++        android:gravity="center_vertical"
++        android:orientation="horizontal">
++        <TextView
++            android:id="@+id/homepage_title"
++            android:text="@string/settings_label"
++            android:textSize="28sp"
++            android:layout_width="0dp"
++            android:layout_weight="1"
++            style="@style/HomepageTitleText"/>
++        <ImageView
++            android:id="@+id/account_avatar"
++            android:layout_width="@dimen/avatar_length"
++            android:layout_height="@dimen/avatar_length"
++            android:visibility="gone"
++            android:accessibilityTraversalAfter="@id/homepage_title"
++            android:contentDescription="@string/search_bar_account_avatar_content_description"/>
++    </LinearLayout>
+ 
+     <FrameLayout
+         android:id="@+id/suggestion_content"
+diff --git a/res/layout/settings_homepage_container_v2.xml b/res/layout/settings_homepage_container_v2.xml
+index a67b743..efccd03 100644
+--- a/res/layout/settings_homepage_container_v2.xml
++++ b/res/layout/settings_homepage_container_v2.xml
+@@ -68,12 +68,19 @@
+             android:id="@+id/app_bar_container"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:orientation="horizontal"
+-            android:paddingTop="8dp"
+-            android:paddingBottom="16dp"
+-            android:paddingStart="?android:attr/listPreferredItemPaddingStart"
+-            android:paddingEnd="?android:attr/listPreferredItemPaddingEnd">
+-
++            android:orientation="vertical"
++            android:paddingHorizontal="12dp"
++            android:paddingBottom="12dp"
++            android:minHeight="72dp"
++            app:layout_scrollFlags="scroll|exitUntilCollapsed">
++            <TextView
++                android:id="@id/homepage_title"
++                android:text="@string/settings_label"
++                android:textSize="28sp"
++                android:minHeight="56dp"
++                android:gravity="center_vertical"
++                android:layout_marginBottom="12dp"
++                style="@style/HomepageTitleText"/>
+             <include layout="@layout/search_bar_unified_version"/>
+ 
+         </LinearLayout>
+diff --git a/res/values-ru/obsidian_strings.xml b/res/values-ru/obsidian_strings.xml
+new file mode 100644
+index 0000000..9fb8f3c
+--- /dev/null
++++ b/res/values-ru/obsidian_strings.xml
+@@ -0,0 +1,26 @@
++<resources>
++    <string name="obsidian_network">Сеть</string>
++    <string name="obsidian_battery">Батарея</string>
++    <string name="obsidian_display">Экран</string>
++    <string name="obsidian_sound">Звук</string>
++    <string name="obsidian_storage">Память</string>
++    <string name="obsidian_apps">Приложения</string>
++    <string name="obsidian_notifications">Уведомления</string>
++    <string name="obsidian_safety_center">Защита</string>
++    <string name="obsidian_security">Защита</string>
++    <string name="obsidian_connected_devices">Устройства</string>
++    <string name="obsidian_about_device">О телефоне</string>
++    <string name="obsidian_myata">Мята</string>
++    <string name="obsidian_system">Система</string>
++    <string name="obsidian_auto">Автояркость</string>
++    <string name="obsidian_manual">Вручную</string>
++    <string name="obsidian_media">Медиа</string>
++    <string name="obsidian_until">Примерно до %1$s</string>
++    <string name="obsidian_total">Занято из %1$s</string>
++    <string name="obsidian_offline">Нет сети</string>
++    <string name="obsidian_wifi">Wi-Fi подключён</string>
++    <string name="obsidian_mobile">Мобильная сеть</string>
++    <string name="obsidian_online">Подключено</string>
++    <string name="obsidian_charging">Зарядка</string>
++    <string name="obsidian_estimating">Оценка…</string>
++</resources>
+diff --git a/res/values/obsidian_strings.xml b/res/values/obsidian_strings.xml
+new file mode 100644
+index 0000000..00e6509
+--- /dev/null
++++ b/res/values/obsidian_strings.xml
+@@ -0,0 +1,26 @@
++<resources>
++    <string name="obsidian_network">Network</string>
++    <string name="obsidian_battery">Battery</string>
++    <string name="obsidian_display">Display</string>
++    <string name="obsidian_sound">Sound</string>
++    <string name="obsidian_storage">Storage</string>
++    <string name="obsidian_apps">Apps</string>
++    <string name="obsidian_notifications">Notifications</string>
++    <string name="obsidian_safety_center">Security</string>
++    <string name="obsidian_security">Security</string>
++    <string name="obsidian_connected_devices">Devices</string>
++    <string name="obsidian_about_device">About phone</string>
++    <string name="obsidian_myata">Myata</string>
++    <string name="obsidian_system">System</string>
++    <string name="obsidian_auto">Auto brightness</string>
++    <string name="obsidian_manual">Manual</string>
++    <string name="obsidian_media">Media</string>
++    <string name="obsidian_until">Until ~%1$s</string>
++    <string name="obsidian_total">Used of %1$s</string>
++    <string name="obsidian_offline">Offline</string>
++    <string name="obsidian_wifi">Wi-Fi connected</string>
++    <string name="obsidian_mobile">Mobile network</string>
++    <string name="obsidian_online">Connected</string>
++    <string name="obsidian_charging">Charging</string>
++    <string name="obsidian_estimating">Estimating…</string>
++</resources>
+diff --git a/src/com/android/settings/deviceinfo/TopLevelStoragePreferenceController.java b/src/com/android/settings/deviceinfo/TopLevelStoragePreferenceController.java
+index 1955f36..91b2cdf 100644
+--- a/src/com/android/settings/deviceinfo/TopLevelStoragePreferenceController.java
++++ b/src/com/android/settings/deviceinfo/TopLevelStoragePreferenceController.java
+@@ -69,6 +69,8 @@ public class TopLevelStoragePreferenceController extends BasePreferenceControlle
+         long cachedUsedSize = storageCacheHelper.retrieveUsedSize();
+         long cachedTotalSize = storageCacheHelper.retrieveCachedSize().totalSize;
+         if (cachedUsedSize != 0 && cachedTotalSize != 0) {
++            preference.getExtras().putLong("obsidian.used", cachedUsedSize);
++            preference.getExtras().putLong("obsidian.total", cachedTotalSize);
+             preference.setSummary(getSummary(cachedUsedSize, cachedTotalSize));
+         }
+ 
+@@ -79,6 +81,8 @@ public class TopLevelStoragePreferenceController extends BasePreferenceControlle
+             long usedBytes = info.totalBytes - info.freeBytes;
+             storageCacheHelper.cacheUsedSize(usedBytes);
+             ThreadUtils.postOnMainThread(() -> {
++                preference.getExtras().putLong("obsidian.used", usedBytes);
++                preference.getExtras().putLong("obsidian.total", info.totalBytes);
+                 preference.setSummary(
+                         getSummary(usedBytes, info.totalBytes));
+             });
+diff --git a/src/com/android/settings/fuelgauge/TopLevelBatteryPreferenceController.java b/src/com/android/settings/fuelgauge/TopLevelBatteryPreferenceController.java
+index fd0d820..2dfda7d 100644
+--- a/src/com/android/settings/fuelgauge/TopLevelBatteryPreferenceController.java
++++ b/src/com/android/settings/fuelgauge/TopLevelBatteryPreferenceController.java
+@@ -62,6 +62,14 @@ public class TopLevelBatteryPreferenceController extends BasePreferenceControlle
+                             info -> {
+                                 Log.d(TAG, "getBatteryInfo: " + info);
+                                 mBatteryInfo = info;
++                                if (mPreference != null && info != null) {
++                                    android.os.Bundle extras = mPreference.getExtras();
++                                    extras.putInt("obsidian.level", info.batteryLevel);
++                                    extras.putBoolean("obsidian.discharging", info.discharging);
++                                    extras.putLong("obsidian.until", info.remainingTimeUs > 0
++                                            ? System.currentTimeMillis() + info.remainingTimeUs / 1000
++                                            : 0);
++                                }
+                                 updateState(mPreference);
+                                 // Update the preference summary text to the latest state.
+                                 setSummaryAsync(info);
+diff --git a/src/com/android/settings/homepage/ObsidianAdapter.java b/src/com/android/settings/homepage/ObsidianAdapter.java
+new file mode 100644
+index 0000000..e67aea8
+--- /dev/null
++++ b/src/com/android/settings/homepage/ObsidianAdapter.java
+@@ -0,0 +1,314 @@
++/*
++ * Copyright (C) 2026 MintGlitchØS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.settings.homepage;
++
++import static com.android.settingslib.display.BrightnessUtils.GAMMA_SPACE_MAX;
++import static com.android.settingslib.display.BrightnessUtils.convertLinearToGammaFloat;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.content.res.ColorStateList;
++import android.database.ContentObserver;
++import android.graphics.drawable.GradientDrawable;
++import android.graphics.drawable.RippleDrawable;
++import android.hardware.display.BrightnessInfo;
++import android.hardware.display.DisplayManager;
++import android.media.AudioManager;
++import android.net.ConnectivityManager;
++import android.net.Network;
++import android.net.NetworkCapabilities;
++import android.net.wifi.WifiInfo;
++import android.net.wifi.WifiManager;
++import android.os.Bundle;
++import android.os.Handler;
++import android.os.Looper;
++import android.provider.Settings;
++import android.text.format.DateFormat;
++import android.text.format.Formatter;
++import android.view.Gravity;
++import android.view.View;
++import android.widget.FrameLayout;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++
++import androidx.preference.Preference;
++import androidx.preference.PreferenceGroupAdapter;
++import androidx.preference.PreferenceScreen;
++import androidx.preference.PreferenceViewHolder;
++import androidx.recyclerview.widget.RecyclerView;
++import androidx.recyclerview.widget.StaggeredGridLayoutManager;
++
++import com.android.settings.R;
++import com.android.settings.widget.HomepagePreference;
++import com.android.settings.widget.HomepagePreferenceLayoutHelper.HomepagePreferenceLayout;
++
++import java.text.NumberFormat;
++import java.util.Date;
++
++final class ObsidianAdapter extends PreferenceGroupAdapter {
++    private final Context mContext;
++    private final Handler mHandler = new Handler(Looper.getMainLooper());
++    private boolean mActive;
++    private boolean mWatchingNetwork;
++
++    static void prepare(PreferenceScreen screen) {
++        Context context = screen.getContext();
++        Intent mint = new Intent("com.android.settings.action.IA_SETTINGS").setClassName(
++                "app.contouros.home", "app.contouros.home.SettingsAiAlias");
++        if (mint.resolveActivityInfo(context.getPackageManager(), 0) != null
++                && screen.findPreference("top_level_myata") == null) {
++            HomepagePreference ai = new HomepagePreference(context);
++            ai.setKey("top_level_myata");
++            ai.setTitle(R.string.obsidian_myata);
++            ai.setIntent(mint);
++            ai.setIcon(R.drawable.ic_chat_bubble_24dp);
++            ai.setPersistent(false);
++            screen.addPreference(ai);
++        }
++        int order = -1000;
++        for (String key : ObsidianLayout.FIRST) {
++            Preference entry = screen.findPreference("top_level_" + key);
++            if (entry != null) entry.setOrder(order++);
++        }
++    }
++
++    static void install(RecyclerView list) {
++        int inset = dp(list, ObsidianLayout.INSET);
++        list.setPadding(inset, 0, inset, inset);
++        list.setItemAnimator(null);
++        list.setLayoutManager(new StaggeredGridLayoutManager(ObsidianLayout.COLUMNS,
++                RecyclerView.VERTICAL));
++    }
++
++    private static int dp(View v, int dp) {
++        return Math.round(v.getResources().getDisplayMetrics().density * dp);
++    }
++
++    private static PreferenceScreen tiles(PreferenceScreen screen) {
++        for (int i = 0; i < screen.getPreferenceCount(); i++) {
++            Preference pref = screen.getPreference(i);
++            if (pref instanceof HomepagePreferenceLayout) {
++                pref.setLayoutResource(R.layout.obsidian_tile);
++            }
++        }
++        return screen;
++    }
++
++    ObsidianAdapter(PreferenceScreen screen) {
++        super(tiles(screen));
++        mContext = screen.getContext();
++    }
++
++    private final BroadcastReceiver mVolume = new BroadcastReceiver() {
++        @Override public void onReceive(Context context, Intent intent) { refresh("sound"); }
++    };
++
++    private final DisplayManager.DisplayListener mDisplay = new DisplayManager.DisplayListener() {
++        @Override public void onDisplayAdded(int id) {}
++        @Override public void onDisplayRemoved(int id) {}
++        @Override public void onDisplayChanged(int id) { refresh("display"); }
++    };
++
++    private final ContentObserver mMode = new ContentObserver(mHandler) {
++        @Override public void onChange(boolean selfChange) { refresh("display"); }
++    };
++
++    private final ConnectivityManager.NetworkCallback mNetwork =
++            new ConnectivityManager.NetworkCallback() {
++                @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities caps) {
++                    refresh("network");
++                }
++                @Override public void onLost(Network n) { refresh("network"); }
++            };
++
++    private void refresh(String key) {
++        if (!mActive) return;
++        int index = getPreferenceAdapterPosition("top_level_" + key);
++        if (index != RecyclerView.NO_POSITION) notifyItemChanged(index);
++    }
++
++    void start() {
++        if (mActive) return;
++        mActive = true;
++        mContext.getSystemService(DisplayManager.class).registerDisplayListener(mDisplay,
++                mHandler, 0, DisplayManager.PRIVATE_EVENT_FLAG_DISPLAY_BRIGHTNESS);
++        mContext.getContentResolver().registerContentObserver(
++                Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE), false, mMode);
++        mContext.registerReceiver(mVolume, new IntentFilter(AudioManager.VOLUME_CHANGED_ACTION),
++                Context.RECEIVER_NOT_EXPORTED);
++        // A device already at its per-UID callback limit still gets a snapshot on resume.
++        try {
++            mContext.getSystemService(ConnectivityManager.class)
++                    .registerDefaultNetworkCallback(mNetwork, mHandler);
++            mWatchingNetwork = true;
++        } catch (RuntimeException e) {
++            android.util.Log.w("Obsidian", "Network observer unavailable", e);
++            mWatchingNetwork = false;
++        }
++        refresh("display");
++        refresh("network");
++        refresh("sound");
++    }
++
++    void stop() {
++        if (!mActive) return;
++        mActive = false;
++        mContext.getSystemService(DisplayManager.class).unregisterDisplayListener(mDisplay);
++        mContext.getContentResolver().unregisterContentObserver(mMode);
++        mContext.unregisterReceiver(mVolume);
++        if (mWatchingNetwork) {
++            mContext.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(mNetwork);
++            mWatchingNetwork = false;
++        }
++    }
++
++    @Override
++    public void onBindViewHolder(PreferenceViewHolder holder, int position) {
++        super.onBindViewHolder(holder, position);
++        holder.setDividerAllowedAbove(false);
++        holder.setDividerAllowedBelow(false);
++        Preference entry = getItem(position);
++        if (entry == null || entry.getLayoutResource() != R.layout.obsidian_tile) return;
++        String id = entry.getKey();
++        String key = id != null && id.startsWith("top_level_") ? id.substring(10) : "";
++        View tile = holder.itemView;
++        boolean large = ObsidianLayout.height(key, 1f) == 128;
++        float scale = tile.getResources().getConfiguration().fontScale;
++        tile.getLayoutParams().height = dp(tile, ObsidianLayout.height(key, scale));
++        TextView title = tile.findViewById(android.R.id.title);
++        TextView summary = tile.findViewById(android.R.id.summary);
++        ImageView icon = tile.findViewById(android.R.id.icon);
++        TextView metric = tile.findViewById(R.id.obsidian_metric);
++        LinearLayout signal = tile.findViewById(R.id.obsidian_signal);
++        signal.setVisibility(View.GONE);
++        View meter = tile.findViewById(R.id.obsidian_meter);
++        View fill = tile.findViewById(R.id.obsidian_fill);
++        View labels = tile.findViewById(R.id.obsidian_labels);
++
++        // All of these are shared by recycled holders. Reset both large and compact states.
++        FrameLayout.LayoutParams image = (FrameLayout.LayoutParams) icon.getLayoutParams();
++        image.gravity = Gravity.START | (large ? Gravity.TOP : Gravity.CENTER_VERTICAL);
++        image.topMargin = dp(tile, large ? 7 : 0);
++        FrameLayout.LayoutParams text = (FrameLayout.LayoutParams) labels.getLayoutParams();
++        text.gravity = large ? Gravity.BOTTOM : Gravity.CENTER_VERTICAL;
++        text.setMarginStart(dp(tile, large ? 0 : 28));
++        labels.setLayoutParams(text);
++        title.setSingleLine(false);
++        title.setMaxLines(large ? 1 : 2);
++        title.setTextSize(large ? 15 : 14);
++        summary.setVisibility(large ? View.VISIBLE : View.GONE);
++        metric.setVisibility(large ? View.VISIBLE : View.GONE);
++        meter.setVisibility(View.GONE);
++        metric.setText(null);
++        int tone = 0xffa0e9ce;
++        int value = -1;
++        int caption = 0;
++        Bundle extras = entry.getExtras();
++        switch (key) {
++            case "network":
++                caption = R.string.obsidian_network;
++                ConnectivityManager cm = mContext.getSystemService(ConnectivityManager.class);
++                NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
++                summary.setText(caps == null ? R.string.obsidian_offline
++                        : caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
++                                ? R.string.obsidian_wifi
++                        : caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
++                                ? R.string.obsidian_mobile : R.string.obsidian_online);
++                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
++                    if (caps.getTransportInfo() instanceof WifiInfo wifi
++                            && wifi.getRssi() != WifiInfo.INVALID_RSSI) {
++                        WifiManager wm = mContext.getSystemService(WifiManager.class);
++                        int level = wm.calculateSignalLevel(wifi.getRssi());
++                        int lit = Math.round(level * signal.getChildCount()
++                                / (float) Math.max(1, wm.getMaxSignalLevel()));
++                        for (int i = 0; i < signal.getChildCount(); i++) {
++                            signal.getChildAt(i).setAlpha(i < lit ? 1f : .18f);
++                        }
++                        signal.setVisibility(View.VISIBLE);
++                    } else {
++                        metric.setText("Wi-Fi");
++                    }
++                }
++                break;
++            case "display":
++                caption = R.string.obsidian_display;
++                tone = 0xfff7c392;
++                BrightnessInfo info = mContext.getDisplay().getBrightnessInfo();
++                if (info != null && info.brightnessMaximum > info.brightnessMinimum) {
++                    value = ObsidianLayout.percent(convertLinearToGammaFloat(info.brightness,
++                            info.brightnessMinimum, info.brightnessMaximum), GAMMA_SPACE_MAX);
++                }
++                summary.setText(Settings.System.getInt(mContext.getContentResolver(),
++                        Settings.System.SCREEN_BRIGHTNESS_MODE, 0)
++                        == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
++                        ? R.string.obsidian_auto : R.string.obsidian_manual);
++                break;
++            case "sound":
++                caption = R.string.obsidian_sound;
++                tone = 0xffc9aff4;
++                AudioManager audio = mContext.getSystemService(AudioManager.class);
++                value = ObsidianLayout.percent(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
++                        audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
++                summary.setText(R.string.obsidian_media);
++                break;
++            case "battery":
++                caption = R.string.obsidian_battery;
++                tone = 0xffb9e8a9;
++                value = extras.getInt("obsidian.level", -1);
++                long until = extras.getLong("obsidian.until", 0);
++                if (!extras.getBoolean("obsidian.discharging", true)) {
++                    summary.setText(R.string.obsidian_charging);
++                } else if (until > System.currentTimeMillis()) {
++                    summary.setText(mContext.getString(R.string.obsidian_until,
++                            DateFormat.getTimeFormat(mContext).format(new Date(until))));
++                } else if (value < 0 || summary.length() == 0) {
++                    summary.setText(R.string.obsidian_estimating);
++                }
++                break;
++            case "storage":
++                caption = R.string.obsidian_storage;
++                long used = extras.getLong("obsidian.used", -1);
++                long total = extras.getLong("obsidian.total", 0);
++                value = ObsidianLayout.percent(used, total);
++                if (value >= 0) {
++                    metric.setText(Formatter.formatShortFileSize(mContext, used));
++                    summary.setText(mContext.getString(R.string.obsidian_total,
++                            Formatter.formatShortFileSize(mContext, total)));
++                } else {
++                    summary.setText(R.string.obsidian_estimating);
++                }
++                break;
++            case "apps": caption = R.string.obsidian_apps; tone = 0xff9ac8ef; break;
++            case "notifications": caption = R.string.obsidian_notifications; tone = 0xfff3acc6; break;
++            case "security": caption = R.string.obsidian_security; break;
++            case "safety_center": caption = R.string.obsidian_safety_center; break;
++            case "connected_devices": caption = R.string.obsidian_connected_devices; break;
++            case "about_device": caption = R.string.obsidian_about_device; break;
++            case "system": caption = R.string.obsidian_system; break;
++        }
++        if (caption != 0) title.setText(caption);
++        if (value >= 0 && value <= 100) {
++            if (metric.length() == 0) {
++                metric.setText(NumberFormat.getPercentInstance().format(value / 100d));
++            }
++            meter.setVisibility(View.VISIBLE);
++            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) fill.getLayoutParams();
++            lp.weight = value;
++            fill.setLayoutParams(lp);
++        }
++        boolean mint = "network".equals(key) || "battery".equals(key);
++        GradientDrawable card = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
++                mint ? new int[]{0xff1d3032, 0xff161d25}
++                : large ? new int[]{0xff1d2730, 0xff151a22}
++                : new int[]{0xff1a222d, 0xff1a222d});
++        card.setCornerRadius(dp(tile, 16));
++        tile.setBackground(new RippleDrawable(
++                ColorStateList.valueOf(mContext.getColor(R.color.section_ripple)), card, null));
++        icon.setImageTintList(ColorStateList.valueOf(tone));
++    }
++}
+diff --git a/src/com/android/settings/homepage/ObsidianLayout.java b/src/com/android/settings/homepage/ObsidianLayout.java
+new file mode 100644
+index 0000000..976e1f5
+--- /dev/null
++++ b/src/com/android/settings/homepage/ObsidianLayout.java
+@@ -0,0 +1,40 @@
++/*
++ * Copyright (C) 2026 MintGlitchØS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.settings.homepage;
++
++/** Phone grid contract. The ungrouped Android preference keys remain the navigation model. */
++final class ObsidianLayout {
++    static final int COLUMNS = 2;
++    static final int INSET = 9; // plus 3dp around each cell
++    static final String[] FIRST = {
++            "network", "display", "battery", "sound", "apps", "notifications",
++            "safety_center", "security", "about_device", "connected_devices", "system",
++            "storage", "myata"
++    };
++
++    static int height(String key, float scale) {
++        int base;
++        switch (key) {
++            case "network":
++            case "display":
++            case "sound":
++            case "battery":
++            case "storage": base = 128; break;
++            case "notifications":
++            case "about_device":
++            case "system": base = 76; break;
++            case "myata": base = 96; break;
++            default: base = 68;
++        }
++        return base + Math.round(Math.max(0, scale - 1.3f) * 64);
++    }
++
++    static int percent(long used, long total) {
++        if (total <= 0 || used < 0) return -1;
++        return (int) Math.round(100d * Math.min(used, total) / total);
++    }
++
++    private ObsidianLayout() {}
++}
+diff --git a/src/com/android/settings/homepage/TopLevelSettings.java b/src/com/android/settings/homepage/TopLevelSettings.java
+index 87e5560..bee13de 100644
+--- a/src/com/android/settings/homepage/TopLevelSettings.java
++++ b/src/com/android/settings/homepage/TopLevelSettings.java
+@@ -86,9 +86,17 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+         mHighlightMixin = highlightMixin;
+     }
+ 
++    private boolean isObsidianPhone() {
++        // Split support alone can be enabled on handsets without an actual two-pane window.
++        return getResources().getConfiguration().smallestScreenWidthDp < 600
++                || !ActivityEmbeddingUtils.isEmbeddingActivityEnabled(requireContext());
++    }
++
+     @Override
+     protected int getPreferenceScreenResId() {
+-        return Flags.homepageRevamp() ? R.xml.top_level_settings_v2 : R.xml.top_level_settings;
++        // Both XML variants contain the same sections. Use the ungrouped list on phones.
++        return Flags.homepageRevamp() && !isObsidianPhone()
++                ? R.xml.top_level_settings_v2 : R.xml.top_level_settings;
+     }
+ 
+     @Override
+@@ -195,6 +203,20 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+         super.onStart();
+     }
+ 
++    @Override
++    public void onResume() {
++        super.onResume();
++        RecyclerView.Adapter<?> adapter = getListView().getAdapter();
++        if (adapter instanceof ObsidianAdapter) ((ObsidianAdapter) adapter).start();
++    }
++
++    @Override
++    public void onPause() {
++        RecyclerView.Adapter<?> adapter = getListView().getAdapter();
++        if (adapter instanceof ObsidianAdapter) ((ObsidianAdapter) adapter).stop();
++        super.onPause();
++    }
++
+     private boolean isOnlyOneActivityInTask() {
+         final ActivityManager.RunningTaskInfo taskInfo = getSystemService(ActivityManager.class)
+                 .getRunningTasks(1).get(0);
+@@ -212,6 +234,9 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+     @Override
+     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+         super.onCreatePreferences(savedInstanceState, rootKey);
++        if (isObsidianPhone()) {
++            ObsidianAdapter.prepare(getPreferenceScreen());
++        }
+         if (Flags.homepageRevamp()) {
+             return;
+         }
+@@ -253,12 +278,17 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+                 savedInstanceState);
+         recyclerView.setVerticalScrollBarEnabled(false);
+         recyclerView.setHorizontalScrollBarEnabled(false);
+-        recyclerView.setPadding(mPaddingHorizontal, 0, mPaddingHorizontal, 0);
++        if (!isObsidianPhone()) {
++            recyclerView.setPadding(mPaddingHorizontal, 0, mPaddingHorizontal, 0);
++        } else {
++            ObsidianAdapter.install(recyclerView);
++        }
+         return recyclerView;
+     }
+ 
+     /** Sets the horizontal padding */
+     public void setPaddingHorizontal(int padding) {
++        if (isAdded() && isObsidianPhone()) return;
+         mPaddingHorizontal = padding;
+         RecyclerView recyclerView = getListView();
+         if (recyclerView != null) {
+@@ -340,6 +370,9 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+ 
+     @Override
+     protected RecyclerView.Adapter onCreateAdapter(PreferenceScreen preferenceScreen) {
++        if (isObsidianPhone()) {
++            return new ObsidianAdapter(preferenceScreen);
++        }
+         if (mIsEmbeddingActivityEnabled && (getActivity() instanceof SettingsHomepageActivity)) {
+             return mHighlightMixin.onCreateAdapter(this, preferenceScreen, mScrollNeeded);
+         }
+@@ -352,7 +385,10 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+ 
+     @Override
+     protected Preference createPreference(Tile tile) {
+-        return new HomepagePreference(getPrefContext());
++        // Tiles can be injected after the initial adapter bind (profiles, accounts, providers).
++        HomepagePreference preference = new HomepagePreference(getPrefContext());
++        if (isObsidianPhone()) preference.setLayoutResource(R.layout.obsidian_tile);
++        return preference;
+     }
+ 
+     void reloadHighlightMenuKey() {

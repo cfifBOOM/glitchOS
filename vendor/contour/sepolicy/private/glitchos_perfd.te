@@ -1,0 +1,48 @@
+# Receives datagrams from Android user categories. Sender UID + system package
+# are both checked before a mode switch. No MLS exemption for apps or host files.
+type glitchos_perfd, domain, coredomain, mlstrustedsubject;
+type glitchos_perfd_socket, file_type, core_data_file_type, data_file_type, mlstrustedobject;
+type glitchos_perfd_exec, exec_type, file_type, system_file_type;
+
+init_daemon_domain(glitchos_perfd)
+
+allow glitchos_perfd glitchos_hosts_file:dir create_dir_perms;
+allow glitchos_perfd glitchos_hosts_file:file create_file_perms;
+type_transition glitchos_perfd glitchos_hosts_file:sock_file glitchos_perfd_socket "perfd.sock";
+allow glitchos_perfd glitchos_perfd_socket:sock_file create_file_perms;
+allow glitchos_perfd sysfs_devices_system_cpu:dir r_dir_perms;
+allow glitchos_perfd sysfs_devices_system_cpu:file rw_file_perms;
+allow glitchos_perfd sysfs_devices_system_cpu:lnk_file r_file_perms;
+allow glitchos_perfd shell_exec:file rx_file_perms;
+allow glitchos_perfd system_file:file rx_file_perms;
+
+allow priv_app glitchos_perfd_socket:sock_file write;
+allow priv_app glitchos_hosts_file:file r_file_perms;
+allow priv_app glitchos_perfd:unix_dgram_socket sendto;
+
+# The service controls one switch and one helper, not arbitrary sysfs or adb files.
+type glitchos_ksu_switch, fs_type, sysfs_type;
+type glitchos_mode_file, file_type, data_file_type, core_data_file_type;
+type glitchos_status_file, file_type, data_file_type, core_data_file_type;
+type glitchos_ksud_file, file_type, data_file_type, core_data_file_type;
+type glitchos_ksud_exec, exec_type, file_type, system_file_type;
+allow glitchos_perfd sysfs:dir search;
+allow glitchos_perfd glitchos_ksu_switch:file rw_file_perms;
+allow glitchos_perfd glitchos_mode_file:dir rw_dir_perms;
+allow glitchos_perfd glitchos_mode_file:file create_file_perms;
+type_transition glitchos_perfd glitchos_mode_file:file glitchos_status_file "root_status.tmp";
+allow glitchos_perfd glitchos_status_file:file create_file_perms;
+allow priv_app glitchos_mode_file:dir search;
+allow priv_app glitchos_status_file:file r_file_perms;
+allow glitchos_perfd adb_data_file:dir { getattr search add_name remove_name write };
+type_transition glitchos_perfd adb_data_file:file glitchos_ksud_file "ksud";
+allow glitchos_perfd glitchos_ksud_file:file create_file_perms;
+allow glitchos_perfd glitchos_ksud_exec:file rx_file_perms;
+allow glitchos_perfd toolbox_exec:file rx_file_perms;
+binder_use(glitchos_perfd)
+binder_call(glitchos_perfd, system_server)
+allow glitchos_perfd package_service:service_manager find;
+# cmd package returns its exit status over Binder and writes to the caller's pipe.
+allow system_server glitchos_perfd:binder call;
+allow system_server glitchos_perfd:fd use;
+allow system_server glitchos_perfd:fifo_file { getattr write };

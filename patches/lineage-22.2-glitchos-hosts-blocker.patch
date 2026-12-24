@@ -1,0 +1,110 @@
+diff --git a/getaddrinfo.cpp b/getaddrinfo.cpp
+index 3f3166da..a0104d33 100644
+--- a/getaddrinfo.cpp
++++ b/getaddrinfo.cpp
+@@ -53,7 +53,11 @@
+ #include <unistd.h>
+ 
+ #include <chrono>
++#include <fstream>
+ #include <future>
++#include <mutex>
++#include <string>
++#include <unordered_set>
+ 
+ #include <android-base/logging.h>
+ #include <android-base/parseint.h>
+@@ -1544,8 +1548,93 @@ static struct addrinfo* getCustomHosts(const size_t netid, const char* _Nonnull
+     return sentinel.ai_next;
+ }
+ 
++namespace {
++
++constexpr const char* kGlitchOsHostsPath = "/data/misc/glitchos/hosts";
++
++struct GlitchOsHostsCache {
++    std::mutex mu;
++    std::unordered_set<std::string> domains;
++    timespec mtime = {};
++    off_t size = -1;
++    std::chrono::steady_clock::time_point last_check{};
++
++    bool isBlocked(const char* raw_name) {
++        if (!raw_name || !*raw_name) return false;
++        std::string key;
++        key.reserve(64);
++        for (const char* p = raw_name; *p; ++p) {
++            if (key.size() >= 253) return false;
++            key.push_back(static_cast<char>(tolower(static_cast<unsigned char>(*p))));
++        }
++        if (key == "localhost" || key == "ip6-localhost") return false;
++
++        std::lock_guard<std::mutex> lock(mu);
++        auto now = std::chrono::steady_clock::now();
++        if (now - last_check >= std::chrono::seconds(2)) {
++            last_check = now;
++            struct stat st {};
++            if (stat(kGlitchOsHostsPath, &st) != 0 || st.st_size <= 0) {
++                if (!domains.empty()) domains.clear();
++                mtime = {};
++                size = -1;
++                return false;
++            }
++            if (st.st_size != size || st.st_mtim.tv_sec != mtime.tv_sec ||
++                st.st_mtim.tv_nsec != mtime.tv_nsec) {
++                std::unordered_set<std::string> fresh;
++                std::ifstream in(kGlitchOsHostsPath);
++                std::string line;
++                while (std::getline(in, line)) {
++                    size_t hash = line.find('#');
++                    if (hash != std::string::npos) line.resize(hash);
++                    size_t s = line.find_first_not_of(" \t\r");
++                    if (s == std::string::npos) continue;
++                    size_t e = line.find_last_not_of(" \t\r");
++                    std::string token = line.substr(s, e - s + 1);
++                    size_t sp = token.find_first_of(" \t");
++                    std::string dom;
++                    if (sp == std::string::npos) {
++                        dom = token;
++                    } else {
++                        std::string ip = token.substr(0, sp);
++                        if (ip != "0.0.0.0" && ip != "127.0.0.1" && ip != "::" && ip != "::1") continue;
++                        size_t ds = token.find_first_not_of(" \t", sp);
++                        if (ds == std::string::npos) continue;
++                        size_t de = token.find_first_of(" \t", ds);
++                        dom = token.substr(ds, de == std::string::npos ? std::string::npos : de - ds);
++                    }
++                    for (char& ch : dom) ch = static_cast<char>(tolower(static_cast<unsigned char>(ch)));
++                    if (dom.size() >= 3 && dom.find('.') != std::string::npos && dom != "localhost") {
++                        fresh.insert(std::move(dom));
++                    }
++                }
++                domains.swap(fresh);
++                mtime = st.st_mtim;
++                size = st.st_size;
++            }
++        }
++        return !domains.empty() && domains.find(key) != domains.end();
++    }
++};
++
++GlitchOsHostsCache& glitchOsHostsCache() {
++    static GlitchOsHostsCache cache;
++    return cache;
++}
++
++}  // namespace
++
+ static bool files_getaddrinfo(const size_t netid, const char* name, const addrinfo* pai,
+                               addrinfo** res) {
++    if (glitchOsHostsCache().isBlocked(name)) {
++        struct addrinfo* res0 = nullptr;
++        const char* sink = (pai->ai_family == AF_INET6) ? "::" : "0.0.0.0";
++        if (getaddrinfo_numeric(sink, nullptr, *pai, &res0) == 0 && res0 != nullptr) {
++            *res = res0;
++            return true;
++        }
++    }
+     struct addrinfo sentinel = {};
+     struct addrinfo *p, *cur;
+     FILE* hostf = nullptr;

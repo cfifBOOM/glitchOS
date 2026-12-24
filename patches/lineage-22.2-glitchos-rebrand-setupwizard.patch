@@ -1,0 +1,190 @@
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index f9fdd4a..ab481c9 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -230,6 +230,19 @@
+             </intent-filter>
+         </activity>
+ 
++        <activity
++            android:name=".GlitchOsMyataSetupActivity"
++            android:label="@string/activity_label_empty"
++            android:configChanges="mcc|mnc"
++            android:immersive="true"
++            android:exported="true"
++            android:windowSoftInputMode="stateAlwaysHidden">
++            <intent-filter>
++                <action android:name="org.lineageos.setupwizard.GLITCHOS_MYATA_SETUP" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
+         <activity
+             android:name=".BiometricActivity"
+             android:label="@string/activity_label_empty"
+diff --git a/res/raw/lineage_wizard_script.xml b/res/raw/lineage_wizard_script.xml
+index 7c87abd..cd7ff78 100644
+--- a/res/raw/lineage_wizard_script.xml
++++ b/res/raw/lineage_wizard_script.xml
+@@ -95,6 +95,12 @@
+     <WizardAction
+         wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.NAVIGATION_SETTINGS;end"
+         id="navigation_settings">
++        <result wizard:action="glitchos_myata_setup" />
++    </WizardAction>
++
++    <WizardAction
++        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.GLITCHOS_MYATA_SETUP;end"
++        id="glitchos_myata_setup">
+         <result wizard:action="finish" />
+     </WizardAction>
+ 
+diff --git a/res/raw/lineage_wizard_script_user.xml b/res/raw/lineage_wizard_script_user.xml
+index 15325c6..99ee108 100644
+--- a/res/raw/lineage_wizard_script_user.xml
++++ b/res/raw/lineage_wizard_script_user.xml
+@@ -47,6 +47,12 @@
+     <WizardAction
+         wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.NAVIGATION_SETTINGS;end"
+         id="navigation_settings">
++        <result wizard:action="glitchos_myata_setup" />
++    </WizardAction>
++
++    <WizardAction
++        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.GLITCHOS_MYATA_SETUP;end"
++        id="glitchos_myata_setup">
+         <result wizard:action="finish" />
+     </WizardAction>
+ 
+diff --git a/res/values-ru/strings.xml b/res/values-ru/strings.xml
+index 9d206f4..67558ef 100644
+--- a/res/values-ru/strings.xml
++++ b/res/values-ru/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+      SPDX-FileCopyrightText: 2013-2015 The CyanogenMod Project
+-     SPDX-FileCopyrightText: 2017-2024 The LineageOS Project
++     SPDX-FileCopyrightText: 2017-2024 The MintGlitchØS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+@@ -12,7 +12,7 @@
+     <string name="done">Готово</string>
+     <string name="ok">ОК</string>
+     <string name="loading">Секунду\u2026</string>
+-    <string name="setup_welcome_message">Добро пожаловать в <xliff:g id="name" example="LineageOS">%1$s</xliff:g></string>
++    <string name="setup_welcome_message">Добро пожаловать в <xliff:g id="name" example="MintGlitchØS">%1$s</xliff:g></string>
+     <string name="setup_managed_profile_welcome_message">Настройте свой рабочий профиль</string>
+     <string name="emergency_call">Экстренный вызов</string>
+     <string name="accessibility_settings">Настройки специальных возможностей</string>
+@@ -26,7 +26,7 @@
+     <string name="setup_current_date">Текущая дата</string>
+     <string name="setup_current_time">Текущее время</string>
+     <string name="intro_restore_title">Восстановить приложения и данные</string>
+-    <string name="intro_restore_subtitle">Если у вас есть резервная копия Seedvault <xliff:g id="name" example="LineageOS">%s</xliff:g> или любой другой ОС, вы можете восстановить ее здесь.</string>
++    <string name="intro_restore_subtitle">Если у вас есть резервная копия Seedvault <xliff:g id="name" example="MintGlitchØS">%s</xliff:g> или любой другой ОС, вы можете восстановить ее здесь.</string>
+     <string name="intro_restore_button">Восстановить из резервной копии</string>
+     <string name="setup_location">Службы местоположения</string>
+     <string name="location_access_summary"><b>Разрешить приложениям, запросившим ваше разрешение</b>, использовать информацию о вашем местоположении. Это может включать ваше текущее и прошлые местоположения.</string>
+@@ -36,11 +36,11 @@
+     <string name="update_recovery_warning">После установки будет выполнено обновление Recovery. Вы можете отключить эту возможность.</string>
+     <string name="update_recovery_setting">Обновлять Lineage Recovery  вместе с ОС</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Возможности LineageOS</string>
+-    <string name="services_pp_explanation">Эти службы работают, чтобы расширить возможности вашего устройства. Данные будут использоваться в соответствии с политикой конфиденциальности <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
++    <string name="setup_services">Возможности MintGlitchØS</string>
++    <string name="services_pp_explanation">Эти службы работают, чтобы расширить возможности вашего устройства. Данные будут использоваться в соответствии с политикой конфиденциальности <xliff:g id="name" example="MintGlitchØS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Вы можете ознакомиться с политикой конфиденциальности на другом устройстве, посетив <xliff:g id="uri" example="https://lineageos.org/legal">%1$s</xliff:g></string>
+-    <string name="services_help_improve_cm">Помочь улучшить <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+-    <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g>, разрешив отправку данных диагностики и использования в <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Эта информация не может быть использована для идентификации вашей личности и поможет в работе над повышением автономности, производительности и новыми возможностями <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
++    <string name="services_help_improve_cm">Помочь улучшить <xliff:g id="name" example="MintGlitchØS">%s</xliff:g></string>
++    <string name="services_metrics_label"><xliff:g id="name" example="Help improve MintGlitchØS">%1$s</xliff:g>, разрешив отправку данных диагностики и использования в <xliff:g id="name" example="MintGlitchØS">%2$s</xliff:g>. Эта информация не может быть использована для идентификации вашей личности и поможет в работе над повышением автономности, производительности и новыми возможностями <xliff:g id="name" example="MintGlitchØS">%3$s</xliff:g>.</string>
+     <string name="services_os_nav_keys_label"><b>Использовать экранные навигационные кнопки</b> вместо аппаратных.</string>
+     <string name="services_full_description"><xliff:g id="pp_explanation">%1$s</xliff:g>\n<xliff:g id="pp_find">%2$s</xliff:g></string>
+     <string name="setup_navigation">Навигация</string>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index a46e1d2..0f9f2ff 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -1,12 +1,12 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+      SPDX-FileCopyrightText: 2013-2015 The CyanogenMod Project
+-     SPDX-FileCopyrightText: 2017-2024 The LineageOS Project
++     SPDX-FileCopyrightText: 2017-2024 The MintGlitchØS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <string name="app_name">Setup Wizard</string>
+-    <string name="os_name" translatable="false">LineageOS</string>
++    <string name="os_name" translatable="false">MintGlitchØS</string>
+ 
+     <string name="lineage_wizard_script_uri" translatable="false">android.resource://org.lineageos.setupwizard/raw/lineage_wizard_script</string>
+     <string name="lineage_wizard_script_user_uri" translatable="false">android.resource://org.lineageos.setupwizard/raw/lineage_wizard_script_user</string>
+@@ -22,7 +22,7 @@
+     <string name="loading">Just a sec\u2026</string>
+ 
+     <!-- Welcome page -->
+-    <string name="setup_welcome_message">Welcome to <xliff:g id="name" example="LineageOS">%1$s</xliff:g></string>
++    <string name="setup_welcome_message">Welcome to <xliff:g id="name" example="MintGlitchØS">%1$s</xliff:g></string>
+     <string name="setup_managed_profile_welcome_message">Set up your work profile</string>
+     <string name="emergency_call">Emergency call</string>
+     <string name="accessibility_settings">Accessibility settings</string>
+@@ -44,7 +44,7 @@
+ 
+     <!-- Restore backup page -->
+     <string name="intro_restore_title">Restore apps and data</string>
+-    <string name="intro_restore_subtitle">If you have a Seedvault backup from <xliff:g id="name" example="LineageOS">%s</xliff:g> or any other OS, you can restore it here.</string>
++    <string name="intro_restore_subtitle">If you have a Seedvault backup from <xliff:g id="name" example="MintGlitchØS">%s</xliff:g> or any other OS, you can restore it here.</string>
+     <string name="intro_restore_button">Restore from backup</string>
+ 
+     <!-- Location page -->
+@@ -59,13 +59,13 @@
+     <string name="update_recovery_setting">Update Lineage Recovery alongside the OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+ 
+-    <!-- LineageOS features page -->
+-    <string name="setup_services">LineageOS features</string>
+-    <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
++    <!-- MintGlitchØS features page -->
++    <string name="setup_services">MintGlitchØS features</string>
++    <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="MintGlitchØS">%1$s</xliff:g>\'s privacy policy.</string>
+     <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting <xliff:g id="uri" example="https://lineageos.org/legal">%1$s</xliff:g></string>
+     <string name="services_privacy_policy_uri" translatable="false">https://lineageos.org/legal</string>
+-    <string name="services_help_improve_cm">Help improve <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+-    <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> by automatically sending diagnostic and usage data to <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. This information can’t be used to identify you and lends a hand to teams working on things like battery life, app performance, and new <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
++    <string name="services_help_improve_cm">Help improve <xliff:g id="name" example="MintGlitchØS">%s</xliff:g></string>
++    <string name="services_metrics_label"><xliff:g id="name" example="Help improve MintGlitchØS">%1$s</xliff:g> by automatically sending diagnostic and usage data to <xliff:g id="name" example="MintGlitchØS">%2$s</xliff:g>. This information can’t be used to identify you and lends a hand to teams working on things like battery life, app performance, and new <xliff:g id="name" example="MintGlitchØS">%3$s</xliff:g> features.</string>
+     <string name="services_os_nav_keys_label"><b>Use on screen navigation keys</b> instead of hardware keys.</string>
+     <string name="services_full_description"><xliff:g id="pp_explanation">%1$s</xliff:g>\n<xliff:g id="pp_find">%2$s</xliff:g></string>
+ 
+diff --git a/src/org/lineageos/setupwizard/GlitchOsMyataSetupActivity.java b/src/org/lineageos/setupwizard/GlitchOsMyataSetupActivity.java
+new file mode 100644
+index 0000000..077c005
+--- /dev/null
++++ b/src/org/lineageos/setupwizard/GlitchOsMyataSetupActivity.java
+@@ -0,0 +1,23 @@
++/*
++ * SPDX-FileCopyrightText: 2026 MintGlitchØS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard;
++
++import android.content.Intent;
++
++/**
++ * Runs MintGlitchØS's full-screen Myata 3-Choice Setup Wizard right after standard Android choices
++ * (language, SIM, network, date/time, lockscreen, theme/display, navigation).
++ */
++public class GlitchOsMyataSetupActivity extends SubBaseActivity {
++
++    @Override
++    protected void onStartSubactivity() {
++        Intent intent = new Intent("app.contouros.home.ACTION_GLITCHOS_SETUP_WIZARD");
++        intent.setClassName("app.contouros.home", "app.contouros.home.ChoiceWizardActivity");
++        intent.putExtra("from_setup_wizard", true);
++        startSubactivity(intent);
++    }
++}

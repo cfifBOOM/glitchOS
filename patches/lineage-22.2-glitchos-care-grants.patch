@@ -1,0 +1,352 @@
+diff --git a/services/core/java/com/android/server/locksettings/LockSettingsService.java b/services/core/java/com/android/server/locksettings/LockSettingsService.java
+index 4682a37..e1bc276 100644
+--- a/services/core/java/com/android/server/locksettings/LockSettingsService.java
++++ b/services/core/java/com/android/server/locksettings/LockSettingsService.java
+@@ -2300,6 +2300,7 @@ public class LockSettingsService extends ILockSettings.Stub {
+             onSyntheticPasswordUnlocked(userId, result.syntheticPassword);
+             unlockKeystore(userId, result.syntheticPassword);
+             unlockCeStorage(userId, result.syntheticPassword);
++            if (userId == USER_SYSTEM) MintRecoveryFile.unsecured();
+         }
+     }
+ 
+@@ -2468,6 +2469,7 @@ public class LockSettingsService extends ILockSettings.Stub {
+                     }
+                 }
+                 // credential has matched
++                if (userId == USER_SYSTEM) syncMintRecovery(credential);
+                 mBiometricDeferredQueue.addPendingLockoutResetForUser(userId,
+                         authResult.syntheticPassword.deriveGkPassword());
+             }
+@@ -3115,6 +3117,23 @@ public class LockSettingsService extends ILockSettings.Stub {
+         onSyntheticPasswordUnlocked(userId, sp);
+     }
+ 
++    // Serialize this mirror with protector replacement, never with an app preference.
++    @GuardedBy("mSpManager")
++    private void syncMintRecovery(LockscreenCredential credential) {
++        try {
++            if (credential.isNone()) {
++                MintRecoveryFile.unsecured();
++            } else {
++                String type = credential.isPattern() ? "PATTERN"
++                        : credential.isPin() ? "PIN" : credential.isPassword() ? "PASSWORD" : "";
++                int grid = credential.isPattern() ? mStorage.getLockPatternSize(USER_SYSTEM) : 0;
++                MintRecoveryFile.authenticated(type, grid, credential.getCredential());
++            }
++        } catch (RuntimeException e) {
++            Slog.e(TAG, "Recovery mirror unavailable, retry on primary authentication");
++        }
++    }
++
+     private void setDeviceUnlockedForUser(int userId) {
+         final TrustManager trustManager = mContext.getSystemService(TrustManager.class);
+         trustManager.setDeviceLockedForUser(userId, false);
+@@ -3133,6 +3152,8 @@ public class LockSettingsService extends ILockSettings.Stub {
+             SyntheticPassword sp, int userId) {
+         Slogf.i(TAG, "Changing lockscreen credential of user %d; newCredentialType=%s\n",
+                 userId, LockPatternUtils.credentialTypeToString(credential.getType()));
++        // A crash cannot leave a previous password or CLEAR valid for the new protector.
++        if (userId == USER_SYSTEM) MintRecoveryFile.beforeChange();
+         final int savedCredentialType = getCredentialTypeInternal(userId);
+         final long oldProtectorId = getCurrentLskfBasedProtectorId(userId);
+         final long newProtectorId = mSpManager.createLskfBasedProtector(getGateKeeperService(),
+@@ -3159,6 +3180,7 @@ public class LockSettingsService extends ILockSettings.Stub {
+             removeBiometricsForUser(userId);
+         }
+         setCurrentLskfBasedProtectorId(newProtectorId, userId);
++        if (userId == USER_SYSTEM) syncMintRecovery(credential);
+         LockPatternUtils.invalidateCredentialTypeCache();
+         synchronizeUnifiedChallengeForProfiles(userId, profilePasswords);
+ 
+diff --git a/services/core/java/com/android/server/locksettings/MintRecoveryFile.java b/services/core/java/com/android/server/locksettings/MintRecoveryFile.java
+new file mode 100644
+index 0000000..5404b82
+--- /dev/null
++++ b/services/core/java/com/android/server/locksettings/MintRecoveryFile.java
+@@ -0,0 +1,150 @@
++package com.android.server.locksettings;
++
++import static android.system.OsConstants.*;
++
++import android.system.ErrnoException;
++import android.system.Os;
++import android.system.StructStat;
++import android.util.Slog;
++
++import java.io.FileDescriptor;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.security.GeneralSecurityException;
++import java.util.Arrays;
++
++/** Primary user's Recovery verifier. Called under LockSettingsService.mSpManager. */
++final class MintRecoveryFile {
++    private static final String DIR = "/data/unencrypted/glitchos";
++    private static final String FILE = DIR + "/recovery_lock.v2";
++    private static final String TEMP = FILE + ".tmp";
++    private static final String CLEAR = "MG2:CLEAR\n";
++    private static final String TAG = "MintRecoveryFile";
++    // A copy of the public record already verified in this boot, never the credential.
++    private static String verified;
++
++    private MintRecoveryFile() {}
++
++    private static boolean owned(StructStat st, int mode) {
++        return st.st_uid == android.os.Process.SYSTEM_UID && st.st_gid == android.os.Process.SYSTEM_UID
++                && (st.st_mode & 07777) == mode;
++    }
++
++    private static void prepare() throws ErrnoException, IOException {
++        StructStat st = Os.lstat(DIR);
++        if (!S_ISDIR(st.st_mode) || !owned(st, 0700)) throw new IOException("Private directory required");
++        unlink(TEMP);
++        for (String legacy : new String[] {"recovery_pin.sha256", "recovery_lock.sha256"}) {
++            unlink(DIR + "/" + legacy);
++            unlink(DIR + "/" + legacy + ".tmp");
++        }
++    }
++
++    private static void unlink(String path) throws ErrnoException {
++        try {
++            Os.unlink(path);
++        } catch (ErrnoException e) {
++            if (e.errno != ENOENT) throw e;
++        }
++    }
++
++    private static void syncDir() throws ErrnoException, IOException {
++        FileDescriptor fd = Os.open(DIR, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC, 0);
++        try {
++            StructStat st = Os.fstat(fd);
++            if (!S_ISDIR(st.st_mode) || !owned(st, 0700)) throw new IOException("Invalid directory");
++            Os.fsync(fd);
++        } finally {
++            Os.close(fd);
++        }
++    }
++
++    private static String read() throws ErrnoException, IOException {
++        FileDescriptor fd;
++        try {
++            fd = Os.open(FILE, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0);
++        } catch (ErrnoException e) {
++            if (e.errno == ENOENT || e.errno == ELOOP) return null;
++            throw e;
++        }
++        try {
++            StructStat st = Os.fstat(fd);
++            if (!owned(st, 0600) || !S_ISREG(st.st_mode) || st.st_nlink != 1
++                    || st.st_size < 1 || st.st_size > 160) return null;
++            byte[] data = new byte[161];
++            int n = Os.read(fd, data, 0, data.length);
++            return n == st.st_size ? new String(data, 0, n, StandardCharsets.US_ASCII) : null;
++        } finally {
++            Os.close(fd);
++        }
++    }
++
++    private static void publish(String record) throws IOException, ErrnoException {
++        byte[] bytes = record.getBytes(StandardCharsets.US_ASCII);
++        FileDescriptor fd = Os.open(TEMP, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
++        try {
++            try {
++                Os.fchmod(fd, 0600);
++                StructStat st = Os.fstat(fd);
++                if (!S_ISREG(st.st_mode) || st.st_nlink != 1 || !owned(st, 0600)) {
++                    throw new IOException("Private verifier required");
++                }
++                for (int n = 0; n < bytes.length;) {
++                    int count = Os.write(fd, bytes, n, bytes.length - n);
++                    if (count <= 0) throw new IOException("Short write");
++                    n += count;
++                }
++                Os.fsync(fd);
++            } finally {
++                Os.close(fd);
++            }
++            Os.rename(TEMP, FILE);
++            syncDir();
++        } finally {
++            unlink(TEMP);
++        }
++    }
++
++    static void beforeChange() {
++        verified = null;
++        try {
++            prepare();
++            unlink(FILE);
++            syncDir();
++        } catch (ErrnoException | IOException e) {
++            // Never install a new Android lock while an obsolete verifier could still work.
++            throw new IllegalStateException("Cannot retire previous Recovery verifier", e);
++        }
++    }
++
++    static void unsecured() {
++        verified = null;
++        try {
++            prepare();
++            if (!CLEAR.equals(read())) publish(CLEAR);
++        } catch (ErrnoException | IOException e) {
++            Slog.e(TAG, "Unable to synchronize unsecured owner");
++        }
++    }
++
++    static void authenticated(String type, int grid, byte[] credential) {
++        byte[] raw = credential.clone();
++        try {
++            prepare();
++            String record = read();
++            if (record != null && record.equals(verified)) return;
++            verified = null;
++            if (!RecoveryPinStore.matches(record, type, grid, raw)) {
++                unlink(FILE);
++                syncDir();
++                record = RecoveryPinStore.newRecord(type, grid, raw);
++                publish(record);
++            }
++            verified = record;
++        } catch (ErrnoException | IOException | GeneralSecurityException e) {
++            Slog.e(TAG, "Recovery sync failed, retry on next owner authentication");
++        } finally {
++            Arrays.fill(raw, (byte) 0);
++        }
++    }
++}
+diff --git a/services/core/java/com/android/server/locksettings/RecoveryPinStore.java b/services/core/java/com/android/server/locksettings/RecoveryPinStore.java
+new file mode 100644
+index 0000000..7bd1cd0
+--- /dev/null
++++ b/services/core/java/com/android/server/locksettings/RecoveryPinStore.java
+@@ -0,0 +1,111 @@
++package com.android.server.locksettings;
++
++import java.security.GeneralSecurityException;
++import java.security.MessageDigest;
++import java.security.SecureRandom;
++import java.util.Arrays;
++import javax.crypto.SecretKeyFactory;
++import javax.crypto.spec.PBEKeySpec;
++
++/**
++ * MG2 codec, identical in system_server. Only LockSettingsService owns the record.
++ * This class has no storage access, preference override or independent unlock API.
++ */
++final class RecoveryPinStore {
++    private RecoveryPinStore() {}
++
++    private static final int ITERATIONS = 200_000;
++    private static final int BYTES = 32;
++    private static final char[] HEX = "0123456789abcdef".toCharArray();
++
++    private static String hex(byte[] bytes) {
++        StringBuilder out = new StringBuilder(bytes.length * 2);
++        for (byte b : bytes) out.append(HEX[(b & 255) >>> 4]).append(HEX[b & 15]);
++        return out.toString();
++    }
++
++    private static byte[] fromHex(String value) {
++        if (value.length() != 2 * BYTES) return null;
++        byte[] out = new byte[BYTES];
++        for (int i = 0; i < value.length(); i++) {
++            char c = value.charAt(i);
++            int digit = c >= '0' && c <= '9' ? c - '0'
++                    : (c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1);
++            if (digit < 0) return null;
++            out[i / 2] = (byte) ((out[i / 2] << 4) | digit);
++        }
++        return out;
++    }
++
++    private static String prefix(String type, int grid) {
++        boolean pattern = "PATTERN".equals(type);
++        if (pattern ? (grid < 3 || grid > 6)
++                : (grid != 0 || !("PIN".equals(type) || "PASSWORD".equals(type)))) {
++            throw new IllegalArgumentException("Invalid lock type");
++        }
++        return "MG2:" + type + ":" + grid + ":" + ITERATIONS + ":";
++    }
++
++    // LockscreenCredential uses one ASCII byte per allowed character. Pattern dots
++    // are encoded by Android as '1' + row * gridSize + column, not decimal strings.
++    private static byte[] derive(String type, int grid, byte[] raw, byte[] salt)
++            throws GeneralSecurityException {
++        if (salt == null || salt.length != BYTES || raw == null || raw.length == 0) {
++            throw new IllegalArgumentException("Missing lock material");
++        }
++        char[] chars = new char[raw.length];
++        PBEKeySpec spec = null;
++        try {
++            for (int i = 0; i < raw.length; i++) {
++                int b = raw[i] & 255;
++                if (b < 32 || b > 127 || ("PIN".equals(type) && (b < '0' || b > '9'))
++                        || ("PATTERN".equals(type) && (b < '1' || b >= '1' + grid * grid))) {
++                    throw new IllegalArgumentException("Invalid lock encoding");
++                }
++                chars[i] = (char) b;
++            }
++            spec = new PBEKeySpec(chars, salt, ITERATIONS, BYTES * 8);
++            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
++                    .generateSecret(spec).getEncoded();
++        } finally {
++            Arrays.fill(chars, '\0');
++            if (spec != null) spec.clearPassword();
++        }
++    }
++
++    static String formatRecord(String type, int grid, byte[] raw, byte[] salt)
++            throws GeneralSecurityException {
++        String tag = prefix(type, grid);
++        byte[] key = derive(type, grid, raw, salt);
++        try {
++            return tag + hex(salt) + ":" + hex(key) + "\n";
++        } finally {
++            Arrays.fill(key, (byte) 0);
++        }
++    }
++
++    static String newRecord(String type, int grid, byte[] raw) throws GeneralSecurityException {
++        byte[] salt = new byte[BYTES];
++        new SecureRandom().nextBytes(salt);
++        return formatRecord(type, grid, raw, salt);
++    }
++
++    // For checking synchronization only after Android has already authenticated the owner.
++    static boolean matches(String record, String type, int grid, byte[] raw)
++            throws GeneralSecurityException {
++        String tag = prefix(type, grid);
++        int n = tag.length();
++        if (record == null || record.length() != n + 130 || !record.startsWith(tag)
++                || record.charAt(n + 64) != ':' || !record.endsWith("\n")) return false;
++        byte[] salt = fromHex(record.substring(n, n + 64));
++        byte[] expected = fromHex(record.substring(n + 65, n + 129));
++        if (salt == null || expected == null) return false;
++        byte[] key = derive(type, grid, raw, salt);
++        try {
++            return MessageDigest.isEqual(key, expected);
++        } finally {
++            Arrays.fill(key, (byte) 0);
++            Arrays.fill(expected, (byte) 0);
++        }
++    }
++}
+diff --git a/services/core/java/com/android/server/notification/NotificationManagerService.java b/services/core/java/com/android/server/notification/NotificationManagerService.java
+index e66bfef37110..e22b68f2e8a5 100644
+--- a/services/core/java/com/android/server/notification/NotificationManagerService.java
++++ b/services/core/java/com/android/server/notification/NotificationManagerService.java
+@@ -1221,6 +1221,13 @@ public class NotificationManagerService extends SystemService {
+                 if (isWatch) {
+                     resetDefaultDndIfNecessary();
+                 }
++                if (Secure.getIntForUser(getContext().getContentResolver(),
++                        "glitchos_care_grants_v1", 0, USER_SYSTEM) == 0) {
++                    loadDefaultApprovedServices(USER_SYSTEM);
++                    allowDefaultApprovedServices(USER_SYSTEM);
++                    Secure.putIntForUser(getContext().getContentResolver(),
++                            "glitchos_care_grants_v1", 1, USER_SYSTEM);
++                }
+             } catch (FileNotFoundException e) {
+                 // No data yet
+                 // Load default managed services approvals
