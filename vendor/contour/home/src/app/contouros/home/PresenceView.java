@@ -11,7 +11,6 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.util.SparseArray;
 import android.view.View;
@@ -42,12 +41,132 @@ final class PresenceView extends View {
     private final RectF sliceDst = new RectF();
 
     private Bitmap tileIdle, fullIdle, seated;
-    private boolean fullPortrait, moving, compact, away, glitchesEnabled = true;
+    private boolean fullPortrait, fullBleed, moving, compact, away, glitchesEnabled = true;
     private int pose = CharacterMood.POSE_STAND;
     private int tileMood = CharacterMood.TILE_GREET;
     private long blinkStart;
     private int blinkSeq;
     private boolean blinkDouble;
+    private int moment = -1;
+    private long momentStart;
+    private final Paint momentPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint tracePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private Bitmap momentBackground, momentFace;
+    private final Runnable finishMoment = this::hideSetupMoment;
+
+    boolean showSetupMoment(int page) {
+        return page == 0 && showMoment(0);
+    }
+
+    // Only a confirmed lost-device session may supply these signals. No fallback
+    // to keyguard state, motion sensors or the voice finder. Caller owns sessionSeen.
+    boolean showLostMoment(boolean confirmedLost, boolean held, boolean quiet, boolean sessionSeen) {
+        if (!CharacterMood.lostMoment(confirmedLost, held, glitchesEnabled, moving, quiet || away, sessionSeen)
+                || !isShown() || !hasWindowFocus() || !android.animation.ValueAnimator.areAnimatorsEnabled())
+            return false;
+        return showMoment(2);
+    }
+
+    private boolean showMoment(int page) {
+        if (!moving || !glitchesEnabled || away || moment >= 0 || (page != 0 && page != 2)) return false;
+        // Only existing hand-picked images. Never capture live camera or display content.
+        Bitmap first = loadRes(page == 0 ? R.drawable.assistant_pose_wistful : R.drawable.assistant_full_desk);
+        Bitmap second = loadRes(page == 0 ? R.drawable.assistant_pose_laptop : R.drawable.assistant_pose_door_peek);
+        if (first == null || second == null || !isAttachedToWindow()) return false;
+        momentBackground = first;
+        momentFace = second;
+        moment = page;
+        ColorMatrix color = new ColorMatrix();
+        color.setSaturation(page == 0 ? .08f : .45f);
+        momentPaint.setColorFilter(new ColorMatrixColorFilter(color));
+        momentStart = SystemClock.uptimeMillis();
+        invalidate();
+        postDelayed(finishMoment, CharacterMood.momentDuration(page));
+        return true;
+    }
+
+    private void hideSetupMoment() {
+        removeCallbacks(finishMoment);
+        moment = -1;
+        momentFace = momentBackground = null;
+        invalidate();
+    }
+
+    private void drawSetupMoment(Canvas canvas, long elapsed, int tick) {
+        int w = getWidth(), h = getHeight();
+        boolean first = moment == 0;
+        float unit = getResources().getDisplayMetrics().density;
+        float strength = CharacterMood.momentStrength(moment, tick);
+        float dx = w * CharacterMood.momentX(moment,tick) / 384f;
+        float dy = h * CharacterMood.momentY(moment,tick) / 820f;
+        float height = h * (first ? .96f : 1.22f);
+        float width = height * momentBackground.getWidth() / momentBackground.getHeight();
+        float left = (w-width)*(first ? .50f : .96f) + (first ? dx : (tick-18) * unit * .75f);
+        float top = h*(first ? -.02f : -.21f) + dy;
+        target.set(left,top,left+width,top+height);
+        momentPaint.setAlpha(Math.round(255*strength));
+        canvas.drawBitmap(momentBackground,null,target,momentPaint);
+        if (first) {
+            for (int k = 0; k < 8; ++k) {
+                float y=h*(.12f + k*.039f) + dy * (k%3-1);
+                float slide = w*(k%2==0 ? .08f : -.1f) - dx * (k%2==0 ? 1.7f : 1.4f);
+                canvas.save();
+                canvas.clipRect(0,y,w,y+h*(k%3==0 ? .028f : .009f));
+                canvas.translate(slide,0);
+                canvas.drawBitmap(momentBackground,null,target,momentPaint);
+                canvas.restore();
+            }
+            int sw=momentFace.getWidth(), sh=momentFace.getHeight();
+            int halfBand=Math.max(1,Math.min(sh/4,Math.round(sw*.13f)));
+            sliceSrc.set(0,sh*43/100-halfBand,sw,sh*43/100+halfBand);
+            float band = h*CharacterMood.bandTop(tick)/100f;
+            sliceDst.set(-w*.36f-1.7f*dx,band,w*1.36f-1.7f*dx,band+1.72f*w*sliceSrc.height()/sw);
+            canvas.save();
+            canvas.clipRect(0,band,w,band+h*.123f);
+            canvas.drawBitmap(momentFace,sliceSrc,sliceDst,momentPaint);
+            canvas.restore();
+        } else {
+            // The second silhouette catches up after three ticks (120 ms).
+            float portraitWidth = h * (float)momentFace.getWidth()/momentFace.getHeight();
+            float x=w*.83f-portraitWidth*.54f+dx;
+            float lag=w*CharacterMood.momentX(moment,Math.max(0,tick-3))/384f-dx;
+            sliceDst.set(x,dy,x+portraitWidth,h+dy);
+            canvas.save();
+            canvas.clipRect(w*.54f+dx*.38f,0,w,h);
+            canvas.drawBitmap(momentFace,null,sliceDst,momentPaint);
+            canvas.restore();
+            momentPaint.setAlpha(Math.round(103*strength));
+            sliceDst.offset(lag, -dy);
+            canvas.save();
+            canvas.clipRect(w*.29f,h*.12f,w,h*.48f);
+            canvas.drawBitmap(momentFace,null,sliceDst,momentPaint);
+            canvas.restore();
+            float y=h*(.22f+(tick*7%23)/100f);
+            sliceDst.offset((tick*117%28-14)*unit,dy);
+            momentPaint.setAlpha(Math.round(220*strength));
+            canvas.save();
+            canvas.clipRect(w*.46f,y,w,y+h*.029f);
+            canvas.drawBitmap(momentFace,null,sliceDst,momentPaint);
+            canvas.restore();
+        }
+        canvas.drawColor(android.graphics.Color.argb(Math.round((first ? 90 : 116)*strength),4,6,19));
+        tracePaint.setColor(android.graphics.Color.argb(Math.round(68*strength),21,23,33));
+        for (float y=0;y<h*.69f;y+=Math.max(3f,2f*unit)) canvas.drawRect(0,y,w,y+1,tracePaint);
+        float sweep = (tick*23%67)*h/100f;
+        tracePaint.setColor(android.graphics.Color.argb(Math.round(83*strength),130,222,193));
+        canvas.drawRect(w*.08f+dx,sweep,w*.72f+dx,sweep+unit,tracePaint);
+        if (tick >= 3 && tick < CharacterMood.momentDuration(moment)/CharacterMood.STEP_MS-2) {
+            float y=h*.435f;
+            String words=first ? "Ты… уже был здесь." : "А кто ответил за тебя?";
+            textPaint.setColor(0xffccfae7);
+            textPaint.setTextSize(Math.min(w*.044f,16f*unit));
+            tracePaint.setColor(0xc4080c14);
+            canvas.drawRect(w*.05f,y+textPaint.ascent()-unit*3,
+                    w*.08f+textPaint.measureText(words),y+textPaint.descent()+unit*3,tracePaint);
+            canvas.drawText(words,w*.065f,y,textPaint);
+        }
+        postInvalidateDelayed(CharacterMood.STEP_MS - elapsed%CharacterMood.STEP_MS);
+    }
 
     private final Runnable frame = new Runnable() {
         @Override public void run() {
@@ -60,7 +179,7 @@ final class PresenceView extends View {
 
     PresenceView(Context c) {
         super(c);
-        textPaint.setTypeface(Typeface.MONOSPACE);
+        MintTypography.bindCanvas(this, textPaint);
         mintPaint.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(new float[]{
                 0.15f, 0f, 0f, 0f, 0f,
                 0f, 0.95f, 0f, 0f, 0f,
@@ -113,6 +232,7 @@ final class PresenceView extends View {
 
     void setCompact(boolean value) { compact = value; invalidate(); }
     void setFullPortrait(boolean full) { fullPortrait = full; invalidate(); }
+    void setFullBleed(boolean bleed) { if (fullBleed != bleed) { fullBleed = bleed; invalidate(); } }
     void setGlitchesEnabled(boolean enabled) { if (glitchesEnabled != enabled) { glitchesEnabled = enabled; invalidate(); } }
     void setPose(int value) { if (pose != value) { pose = value; invalidate(); } }
     void setTileMood(int value) { if (tileMood != value) { tileMood = value; invalidate(); } }
@@ -136,6 +256,7 @@ final class PresenceView extends View {
 
     void setMoving(boolean value) {
         boolean next = value && !away;
+        if (!next && moment >= 0) hideSetupMoment();
         if (moving == next) return;
         moving = next;
         removeCallbacks(frame);
@@ -147,7 +268,11 @@ final class PresenceView extends View {
     }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if (moving) post(frame); }
-    @Override protected void onDetachedFromWindow() { removeCallbacks(frame); super.onDetachedFromWindow(); }
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(frame);
+        if (moment >= 0) hideSetupMoment();
+        super.onDetachedFromWindow();
+    }
     @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); removeCallbacks(frame); if (moving && v == VISIBLE) post(frame); }
 
     private Bitmap resolveOpen() {
@@ -159,6 +284,12 @@ final class PresenceView extends View {
                 case CharacterMood.POSE_DESK: res = R.drawable.assistant_full_desk; break;
                 case CharacterMood.POSE_LIE: res = R.drawable.assistant_full_lie; break;
                 case CharacterMood.POSE_SLEEPY: res = R.drawable.assistant_full_sleepy; break;
+                case CharacterMood.PEEK: res = R.drawable.assistant_pose_door_peek; break;
+                case CharacterMood.BOOKS: res = R.drawable.assistant_pose_bookshelf; break;
+                case CharacterMood.LAPTOP: res = R.drawable.assistant_pose_laptop; break;
+                case CharacterMood.WISTFUL: res = R.drawable.assistant_pose_wistful; break;
+                case CharacterMood.TEA: res = R.drawable.assistant_pose_rain_tea; break;
+                case CharacterMood.OFFER: res = R.drawable.assistant_pose_tea_offer; break;
                 default: return fullIdle;
             }
             Bitmap bmp = loadRes(res);
@@ -256,6 +387,7 @@ final class PresenceView extends View {
 
     private long nextDelay(long now) {
         if (activePortraitGlitch(now) != null) return 28L;
+        if (fullPortrait && pose >= CharacterMood.PEEK) return glitchesEnabled ? Math.max(16L, Math.min(1200L, GlitchSchedule.nextDelayMs(now))) : 1200L;
         long dt = now - blinkStart;
         if (dt >= -20L && dt < 205L) return 16L;
         long waitBlink = dt < 0L ? Math.max(16L, -dt) : 32L;
@@ -266,7 +398,7 @@ final class PresenceView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        canvas.drawColor(0xff1a1929);
+        canvas.drawColor(fullBleed ? 0xff090d12 : 0xff1a1929);
         if (away) {
             if (seated != null) {
                 int w = getWidth(), h = getHeight();
@@ -280,16 +412,22 @@ final class PresenceView extends View {
         }
         Bitmap openBmp = resolveOpen();
         if (openBmp == null) return;
-        float scale = (fullPortrait || compact)
-                ? Math.min((float) getWidth() / openBmp.getWidth(), (float) getHeight() / openBmp.getHeight())
-                : Math.max((float) getWidth() / openBmp.getWidth(), (float) getHeight() / openBmp.getHeight());
+        // Painted story illustrations have different framing and no matching eyelid frames.
+        boolean illustrated = fullPortrait && pose >= CharacterMood.PEEK;
+        float artworkHeight = illustrated ? getHeight() * .76f : getHeight();
+        float scale = fullBleed
+                ? Math.max((float) getWidth() / openBmp.getWidth(), artworkHeight / openBmp.getHeight())
+                : (fullPortrait || compact)
+                        ? Math.min((float) getWidth() / openBmp.getWidth(), (float) getHeight() / openBmp.getHeight())
+                        : Math.max((float) getWidth() / openBmp.getWidth(), (float) getHeight() / openBmp.getHeight());
         float w = openBmp.getWidth() * scale, h = openBmp.getHeight() * scale;
-        float left = (getWidth() - w) / 2f, top = (getHeight() - h) / 2f;
+        float left = (getWidth() - w) / 2f;
+        float top = fullBleed ? Math.min(0f, (getHeight() - h) * 0.16f) : (getHeight() - h) / 2f;
         target.set(left, top, left + w, top + h);
         canvas.drawBitmap(openBmp, null, target, paint);
 
         long now = SystemClock.uptimeMillis();
-        float bAmt = blinkAmount(now);
+        float bAmt = illustrated ? 0f : blinkAmount(now);
         Bitmap blinkBmp = bAmt > 0.02f ? resolveBlink() : null;
         if (blinkBmp != null) {
             float eTop = target.top + target.height() * eyeTopFrac();
@@ -302,12 +440,27 @@ final class PresenceView extends View {
             canvas.restore();
         }
 
-        GlitchSchedule.Burst burst = activePortraitGlitch(now);
-        if (burst != null) drawPortraitGlitch(canvas, openBmp, burst);
+        long elapsed = now - momentStart;
+        int tick = moment >= 0 && moving && glitchesEnabled
+                ? CharacterMood.momentTick(moment,elapsed) : -1;
+        if (tick >= 0) {
+            drawSetupMoment(canvas,elapsed,tick);
+        } else {
+            GlitchSchedule.Burst burst = activePortraitGlitch(now);
+            if (burst != null) drawPortraitGlitch(canvas, openBmp, burst);
+        }
 
-        paint.setShader(new LinearGradient(0, getHeight() * .74f, 0, getHeight(), 0x001a1929, 0xbb090d12, Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
-        paint.setShader(null);
+        if (fullBleed) {
+            paint.setShader(new LinearGradient(0, 0, 0, getHeight() * 0.16f, 0xaa090d12, 0x00090d12, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, getWidth(), getHeight() * 0.18f, paint);
+            paint.setShader(new LinearGradient(0, getHeight() * 0.48f, 0, getHeight(), 0x00090d12, 0xf0090d12, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, getHeight() * 0.46f, getWidth(), getHeight(), paint);
+            paint.setShader(null);
+        } else {
+            paint.setShader(new LinearGradient(0, getHeight() * .74f, 0, getHeight(), 0x001a1929, 0xbb090d12, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
+            paint.setShader(null);
+        }
     }
 
     private void drawPortraitGlitch(Canvas canvas, Bitmap bmp, GlitchSchedule.Burst burst) {

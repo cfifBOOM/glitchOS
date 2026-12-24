@@ -1,0 +1,12 @@
+diff --git a/common/private/recovery.te b/common/private/recovery.te
+index d0cbebb..1d0a30b 100644
+--- a/common/private/recovery.te
++++ b/common/private/recovery.te
+@@ -1,6 +1,6 @@
+ recovery_only(`
+ userdebug_or_eng(`
+-permissive recovery;
++ifelse(mintglitch_recovery_enforcing, `1', `', `permissive recovery;')
+ ')
+ 
+ # Custom version

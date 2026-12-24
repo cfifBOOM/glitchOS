@@ -1,1 +1,9 @@
 /data/misc/glitchos(/.*)?    u:object_r:glitchos_hosts_file:s0
+/data/unencrypted/glitchos(/.*)?    u:object_r:glitchos_recovery_file:s0
+/(product|system/product)/bin/glitchos_perfd    u:object_r:glitchos_perfd_exec:s0
+/data/misc/glitchos-root(/.*)?    u:object_r:glitchos_mode_file:s0
+/data/misc/glitchos-root/root_status    u:object_r:glitchos_status_file:s0
+/data/adb/ksud    u:object_r:glitchos_ksud_file:s0
+/(product|system/product)/bin/ksud    u:object_r:glitchos_ksud_exec:s0
+/data/misc/glitchos/perfd\.sock    -s    u:object_r:glitchos_perfd_socket:s0
+/data/misc/glitchos-root/mint_job(\.tmp)?    u:object_r:glitchos_job_file:s0

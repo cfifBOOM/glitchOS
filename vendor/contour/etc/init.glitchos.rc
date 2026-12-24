@@ -1,3 +1,45 @@
 on post-fs-data
     mkdir /data/misc/glitchos 1777 system system
     restorecon_recursive /data/misc/glitchos
+    mkdir /data/misc/glitchos-root 0711 root root
+    restorecon_recursive /data/misc/glitchos-root
+    exec_start glitchos_mint_result
+    mkdir /data/unencrypted/glitchos 0700 system system
+    chown system system /data/unencrypted/glitchos
+    chmod 0700 /data/unencrypted/glitchos
+    restorecon_recursive /data/unencrypted/glitchos
+    restorecon /data/adb/ksud
+    rm /data/unencrypted/glitchos/recovery_lock.v2.tmp
+    rm /data/unencrypted/glitchos/recovery_pin.sha256
+    rm /data/unencrypted/glitchos/recovery_pin.sha256.tmp
+    rm /data/unencrypted/glitchos/recovery_lock.sha256
+    rm /data/unencrypted/glitchos/recovery_lock.sha256.tmp
+    rm /data/misc/glitchos/recovery_pin.sha256
+    rm /data/misc/glitchos/recovery_pin.sha256.tmp
+    rm /data/misc/glitchos/recovery_lock.sha256
+    rm /data/misc/glitchos/recovery_lock.sha256.tmp
+    rm /mnt/vendor/op2/glitchos_rec.pin
+    rm /mnt/vendor/op2/glitchos_rec.lock
+
+on property:sys.boot_completed=1
+    rm /mnt/vendor/op2/glitchos_rec.pin
+    rm /mnt/vendor/op2/glitchos_rec.lock
+    start glitchos_boot_sync
+
+service glitchos_mint_result /system/bin/uncrypt --mint-result
+    user root
+    group root
+    disabled
+    oneshot
+
+service glitchos_boot_sync /product/bin/glitchos_perfd boot_sync
+    class late_start
+    user root
+    group root system
+    disabled
+    oneshot
+
+service glitchos_perfd /product/bin/glitchos_perfd
+    class late_start
+    user root
+    group root system

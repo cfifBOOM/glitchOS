@@ -1,0 +1,154 @@
+diff --git a/services/core/java/com/android/server/recoverysystem/MintTransitionReceiver.java b/services/core/java/com/android/server/recoverysystem/MintTransitionReceiver.java
+new file mode 100644
+index 0000000..cebd673
+--- /dev/null
++++ b/services/core/java/com/android/server/recoverysystem/MintTransitionReceiver.java
+@@ -0,0 +1,99 @@
++// SPDX-License-Identifier: Apache-2.0
++package com.android.server.recoverysystem;
++
++import android.app.Activity;
++import android.app.ActivityManager;
++import android.app.KeyguardManager;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.PackageManager;
++import android.os.UserManager;
++import android.util.Log;
++
++import java.util.concurrent.atomic.AtomicBoolean;
++
++/** Keep general RECOVERY and REBOOT authority out of the launcher. */
++final class MintTransitionReceiver extends BroadcastReceiver {
++    private static final String ACTION = "android.intent.action.MINT41_TRANSITION";
++    private static final String HOME = "app.contouros.home";
++    private static final String TAG = "MintTransition";
++    private final AtomicBoolean mBusy = new AtomicBoolean();
++    private final Scheduler mScheduler;
++
++    interface Scheduler {
++        boolean schedule(String code);
++    }
++
++    private MintTransitionReceiver(Scheduler scheduler) {
++        mScheduler = scheduler;
++    }
++
++    static void register(Context context, Scheduler scheduler) {
++        context.registerReceiver(new MintTransitionReceiver(scheduler), new IntentFilter(ACTION),
++                android.Manifest.permission.WRITE_SECURE_SETTINGS, null, Context.RECEIVER_EXPORTED);
++    }
++
++    static String code(int target) {
++        switch (target) {
++            case 0: return "MG41:K";
++            case 1: return "MG41:N";
++            case 2: return "MG41:M";
++            default: return null;
++        }
++    }
++
++    static boolean reserved(String s) {
++        if (s == null) return false;
++        String normalized = s.toLowerCase(java.util.Locale.ROOT);
++        return normalized.contains("mg41") || normalized.contains("--mint");
++    }
++
++    static boolean ownerPresent(Context context) {
++        UserManager user = context.getSystemService(UserManager.class);
++        KeyguardManager lock = context.getSystemService(KeyguardManager.class);
++        return user != null && user.isSystemUser() && user.isUserForeground() && user.isUserUnlocked()
++                && lock != null && !lock.isDeviceLocked() && !lock.isKeyguardLocked();
++    }
++
++    private static boolean allowed(Context c, int uid, String pkg) {
++        if (uid < 10000 || uid > 19999 || !HOME.equals(pkg) || !ownerPresent(c)) return false;
++        try {
++            PackageManager pm = c.getPackageManager();
++            ApplicationInfo app = pm.getApplicationInfo(HOME, 0);
++            String[] owners = pm.getPackagesForUid(uid);
++            ActivityManager am = c.getSystemService(ActivityManager.class);
++            return app.uid == uid && (app.flags & ApplicationInfo.FLAG_SYSTEM) != 0
++                    && owners != null && owners.length == 1 && HOME.equals(owners[0])
++                    && am != null && am.getPackageImportance(HOME)
++                       == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
++        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
++            return false;
++        }
++    }
++
++    @Override public void onReceive(Context c, Intent i) {
++        if (!isOrderedBroadcast() || !ACTION.equals(i.getAction()) || !"android".equals(i.getPackage())
++                || i.getData() != null || i.getClipData() != null) return;
++        final int uid = getSentFromUid();
++        final String pkg = getSentFromPackage();
++        if (!allowed(c, uid, pkg)) return;
++        final String request = code(i.getIntExtra("target", -1));
++        if (request == null || !mBusy.compareAndSet(false, true)) return;
++        final PendingResult result = goAsync();
++        new Thread(() -> {
++            try {
++                if (allowed(c, uid, pkg) && mScheduler.schedule(request)) {
++                    result.setResultCode(Activity.RESULT_OK);
++                }
++            } catch (RuntimeException e) {
++                Log.e(TAG, "Cannot schedule Recovery transition", e);
++            } finally {
++                mBusy.set(false);
++                result.finish();
++            }
++        }, "MintRecoveryRequest").start();
++    }
++}
+diff --git a/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java b/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java
+index c24240b..55bf187 100644
+--- a/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java
++++ b/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java
+@@ -397,6 +397,7 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
+         public void onBootPhase(int phase) {
+             if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
+                 mRecoverySystemService.onSystemServicesReady();
++                MintTransitionReceiver.register(getContext(), mRecoverySystemService::mintTransition);
+             }
+         }
+ 
+@@ -520,8 +521,28 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
+         }
+     }
+ 
++    private boolean mintTransition(String request) {
++        synchronized (sRequestLock) {
++            if (!MintTransitionReceiver.ownerPresent(mContext)
++                    || !setupOrClearBcb(true, request)) return false;
++            try {
++                if (!MintTransitionReceiver.ownerPresent(mContext)) {
++                    setupOrClearBcb(true, "MG41:CANCEL");
++                    return false;
++                }
++                mInjector.getPowerManager().reboot(PowerManager.REBOOT_RECOVERY);
++                return true;
++            } catch (RuntimeException failure) {
++                // Cancel only if the BCB still contains this type of pending job.
++                setupOrClearBcb(true, "MG41:CANCEL");
++                throw failure;
++            }
++        }
++    }
++
+     @Override // Binder call
+     public boolean setupBcb(String command) {
++        if (MintTransitionReceiver.reserved(command)) return false;
+         if (DEBUG) Slog.d(TAG, "setupBcb: [" + command + "]");
+         synchronized (sRequestLock) {
+             return setupOrClearBcb(true, command);
+@@ -530,6 +551,7 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
+ 
+     @Override // Binder call
+     public void rebootRecoveryWithCommand(String command) {
++        if (MintTransitionReceiver.reserved(command)) return;
+         if (DEBUG) Slog.d(TAG, "rebootRecoveryWithCommand: [" + command + "]");
+ 
+         boolean isForcedWipe = command != null && command.contains(RECOVERY_WIPE_DATA_COMMAND);

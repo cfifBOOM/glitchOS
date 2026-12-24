@@ -6,6 +6,7 @@ import java.util.Random;
 public final class TilePackingTest {
     public static void main(String[] args) {
         checkBatteryAndCalculator();
+        checkContour();
         Random random = new Random(42);
         for (int columns : new int[]{4, 6}) {
             for (int run = 0; run < 2000; run++) {
@@ -13,7 +14,7 @@ public final class TilePackingTest {
                 int[] widths = new int[count];
                 int[] heights = new int[count];
                 for (int i = 0; i < count; i++) {
-                    TileSpec tile = new TileSpec(TileSpec.APP, "pkg/" + i, "", 1 + random.nextInt(4));
+                    TileSpec tile = new TileSpec(TileSpec.APP, "pkg/" + i, "", 1 + random.nextInt(5));
                     widths[i] = tile.columns();
                     heights[i] = tile.rows();
                 }
@@ -28,6 +29,33 @@ public final class TilePackingTest {
         TileSpec tile = new TileSpec(TileSpec.APP, "a/b", "A", 1);
         if (!tile.key().equals(tile.resized().key())) throw new AssertionError("Identity");
         System.out.println("PASS: battery and calculator side gaps; 4000 first-fit layouts; size, bounds, overlap, identity");
+    }
+
+    private static void checkContour() {
+        int[] codes = {1, 5, 2, 3, 4};
+        int[] w = {1, 2, 2, 4, 4};
+        int[] h = {1, 1, 2, 2, 4};
+        TileSpec spec = new TileSpec(TileSpec.APP, "a/b", "", 1);
+        for (int i = 0; i < codes.length; ++i) {
+            if (spec.span != codes[i] || spec.columns() != w[i] || spec.rows() != h[i])
+                throw new AssertionError("Invalid span cycle");
+            spec = spec.resized();
+        }
+        if (spec.span != 1 || new TileSpec(TileSpec.PRESENCE,"","",5).span != 2)
+            throw new AssertionError("Legacy spans");
+        if (TileSpec.contourSlot("com.android.dialer.fake/.Launcher") != -1
+                || TileSpec.contourSlot("com.android.dialer/.Dialer") != 0
+                || TileSpec.contourSlot(null) != -1)
+            throw new AssertionError("Package identity");
+        int[] widths = {2,2,2,1,1,2,2,1,1,2,1,1,2};
+        int[] heights = {2,2,1,1,1,1,2,1,1,2,1,1,1};
+        for (int i = 0; i < 8; i++) {
+            TileSpec app = new TileSpec(TileSpec.APP, "a/b", "", TileSpec.firstSize(i));
+            if (app.columns()!=widths[i+5] || app.rows()!=heights[i+5])
+                throw new AssertionError("Initial app size");
+        }
+        for (TilePacking.Cell cell : TilePacking.pack(widths, heights, 4))
+            if (cell.y+cell.height > 7) throw new AssertionError("Not a 4 x 7 board");
     }
 
     private static void checkBatteryAndCalculator() {

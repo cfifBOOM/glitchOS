@@ -1,0 +1,1216 @@
+diff --git a/Android.bp b/Android.bp
+index 51d1188..12b31d8 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -175,11 +175,13 @@ cc_binary {
+ 
+     srcs: [
+         "recovery_main.cpp",
++        "mint_transition.cpp",
+         "volclient.cpp",
+     ],
+ 
+     shared_libs: [
+         "android.hardware.health-V4-ndk", // from librecovery_utils
++        "libz",
+         "android.hardware.boot-V1-ndk",
+         "librecovery_ui",
+     ],
+diff --git a/etc/init.rc b/etc/init.rc
+index 4813c42..56586cd 100644
+--- a/etc/init.rc
++++ b/etc/init.rc
+@@ -103,7 +103,8 @@ service console /system/bin/sh
+     seclabel u:r:shell:s0
+     setenv HOSTNAME console
+ 
+-on init && property:ro.debuggable=1
++# Recovery grants the normal UI path only after reading the raw BCB.
++on property:ro.debuggable=1 && property:sys.usb.config.mint_ui=1
+     start console
+ 
+ service charger /system/bin/charger
+@@ -129,7 +130,7 @@ service fastbootd /system/bin/fastbootd
+     user root
+ 
+ # Restart adbd so it can run as root
+-on property:service.adb.root=1
++on property:service.adb.root=1 && property:sys.usb.config.mint_ui=1
+     restart adbd
+ 
+ on fs && property:sys.usb.configfs=1
+@@ -161,10 +162,10 @@ on fs
+     mkdir /dev/usb-ffs/fastboot 0770 system system
+     mount functionfs fastboot /dev/usb-ffs/fastboot rmode=0770,fmode=0660,uid=1000,gid=1000
+ 
+-on property:sys.usb.config=adb
++on property:sys.usb.config=adb && property:sys.usb.config.mint_ui=1
+     start adbd
+ 
+-on property:sys.usb.config=fastboot
++on property:sys.usb.config=fastboot && property:sys.usb.config.mint_ui=1
+     start fastbootd
+ 
+ on property:sys.usb.config=none && property:sys.usb.configfs=0
+@@ -173,19 +174,19 @@ on property:sys.usb.config=none && property:sys.usb.configfs=0
+     write /sys/class/android_usb/android0/enable 0
+     setprop sys.usb.state ${sys.usb.config}
+ 
+-on property:sys.usb.config=adb && property:sys.usb.configfs=0
++on property:sys.usb.config=adb && property:sys.usb.configfs=0 && property:sys.usb.config.mint_ui=1
+     write /sys/class/android_usb/android0/idProduct ${ro.recovery.usb.adb.pid}
+     write /sys/class/android_usb/android0/functions adb
+     write /sys/class/android_usb/android0/enable 1
+     setprop sys.usb.state ${sys.usb.config}
+ 
+-on property:sys.usb.config=sideload && property:sys.usb.configfs=0
++on property:sys.usb.config=sideload && property:sys.usb.configfs=0 && property:sys.usb.config.mint_ui=1
+     write /sys/class/android_usb/android0/idProduct ${ro.recovery.usb.adb.pid}
+     write /sys/class/android_usb/android0/functions adb
+     write /sys/class/android_usb/android0/enable 1
+     setprop sys.usb.state ${sys.usb.config}
+ 
+-on property:sys.usb.config=fastboot && property:sys.usb.configfs=0
++on property:sys.usb.config=fastboot && property:sys.usb.configfs=0 && property:sys.usb.config.mint_ui=1
+     write /sys/class/android_usb/android0/idProduct ${ro.recovery.usb.fastboot.pid}
+     write /sys/class/android_usb/android0/functions fastboot
+     write /sys/class/android_usb/android0/enable 1
+@@ -200,21 +201,21 @@ on property:sys.usb.config=none && property:sys.usb.configfs=1
+     rm /config/usb_gadget/g1/configs/b.1/f1
+     setprop sys.usb.state ${sys.usb.config}
+ 
+-on property:sys.usb.config=sideload && property:sys.usb.ffs.ready=1 && property:sys.usb.configfs=1
++on property:sys.usb.config=sideload && property:sys.usb.ffs.ready=1 && property:sys.usb.configfs=1 && property:sys.usb.config.mint_ui=1
+     write /config/usb_gadget/g1/idProduct 0x${ro.recovery.usb.adb.pid}
+     write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "adb"
+     symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
+     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+     setprop sys.usb.state ${sys.usb.config}
+ 
+-on property:sys.usb.config=adb && property:sys.usb.ffs.ready=1 && property:sys.usb.configfs=1
++on property:sys.usb.config=adb && property:sys.usb.ffs.ready=1 && property:sys.usb.configfs=1 && property:sys.usb.config.mint_ui=1
+     write /config/usb_gadget/g1/idProduct 0x${ro.recovery.usb.adb.pid}
+     write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "adb"
+     symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
+     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+     setprop sys.usb.state ${sys.usb.config}
+ 
+-on property:sys.usb.config=fastboot && property:sys.usb.ffs.ready=1 && property:sys.usb.configfs=1
++on property:sys.usb.config=fastboot && property:sys.usb.ffs.ready=1 && property:sys.usb.configfs=1 && property:sys.usb.config.mint_ui=1
+     write /config/usb_gadget/g1/idProduct 0x${ro.recovery.usb.fastboot.pid}
+     write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "fastboot"
+     symlink /config/usb_gadget/g1/functions/ffs.fastboot /config/usb_gadget/g1/configs/b.1/f1
+diff --git a/mint_headless.h b/mint_headless.h
+new file mode 100644
+index 0000000..2af7596
+--- /dev/null
++++ b/mint_headless.h
+@@ -0,0 +1,136 @@
++/*
++ * Copyright (C) 2026 MintGlitchOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++#pragma once
++
++#include <algorithm>
++#include <cstring>
++#include <string>
++#include <string_view>
++
++#include <bootloader_message/bootloader_message.h>
++
++namespace mint::headless {
++
++// Inspect the full fixed-width fields, including bytes after embedded NULs.
++// Never feed a partly recognized request to Recovery's normal option parser.
++inline bool Reserved(std::string_view field) {
++  constexpr auto same = [](char left, char right) {
++    return (left >= 'A' && left <= 'Z' ? left - 'A' + 'a' : left) == right;
++  };
++  for (std::string_view marker : { "--mint", "mg41" }) {
++    if (std::search(field.begin(), field.end(), marker.begin(), marker.end(), same) != field.end()) {
++      return true;
++    }
++  }
++  return false;
++}
++
++template <size_t N>
++inline bool Exact(const char (&field)[N], std::string_view text) {
++  return text.size() < N && std::memcmp(field, text.data(), text.size()) == 0 &&
++         std::all_of(field + text.size(), field + N, [](char c) { return c == 0; });
++}
++
++inline bool ValidToken(std::string_view token, std::string_view slot) {
++  return token.size() == 20 && (slot == "_a" || slot == "_b") && token[0] == slot[1] &&
++         token[1] == ':' && (token[2] == 'M' || token[2] == 'K' || token[2] == 'N') &&
++         token[3] == ':' && std::all_of(token.begin() + 4, token.end(), [](char c) {
++           return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
++         });
++}
++
++inline bool Request(const bootloader_message& b, std::string_view slot, std::string_view token) {
++  return ValidToken(token, slot) && Exact(b.stage, "MG41:" + std::string(token)) &&
++         Exact(b.command, "boot-recovery") && Exact(b.status, "") && Exact(b.reserved, "") &&
++         Exact(b.recovery, token[2] == 'M' ? "recovery\n--mint_install_magisk\n"
++                                          : "recovery\n--mint_restore_boot\n");
++}
++
++// As in FinishRecovery, consume the whole 2 KiB command record. Keep only a
++// fixed-size receipt for Android. Do not touch the A/B metadata at offset 2048.
++template <class Platform>
++bool Store(Platform& platform, const std::string& receipt) {
++  bootloader_message out = {};
++  if (receipt.size() >= sizeof(out.status)) return false;
++  std::memcpy(out.status, receipt.data(), receipt.size());
++  bootloader_message check = {};
++  return platform.Write(out) && platform.Read(&check) &&
++         std::memcmp(&check, &out, sizeof(out)) == 0;
++}
++
++template <class Platform>
++void Finish(Platform& platform, const std::string& receipt) {
++  if (!Store(platform, receipt) && !Store(platform, receipt)) {
++    platform.ReportFailure();
++  }
++  platform.RebootAndroid();
++}
++
++// True is terminal even for a test double that returns from RebootAndroid.
++// The normal parser receives this same BCB snapshot, never a second read.
++template <class Platform>
++bool Dispatch(Platform& platform, int argc, char** argv, bootloader_message* snapshot) {
++  if (!platform.Read(snapshot) && !platform.Read(snapshot)) {
++    // No reliable snapshot: don't destroy a possibly unrelated pending OTA.
++    platform.SetBusy();
++    platform.ReportFailure();
++    platform.RebootAndroid();
++    return true;
++  }
++  const bootloader_message& b = *snapshot;
++  bool marked = Reserved({ b.command, sizeof(b.command) }) ||
++                Reserved({ b.recovery, sizeof(b.recovery) }) ||
++                Reserved({ b.stage, sizeof(b.stage) }) ||
++                Reserved({ b.reserved, sizeof(b.reserved) });
++  for (int i = 1; i < argc; ++i) marked |= Reserved(argv[i]);
++
++  const bool restarted = platform.Busy();
++  const std::string slot = platform.Slot();
++  // A killed service may be restarted by init after the command has already
++  // been consumed. Never replay it or turn that restart into an interactive UI.
++  if (!marked && Exact(b.command, "") && Exact(b.recovery, "") && Exact(b.stage, "") &&
++      Exact(b.reserved, "")) {
++    const std::string token(b.status + 9, 20);
++    if (Exact(b.status, "MG41:RUN:" + token) && ValidToken(token, slot)) {
++      platform.SetBusy();
++      Finish(platform, "MG41:ERR:" + token);
++      return true;
++    }
++    if (restarted) {
++      platform.RebootAndroid();
++      return true;
++    }
++  }
++  // A previous final receipt by itself is not a request on a fresh boot.
++  // Never accept it as an extra field on another BCB operation.
++  if (!marked && !restarted) {
++    if (!Reserved({ b.status, sizeof(b.status) })) return false;
++    const std::string err_token(b.status + 9, 20);
++    const std::string ok_token(b.status + 8, 20);
++    if (Exact(b.command, "") && Exact(b.recovery, "") && Exact(b.stage, "") &&
++        Exact(b.reserved, "") &&
++        (Exact(b.status, "MG41:ERR:X") ||
++         (Exact(b.status, "MG41:ERR:" + err_token) && ValidToken(err_token, slot)) ||
++         (Exact(b.status, "MG41:OK:" + ok_token) && ValidToken(ok_token, slot)))) {
++      return false;
++    }
++  }
++
++  const bool latched = platform.SetBusy();
++  const std::string token(b.stage + 5, 20);
++  if (argc != 1 || !Request(b, slot, token)) {
++    Finish(platform, "MG41:ERR:X");
++    return true;
++  }
++
++  // Consume and fsync BEFORE touching boot. No retry of the action after an
++  // interrupted process, even if writing the final receipt fails.
++  const bool ok = !restarted && latched && platform.Enforcing() &&
++                  Store(platform, "MG41:RUN:" + token) && platform.Apply(token[2] == 'M');
++  Finish(platform, std::string(ok ? "MG41:OK:" : "MG41:ERR:") + token);
++  return true;
++}
++
++}  // namespace mint::headless
+diff --git a/mint_image.h b/mint_image.h
+new file mode 100644
+index 0000000..7d4524f
+--- /dev/null
++++ b/mint_image.h
+@@ -0,0 +1,195 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++#include <openssl/sha.h>
++#include <sys/stat.h>
++#include <zlib.h>
++
++#include <algorithm>
++#include <array>
++#include <charconv>
++#include <cstdint>
++#include <cstring>
++#include <map>
++#include <string>
++#include <string_view>
++
++namespace mint::image {
++using View = std::string_view;
++constexpr size_t kPartition = 64u << 20;
++constexpr size_t kMaxCpio = 96u << 20;
++constexpr char kConfig[] =
++    "KEEPVERITY=true\nKEEPFORCEENCRYPT=true\nRECOVERYMODE=false\nVENDORBOOT=false\n";
++
++inline std::string Digest(View data) {
++  uint8_t hash[SHA256_DIGEST_LENGTH];
++  SHA256(reinterpret_cast<const uint8_t*>(data.data()), data.size(), hash);
++  constexpr char hex[] = "0123456789abcdef";
++  std::string out;
++  for (auto v : hash) {
++    out += hex[v >> 4];
++    out += hex[v & 15];
++  }
++  return out + "\n";
++}
++
++inline bool Verified(View data, View record) {
++  return !data.empty() && record.size() == 65 && Digest(data) == record;
++}
++
++inline uint32_t Little(View b, size_t pos) {
++  uint32_t value;
++  memcpy(&value, b.data() + pos, sizeof(value));  // Only LE arm64 and LE host fixtures.
++  return value;
++}
++
++inline uint64_t Big(View b, size_t pos, size_t bytes) {
++  uint64_t value = 0;
++  for (size_t i = 0; i < bytes; ++i) value = value * 256 + uint8_t(b[pos + i]);
++  return value;
++}
++
++// Only the existing unlocked, unsigned AVB v1 boot layout on fajita. Do not
++// process a signed partition or modify verification flags, DTB or kernel.
++struct Layout {
++  View ramdisk;
++  View vbmeta;
++};
++inline bool Inspect(View b, Layout* out) {
++  if (b.size() != kPartition || b.substr(0, 8) != "ANDROID!" || Little(b, 36) != 4096 ||
++      Little(b, 40) != 1 || Little(b, 24) || Little(b, 1632) || Little(b, 1644) != 1648 ||
++      !Little(b, 8) || !Little(b, 16)) return false;
++  size_t start = 4096 + ((size_t(Little(b, 8)) + 4095) & ~size_t(4095));
++  size_t size = Little(b, 16);
++  View footer = b.substr(b.size() - 64);
++  if (footer.substr(0, 4) != "AVBf" || Big(footer, 4, 4) != 1) return false;
++  uint64_t offset = Big(footer, 20, 8), length = Big(footer, 28, 8);
++  if (offset > b.size() - 64 || length < 256 || length > b.size() - 64 - offset ||
++      offset < start + size) return false;
++  out->vbmeta = b.substr(offset, length);
++  out->ramdisk = b.substr(start, size);
++  return out->vbmeta.substr(0, 4) == "AVB0" && Big(out->vbmeta, 28, 4) == 0 &&
++         out->ramdisk.substr(0, 2) == "\x1f\x8b";
++}
++
++inline bool SameBuild(View stock, View other, Layout* origin, Layout* candidate) {
++  if (!Inspect(stock, origin) || !Inspect(other, candidate)) return false;
++  // Only ramdisk size and the legacy boot ID may change within this header.
++  return stock.substr(0, 16) == other.substr(0, 16) &&
++         stock.substr(20, 556) == other.substr(20, 556) &&
++         stock.substr(608, 4096 + size_t(Little(stock, 8)) - 608) ==
++         other.substr(608, 4096 + size_t(Little(stock, 8)) - 608) &&
++         origin->vbmeta == candidate->vbmeta;
++}
++
++inline bool Inflate(View gzip, std::string* raw) {
++  if (gzip.size() > kPartition) return false;
++  z_stream s{};
++  if (inflateInit2(&s, 16 + MAX_WBITS) != Z_OK) return false;
++  s.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(gzip.data()));
++  s.avail_in = static_cast<uInt>(gzip.size());
++  raw->clear();
++  int result = Z_OK;
++  while (result == Z_OK && raw->size() < kMaxCpio) {
++    size_t pos = raw->size();
++    constexpr uInt chunk = 256 * 1024;
++    raw->resize(pos + chunk);
++    s.next_out = reinterpret_cast<Bytef*>(raw->data() + pos);
++    s.avail_out = chunk;
++    result = inflate(&s, Z_NO_FLUSH);
++    raw->resize(pos + chunk - s.avail_out);
++  }
++  const bool valid = result == Z_STREAM_END && !s.avail_in;
++  inflateEnd(&s);
++  return valid;
++}
++
++struct Member {
++  uint32_t mode, uid, gid, major, minor;
++  View data;
++  bool operator==(const Member&) const = default;
++};
++using Archive = std::map<View, Member>;
++
++inline bool Parse(View raw, Archive* entries) {
++  size_t pos = 0;
++  while (pos + 110 <= raw.size()) {
++    if (raw.substr(pos, 6) != "070701") return false;
++    std::array<uint32_t, 13> h{};
++    for (size_t i = 0; i < h.size(); ++i) {
++      auto p = raw.data() + pos + 6 + 8 * i;
++      auto r = std::from_chars(p, p + 8, h[i], 16);
++      if (r.ec != std::errc{} || r.ptr != p + 8) return false;
++    }
++    pos += 110;
++    if (h[11] < 2 || h[11] > 4096 || pos + h[11] > raw.size() ||
++        raw[pos + h[11] - 1] != 0) return false;
++    View name = raw.substr(pos, h[11] - 1);
++    pos = (pos + h[11] + 3) & ~size_t(3);
++    if (pos + h[6] > raw.size()) return false;
++    if (name == "TRAILER!!!") return !h[6] && raw.find_first_not_of('\0', pos) == View::npos;
++    if (name.front() == '/' || name.find('\0') != View::npos || name.find("..") != View::npos ||
++        entries->size() >= 16384 ||
++        !entries->emplace(name, Member{h[1], h[2], h[3], h[9], h[10], raw.substr(pos, h[6])}).second)
++      return false;
++    pos = (pos + h[6] + 3) & ~size_t(3);
++  }
++  return false;
++}
++
++inline bool Stock(View raw, Archive* entries) {
++  if (!Parse(raw, entries)) return false;
++  for (View n : {"init", "system/bin/init", "system/bin/recovery", "system/etc/init/hw/init.rc",
++                 "system/etc/recovery.fstab", "first_stage_ramdisk/system/etc/fstab.qcom",
++                 "sepolicy"}) {
++    if (!entries->count(n) || entries->at(n).data.empty()) return false;
++  }
++  return S_ISLNK(entries->at("init").mode) && entries->at("init").data == "/system/bin/init" &&
++         !entries->count(".backup") && !entries->count("overlay.d");
++}
++
++inline bool Preserved(const Archive& stock, View patched, View init, View magisk, View linker) {
++  Archive after;
++  if (!Parse(patched, &after)) return false;
++  for (const auto& [name, old] : stock) {
++    auto entry = after.find(name == "init" ? ".backup/init" : name);
++    if (entry == after.end() || !(entry->second == old)) return false;
++    after.erase(entry);
++  }
++  // Reject unexpected extra files, replaced recovery code or policy and links.
++  for (View name : {".backup", "overlay.d", "overlay.d/sbin"}) {
++    if (!after.count(name) || !S_ISDIR(after.at(name).mode)) return false;
++    after.erase(name);
++  }
++  after.erase(".backup/.rmlist");
++  auto same = [&](View name, View content) {
++    auto e = after.find(name);
++    return e != after.end() && S_ISREG(e->second.mode) && !e->second.uid && !e->second.gid &&
++           !content.empty() && e->second.data == content;
++  };
++  return after.size() == 4 && same("init", init) && (after.at("init").mode & 0111) &&
++         same(".backup/.magisk", kConfig) && same("overlay.d/sbin/magisk.xz", magisk) &&
++         same("overlay.d/sbin/init-ld.xz", linker);
++}
++
++// The only commit point. Never write an untrusted snapshot back, even on failure.
++template <class Device, class Builder>
++bool Transition(Device& device, bool install, View reference, View digest, Builder build) {
++  Layout stock, active;
++  if (!Verified(reference, digest) || !Inspect(reference, &stock)) return false;
++  std::string current;
++  if (!device.Read(&current) || !SameBuild(reference, current, &stock, &active)) return false;
++  if (!install && current == reference) return true;
++  std::string next;
++  if (install && (current != reference || !build(reference, &next) ||
++                  !SameBuild(reference, next, &stock, &active) || next == reference)) return false;
++  if (!device.Read(&current) || (install ? current != reference :
++                                !SameBuild(reference, current, &stock, &active))) return false;
++  const View desired = install ? View(next) : reference;
++  if (device.Write(desired) && device.Read(&current) && current == desired) return true;
++  // One bounded attempt to return to the verified original, also read back.
++  if (!device.Write(reference) || !device.Read(&current) || current != reference)
++    device.ReportFailure();
++  return false;
++}
++}  // namespace mint::image
+diff --git a/mint_transition.cpp b/mint_transition.cpp
+new file mode 100644
+index 0000000..7fa5fda
+--- /dev/null
++++ b/mint_transition.cpp
+@@ -0,0 +1,458 @@
++/*
++ * Copyright (C) 2026 MintGlitchOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++#include "mint_transition.h"
++#include "mint_image.h"
++
++#include <dirent.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <linux/fs.h>
++#include <selinux/selinux.h>
++#include <sys/ioctl.h>
++#include <sys/stat.h>
++#include <sys/wait.h>
++#include <unistd.h>
++
++#include <chrono>
++#include <cstring>
++#include <initializer_list>
++#include <string>
++#include <thread>
++#include <vector>
++
++#include <android-base/file.h>
++#include <android-base/logging.h>
++#include <android-base/properties.h>
++#include <android-base/unique_fd.h>
++#include <fs_mgr/roots.h>
++#include <recovery_utils/roots.h>
++#include <ziparchive/zip_archive.h>
++
++namespace mint {
++namespace {
++
++using android::base::unique_fd;
++
++constexpr char kWorkDir[] = "/tmp/mint41";
++constexpr char kMagiskBoot[] = "/tmp/mint41/magiskboot";
++constexpr size_t kMaxApk = 64u << 20;
++
++struct UnmountGuard {
++  std::string path;
++  bool active = false;
++  ~UnmountGuard() {
++    if (active) ensure_path_unmounted(path);
++  }
++  void release() {
++    if (active) {
++      ensure_path_unmounted(path);
++      active = false;
++    }
++  }
++};
++
++struct ZipGuard {
++  ZipArchiveHandle handle = nullptr;
++  ~ZipGuard() {
++    if (handle) CloseArchive(handle);
++  }
++};
++
++bool RemoveDirContents(int dir_fd) {
++  int dup_fd = fcntl(dir_fd, F_DUPFD_CLOEXEC, 0);
++  if (dup_fd < 0) return false;
++  DIR* dir = fdopendir(dup_fd);
++  if (!dir) {
++    close(dup_fd);
++    return false;
++  }
++  bool ok = true;
++  while (struct dirent* ent = readdir(dir)) {
++    if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
++    struct stat st{};
++    if (fstatat(dir_fd, ent->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
++      if (errno != ENOENT) ok = false;
++      continue;
++    }
++    if (S_ISDIR(st.st_mode)) {
++      unique_fd sub(openat(dir_fd, ent->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
++      if (sub < 0 || !RemoveDirContents(sub.get())) ok = false;
++      if (unlinkat(dir_fd, ent->d_name, AT_REMOVEDIR) != 0 && errno != ENOENT) ok = false;
++    } else {
++      if (unlinkat(dir_fd, ent->d_name, 0) != 0 && errno != ENOENT) ok = false;
++    }
++  }
++  closedir(dir);
++  return ok;
++}
++
++bool RemoveWorkDir() {
++  struct stat st{};
++  if (lstat(kWorkDir, &st) != 0) return errno == ENOENT;
++  if (!S_ISDIR(st.st_mode)) return unlink(kWorkDir) == 0 || errno == ENOENT;
++  unique_fd dir(open(kWorkDir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
++  if (dir < 0) return false;
++  bool ok = RemoveDirContents(dir.get());
++  dir.reset();
++  return (rmdir(kWorkDir) == 0 || errno == ENOENT) && ok;
++}
++
++struct WorkDirGuard {
++  ~WorkDirGuard() { RemoveWorkDir(); }
++};
++
++unique_fd OpenSubdir(int parent_fd, const char* name) {
++  unique_fd fd(openat(parent_fd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
++  struct stat st{};
++  if (fd < 0 || fstat(fd.get(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != 0 ||
++      st.st_gid != 0 || (st.st_mode & 0022) != 0) {
++    return unique_fd();
++  }
++  return fd;
++}
++
++bool ReadRegularAt(int dir_fd, const char* name, size_t min_bytes, size_t max_bytes,
++                   std::string* out) {
++  out->clear();
++  unique_fd fd(openat(dir_fd, name, O_RDONLY | O_NOFOLLOW | O_CLOEXEC));
++  struct stat st{};
++  if (fd < 0 || fstat(fd.get(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink != 1 ||
++      st.st_uid != 0 || st.st_gid != 0 || (st.st_mode & 0022) != 0) {
++    return false;
++  }
++  if (st.st_size < 0) return false;
++  const uint64_t size = static_cast<uint64_t>(st.st_size);
++  if (size < min_bytes || size > max_bytes) return false;
++  out->resize(static_cast<size_t>(size));
++  if (size == 0) return true;
++  if (!android::base::ReadFully(fd.get(), out->data(), out->size())) {
++    out->clear();
++    return false;
++  }
++  return true;
++}
++
++bool WriteNewAt(int dir_fd, const char* name, std::string_view data, mode_t mode) {
++  unique_fd fd(openat(dir_fd, name, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, mode));
++  if (fd < 0) return false;
++  if (fchmod(fd.get(), mode) != 0) return false;
++  if (!data.empty() && !android::base::WriteFully(fd.get(), data.data(), data.size())) {
++    return false;
++  }
++  return true;
++}
++
++bool ExtractZipEntry(ZipArchiveHandle zip, const char* entry_name, size_t max_bytes,
++                     std::string* out) {
++  out->clear();
++  ZipEntry entry{};
++  if (FindEntry(zip, entry_name, &entry) != 0) return false;
++  if (entry.uncompressed_length == 0 || entry.uncompressed_length > max_bytes) return false;
++  out->resize(entry.uncompressed_length);
++  if (ExtractToMemory(zip, &entry, reinterpret_cast<uint8_t*>(out->data()), out->size()) != 0) {
++    out->clear();
++    return false;
++  }
++  return true;
++}
++
++bool RunMagiskBoot(std::initializer_list<const char*> args) {
++  std::vector<char*> argv;
++  argv.reserve(args.size() + 1);
++  for (const char* a : args) argv.push_back(const_cast<char*>(a));
++  argv.push_back(nullptr);
++
++  pid_t pid = fork();
++  if (pid < 0) return false;
++  if (pid == 0) {
++    if (chdir(kWorkDir) != 0) _exit(127);
++    int devnull = open("/dev/null", O_RDWR);
++    if (devnull >= 0) {
++      dup2(devnull, STDIN_FILENO);
++      dup2(devnull, STDOUT_FILENO);
++      dup2(devnull, STDERR_FILENO);
++      if (devnull > STDERR_FILENO) close(devnull);
++    }
++    char e1[] = "KEEPVERITY=true";
++    char e2[] = "KEEPFORCEENCRYPT=true";
++    char e3[] = "RECOVERYMODE=false";
++    char e4[] = "PATCHVBMETAFLAG=false";
++    char* const envp[] = { e1, e2, e3, e4, nullptr };
++    execve(kMagiskBoot, argv.data(), envp);
++    _exit(127);
++  }
++  int status = 0;
++  if (TEMP_FAILURE_RETRY(waitpid(pid, &status, 0)) != pid) return false;
++  return WIFEXITED(status) && WEXITSTATUS(status) == 0;
++}
++
++bool WaitForBlockDevice(const std::string& path) {
++  for (int i = 0; i < 50; ++i) {
++    struct stat st{};
++    if (stat(path.c_str(), &st) == 0 && S_ISBLK(st.st_mode)) return true;
++    std::this_thread::sleep_for(std::chrono::milliseconds(100));
++  }
++  return false;
++}
++
++struct BootDevice {
++  std::string path;
++
++  bool Read(std::string* out) const {
++    out->clear();
++    unique_fd fd(open(path.c_str(), O_RDONLY | O_CLOEXEC));
++    struct stat st{};
++    if (fd < 0 || fstat(fd.get(), &st) != 0 || !S_ISBLK(st.st_mode)) return false;
++    out->resize(image::kPartition);
++    if (!android::base::ReadFully(fd.get(), out->data(), out->size())) {
++      out->clear();
++      return false;
++    }
++    return true;
++  }
++
++  bool Write(image::View data) const {
++    if (data.size() != image::kPartition) return false;
++    unique_fd fd(open(path.c_str(), O_RDWR | O_CLOEXEC));
++    struct stat st{};
++    if (fd < 0 || fstat(fd.get(), &st) != 0 || !S_ISBLK(st.st_mode)) return false;
++    if (!android::base::WriteFully(fd.get(), data.data(), data.size())) return false;
++    if (fsync(fd.get()) != 0) return false;
++    (void)ioctl(fd.get(), BLKFLSBUF, 0);
++    return true;
++  }
++
++  void ReportFailure() const {
++    LOG(ERROR) << "Mint41: boot partition write/rollback verification failed on " << path;
++  }
++};
++
++}  // namespace
++
++bool Apply(bool install) {
++  if (security_getenforce() != 1) {
++    LOG(ERROR) << "Mint41: SELinux is not enforcing";
++    return false;
++  }
++
++  const std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
++  if (slot != "_a" && slot != "_b") {
++    LOG(ERROR) << "Mint41: invalid active slot: " << slot;
++    return false;
++  }
++
++  const std::string boot_dev = "/dev/block/bootdevice/by-name/boot" + slot;
++  if (!WaitForBlockDevice(boot_dev)) {
++    LOG(ERROR) << "Mint41: boot block device unavailable: " << boot_dev;
++    return false;
++  }
++
++  const std::string sys_root = android::fs_mgr::GetSystemRoot();
++  if (sys_root.empty() || ensure_path_mounted(sys_root) != 0) {
++    LOG(ERROR) << "Mint41: failed to mount system root: " << sys_root;
++    return false;
++  }
++  UnmountGuard unmount{ sys_root, true };
++
++  // Walk /mnt/system/system/product/etc/glitchos without following symlinks
++  // (on SAR images, /mnt/system/product is a symlink to /system/product).
++  unique_fd cur(open(sys_root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
++  if (cur < 0) return false;
++  for (const char* part : { "system", "product", "etc", "glitchos" }) {
++    cur = OpenSubdir(cur.get(), part);
++    if (cur < 0) {
++      LOG(ERROR) << "Mint41: missing system directory component: " << part;
++      return false;
++    }
++  }
++  unique_fd mint_dir = OpenSubdir(cur.get(), "mint41");
++  if (mint_dir < 0) {
++    LOG(ERROR) << "Mint41: missing mint41 directory";
++    return false;
++  }
++
++  std::string enabled;
++  if (!ReadRegularAt(mint_dir.get(), "enabled", 12, 12, &enabled) ||
++      enabled != "MG41-fajita\n") {
++    LOG(ERROR) << "Mint41: invalid enabled marker";
++    return false;
++  }
++
++  std::string clean_sha;
++  std::string clean_img;
++  if (!ReadRegularAt(mint_dir.get(), "clean.sha256", 65, 65, &clean_sha) ||
++      !ReadRegularAt(mint_dir.get(), "clean.img", image::kPartition, image::kPartition,
++                     &clean_img) ||
++      !image::Verified(clean_img, clean_sha)) {
++    LOG(ERROR) << "Mint41: clean boot reference failed SHA-256 verification";
++    return false;
++  }
++
++  std::string magisk_apk;
++  if (install) {
++    std::string magisk_sha;
++    if (!ReadRegularAt(mint_dir.get(), "magisk.sha256", 65, 65, &magisk_sha) ||
++        !ReadRegularAt(cur.get(), "Magisk.apk", 1024, kMaxApk, &magisk_apk) ||
++        !image::Verified(magisk_apk, magisk_sha)) {
++      LOG(ERROR) << "Mint41: Magisk.apk failed SHA-256 verification";
++      return false;
++    }
++  }
++
++  mint_dir.reset();
++  cur.reset();
++  unmount.release();
++
++  auto builder = [&](image::View reference, std::string* next) -> bool {
++    image::Layout stock_layout{};
++    std::string stock_cpio;
++    image::Archive stock_archive;
++    if (!image::Inspect(reference, &stock_layout) ||
++        !image::Inflate(stock_layout.ramdisk, &stock_cpio) ||
++        !image::Stock(stock_cpio, &stock_archive)) {
++      LOG(ERROR) << "Mint41: reference boot ramdisk validation failed";
++      return false;
++    }
++
++    if (!RemoveWorkDir() || mkdir(kWorkDir, 0700) != 0) {
++      LOG(ERROR) << "Mint41: cannot create work dir";
++      return false;
++    }
++    WorkDirGuard cleanup;
++
++    unique_fd work_fd(open(kWorkDir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
++    struct stat st{};
++    if (work_fd < 0 || fstat(work_fd.get(), &st) != 0 || !S_ISDIR(st.st_mode) ||
++        st.st_uid != 0 || (st.st_mode & 07777) != 0700) {
++      return false;
++    }
++
++    ZipGuard zip;
++    if (OpenArchiveFromMemory(magisk_apk.data(), magisk_apk.size(), "Magisk.apk", &zip.handle) !=
++        0) {
++      LOG(ERROR) << "Mint41: failed to open Magisk.apk in memory";
++      return false;
++    }
++
++    std::string mb_bytes, init_bytes, magisk_bytes, linker_bytes;
++    if (!ExtractZipEntry(zip.handle, "lib/arm64-v8a/libmagiskboot.so", 16u << 20, &mb_bytes) ||
++        !ExtractZipEntry(zip.handle, "lib/arm64-v8a/libmagiskinit.so", 16u << 20, &init_bytes) ||
++        !ExtractZipEntry(zip.handle, "lib/arm64-v8a/libmagisk.so", 16u << 20, &magisk_bytes) ||
++        !ExtractZipEntry(zip.handle, "lib/arm64-v8a/libinit-ld.so", 4u << 20, &linker_bytes)) {
++      LOG(ERROR) << "Mint41: failed to extract arm64 Magisk binaries";
++      return false;
++    }
++
++    const size_t stock_vbmeta_off =
++        static_cast<size_t>(stock_layout.vbmeta.data() - reference.data());
++
++    // Create "magiskboot" directly with its final name so SELinux transitions
++    // ONLY this inode from glitchos_mint41_tmp to executable tmpfs.
++    if (!WriteNewAt(work_fd.get(), "magiskboot", mb_bytes, 0700) ||
++        !WriteNewAt(work_fd.get(), "magiskinit", init_bytes, 0600) ||
++        !WriteNewAt(work_fd.get(), "magisk", magisk_bytes, 0600) ||
++        !WriteNewAt(work_fd.get(), "init-ld", linker_bytes, 0600) ||
++        !WriteNewAt(work_fd.get(), "boot.img", reference.substr(0, stock_vbmeta_off), 0600) ||
++        !WriteNewAt(work_fd.get(), "config", std::string_view(image::kConfig), 0600)) {
++      LOG(ERROR) << "Mint41: failed to stage work files in /tmp/mint41";
++      return false;
++    }
++
++    if (!RunMagiskBoot({ kMagiskBoot, "unpack", "boot.img" }) ||
++        !RunMagiskBoot({ kMagiskBoot, "cpio", "ramdisk.cpio", "test" })) {
++      LOG(ERROR) << "Mint41: magiskboot unpack or stock test failed";
++      return false;
++    }
++
++    std::string orig_cpio;
++    if (!ReadRegularAt(work_fd.get(), "ramdisk.cpio", 1, image::kMaxCpio, &orig_cpio) ||
++        !WriteNewAt(work_fd.get(), "ramdisk.cpio.orig", orig_cpio, 0600)) {
++      return false;
++    }
++
++    std::string magisk_xz, linker_xz;
++    if (!RunMagiskBoot({ kMagiskBoot, "compress=xz", "magisk", "magisk.xz" }) ||
++        !RunMagiskBoot({ kMagiskBoot, "compress=xz", "init-ld", "init-ld.xz" }) ||
++        !ReadRegularAt(work_fd.get(), "magisk.xz", 1, 16u << 20, &magisk_xz) ||
++        !ReadRegularAt(work_fd.get(), "init-ld.xz", 1, 4u << 20, &linker_xz)) {
++      LOG(ERROR) << "Mint41: magiskboot xz compression failed";
++      return false;
++    }
++
++    if (!RunMagiskBoot({ kMagiskBoot, "cpio", "ramdisk.cpio",
++                         "add 0750 init magiskinit",
++                         "mkdir 0750 overlay.d",
++                         "mkdir 0750 overlay.d/sbin",
++                         "add 0644 overlay.d/sbin/magisk.xz magisk.xz",
++                         "add 0644 overlay.d/sbin/init-ld.xz init-ld.xz",
++                         "patch",
++                         "backup ramdisk.cpio.orig",
++                         "mkdir 000 .backup",
++                         "add 000 .backup/.magisk config" })) {
++      LOG(ERROR) << "Mint41: magiskboot cpio patch failed";
++      return false;
++    }
++
++    std::string patched_cpio;
++    if (!ReadRegularAt(work_fd.get(), "ramdisk.cpio", 1, image::kMaxCpio, &patched_cpio) ||
++        !image::Preserved(stock_archive, patched_cpio, init_bytes, magisk_xz, linker_xz)) {
++      LOG(ERROR) << "Mint41: patched ramdisk failed Preserved verification";
++      return false;
++    }
++
++    // Keep raw kernel and DTB bytes untouched on repack.
++    for (const char* name : { "kernel", "dtb", "kernel_dtb", "extra" }) {
++      if (unlinkat(work_fd.get(), name, 0) != 0 && errno != ENOENT) return false;
++    }
++
++    if (!RunMagiskBoot({ kMagiskBoot, "repack", "boot.img", "new-boot.img" })) {
++      LOG(ERROR) << "Mint41: magiskboot repack failed";
++      return false;
++    }
++
++    std::string repacked;
++    if (!ReadRegularAt(work_fd.get(), "new-boot.img", 4096, image::kPartition - 4096, &repacked)) {
++      LOG(ERROR) << "Mint41: cannot read repacked boot image";
++      return false;
++    }
++
++    const size_t new_vbmeta_off = (repacked.size() + 4095) & ~size_t(4095);
++    if (new_vbmeta_off + stock_layout.vbmeta.size() > image::kPartition - 64) {
++      LOG(ERROR) << "Mint41: repacked boot exceeds partition AVB headroom";
++      return false;
++    }
++    std::string full_img(image::kPartition, '\0');
++    std::memcpy(full_img.data(), repacked.data(), repacked.size());
++    std::memcpy(full_img.data() + new_vbmeta_off, stock_layout.vbmeta.data(),
++                stock_layout.vbmeta.size());
++    char* footer = full_img.data() + image::kPartition - 64;
++    std::memcpy(footer, reference.data() + image::kPartition - 64, 64);
++    auto put_be64 = [](char* dst, uint64_t val) {
++      for (int i = 7; i >= 0; --i) {
++        dst[i] = static_cast<char>(val & 0xff);
++        val >>= 8;
++      }
++    };
++    put_be64(footer + 12, new_vbmeta_off);  // original_image_size
++    put_be64(footer + 20, new_vbmeta_off);  // vbmeta_offset
++
++    image::Layout next_layout{};
++    std::string next_cpio;
++    if (!image::SameBuild(reference, full_img, &stock_layout, &next_layout) ||
++        !image::Inflate(next_layout.ramdisk, &next_cpio) ||
++        !image::Preserved(stock_archive, next_cpio, init_bytes, magisk_xz, linker_xz)) {
++      LOG(ERROR) << "Mint41: final repacked boot image failed SameBuild/Preserved verification";
++      return false;
++    }
++
++    *next = std::move(full_img);
++    return true;
++  };
++
++  BootDevice device{ boot_dev };
++  return image::Transition(device, install, clean_img, clean_sha, builder);
++}
++
++}  // namespace mint
+diff --git a/mint_transition.h b/mint_transition.h
+new file mode 100644
+index 0000000..026561f
+--- /dev/null
++++ b/mint_transition.h
+@@ -0,0 +1,6 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++namespace mint {
++bool Apply(bool install);
++}
+diff --git a/recovery_main.cpp b/recovery_main.cpp
+index 91b2515..3a85dc4 100644
+--- a/recovery_main.cpp
++++ b/recovery_main.cpp
+@@ -52,6 +52,8 @@
+ 
+ #include "fastboot/fastboot.h"
+ #include "install/wipe_data.h"
++#include "mint_headless.h"
++#include "mint_transition.h"
+ #include "otautil/boot_state.h"
+ #include "otautil/paths.h"
+ #include "otautil/sysutil.h"
+@@ -95,23 +97,59 @@ static void UiLogger(android::base::LogId log_buffer_id, android::base::LogSever
+   }
+ }
+ 
++namespace {
++
++// This nonpersistent init latch closes the userdebug console and USB services
++// by default, including while init restarts the recovery service after a crash.
++constexpr char kMintUi[] = "sys.usb.config.mint_ui";
++
++struct MintPlatform {
++  bool Read(bootloader_message* b) const {
++    std::string err;
++    if (read_bootloader_message(b, &err)) return true;
++    LOG(ERROR) << "Cannot read BCB: " << err;
++    return false;
++  }
++
++  bool Write(const bootloader_message& b) const {
++    std::string err;
++    if (write_bootloader_message(b, &err)) return true;
++    LOG(ERROR) << "Cannot write BCB: " << err;
++    return false;
++  }
++
++  bool Busy() const { return android::base::GetProperty(kMintUi, "") == "busy"; }
++  bool SetBusy() const { return android::base::SetProperty(kMintUi, "busy") && Busy(); }
++  bool Enforcing() const { return security_getenforce() == 1; }
++  std::string Slot() const { return android::base::GetProperty("ro.boot.slot_suffix", ""); }
++
++  bool Apply(bool install) const {
++    umask(0077);
++    load_volume_table();
++    return mint::Apply(install);
++  }
++
++  void ReportFailure() const { LOG(ERROR) << "Recovery BCB I/O could not be verified"; }
++
++  [[noreturn]] void RebootAndroid() const {
++    sync();
++    Reboot("userrequested");
++  }
++};
++
++}  // namespace
++
+ // Parses the command line argument from various sources; and reads the stage field from BCB.
+ // command line args come from, in decreasing precedence:
+ //   - the actual command line
+ //   - the bootloader control block (one per line, after "recovery")
+ //   - the contents of COMMAND_FILE (one per line)
+-static std::vector<std::string> get_args(const int argc, char** const argv, std::string* stage) {
++static std::vector<std::string> get_args(const int argc, char** const argv,
++                                         bootloader_message boot, std::string* stage) {
+   CHECK_GT(argc, 0);
+-
+-  bootloader_message boot = {};
+   std::string err;
+-  if (!read_bootloader_message(&boot, &err)) {
+-    LOG(ERROR) << err;
+-    // If fails, leave a zeroed bootloader_message.
+-    boot = {};
+-  }
+   if (stage) {
+-    *stage = std::string(boot.stage);
++    *stage = std::string(boot.stage, strnlen(boot.stage, sizeof(boot.stage)));
+   }
+ 
+   std::string boot_command;
+@@ -352,6 +390,14 @@ int main(int argc, char** argv) {
+   // (which is redirected to recovery.log) as we used to do.
+   android::base::InitLogging(argv, &UiLogger);
+ 
++  // Check raw BCB before get_args can rewrite it or enable any service.
++  MintPlatform mint_platform;
++  bootloader_message boot = {};
++  if (mint::headless::Dispatch(mint_platform, argc, argv, &boot)) {
++    mint_platform.RebootAndroid();
++  }
++  android::base::SetProperty(kMintUi, "1");
++
+   // Take last pmsg contents and rewrite it to the current pmsg session.
+   static constexpr const char filter[] = "recovery/";
+   // Do we need to rotate?
+@@ -374,7 +420,7 @@ int main(int argc, char** argv) {
+   load_volume_table();
+ 
+   std::string stage;
+-  std::vector<std::string> args = get_args(argc, argv, &stage);
++  std::vector<std::string> args = get_args(argc, argv, boot, &stage);
+   auto args_to_parse = StringVectorToNullTerminatedArray(args);
+ 
+   static constexpr struct option OPTIONS[] = {
+diff --git a/uncrypt/mint_job.h b/uncrypt/mint_job.h
+new file mode 100644
+index 0000000..20ee724
+--- /dev/null
++++ b/uncrypt/mint_job.h
+@@ -0,0 +1,133 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++#include <fcntl.h>
++#include <sys/random.h>
++#include <sys/socket.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#include <android-base/file.h>
++#include <android-base/properties.h>
++#include <android-base/unique_fd.h>
++
++#include "../mint_headless.h"
++
++namespace mint::job {
++using android::base::unique_fd;
++constexpr char kState[] = "/data/misc/glitchos-root";
++constexpr char kJob[] = "mint_job";
++constexpr char kTemp[] = "mint_job.tmp";
++
++inline bool FromSystem(int socket) {
++  ucred peer{};
++  socklen_t len = sizeof(peer);
++  char context[128] = {};
++  socklen_t size = sizeof(context);
++  return getsockopt(socket, SOL_SOCKET, SO_PEERCRED, &peer, &len) == 0 &&
++         len == sizeof(peer) && peer.uid == 1000 &&
++         getsockopt(socket, SOL_SOCKET, SO_PEERSEC, context, &size) == 0 &&
++         (size == sizeof("u:r:system_server:s0") || size == sizeof("u:r:system_server:s0") - 1) &&
++         strcmp(context, "u:r:system_server:s0") == 0;
++}
++
++inline bool Build(const std::string& request, const std::string& slot, const std::string& nonce,
++                  std::string* token, bootloader_message* b) {
++  if ((request != "MG41:M" && request != "MG41:N" && request != "MG41:K") ||
++      (slot != "_a" && slot != "_b")) return false;
++  *token = slot.substr(1) + ":" + request.back() + ":" + nonce;
++  if (!headless::ValidToken(*token, slot)) return false;
++  *b = {};
++  const std::string action = request.back() == 'M' ? "recovery\n--mint_install_magisk\n"
++                                                  : "recovery\n--mint_restore_boot\n";
++  memcpy(b->command, "boot-recovery", sizeof("boot-recovery"));
++  memcpy(b->recovery, action.data(), action.size());
++  memcpy(b->stage, ("MG41:" + *token).data(), 25);
++  return headless::Request(*b, slot, *token);
++}
++
++// Only a matching receipt, in an otherwise empty BCB, can commit a mode.
++inline std::string Result(const bootloader_message& b, const std::string& slot,
++                          const std::string& token) {
++  if (!headless::ValidToken(token, slot) || !headless::Exact(b.command, "") ||
++      !headless::Exact(b.recovery, "") || !headless::Exact(b.stage, "") ||
++      !headless::Exact(b.reserved, "")) return {};
++  if (headless::Exact(b.status, "MG41:OK:" + token)) return std::string("OK:") + token[2];
++  if (headless::Exact(b.status, "MG41:ERR:" + token)) return "FAIL";
++  return {};
++}
++
++inline unique_fd OpenState() {
++  unique_fd dir(open(kState, O_DIRECTORY | O_NOFOLLOW | O_RDONLY | O_CLOEXEC));
++  struct stat st{};
++  if (dir < 0 || fstat(dir, &st) || st.st_uid || st.st_gid || (st.st_mode & 07777) != 0711)
++    return unique_fd();
++  return dir;
++}
++
++inline bool Put(int dir, const std::string& text) {
++  if (unlinkat(dir, kTemp, 0) && errno != ENOENT) return false;
++  unique_fd out(openat(dir, kTemp, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC | O_NOFOLLOW, 0600));
++  return out >= 0 && !fchmod(out, 0600) && android::base::WriteFully(out, text.data(), text.size()) &&
++         !fsync(out) && !renameat(dir, kTemp, dir, kJob) && !fsync(dir);
++}
++
++inline bool Load(int dir, std::string* token) {
++  unique_fd in(openat(dir, kJob, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW));
++  struct stat st{};
++  char data[20];
++  if (in < 0 || fstat(in, &st) || st.st_uid || st.st_gid || st.st_nlink != 1 ||
++      !S_ISREG(st.st_mode) || (st.st_mode & 07777) != 0600 || st.st_size != sizeof(data) ||
++      !android::base::ReadFully(in, data, sizeof(data))) return false;
++  token->assign(data, sizeof(data));
++  return true;
++}
++
++inline bool Schedule(int socket, const std::string& request) {
++  if (!FromSystem(socket)) return false;
++  unique_fd dir = OpenState();
++  struct stat st{};
++  if (dir < 0 || !fstatat(dir, kJob, &st, AT_SYMLINK_NOFOLLOW) || errno != ENOENT) return false;
++  std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
++  bootloader_message zero{}, before{}, next{}, check{};
++  std::string error, token, nonce;
++  unsigned char random[8];
++  if (getrandom(random, sizeof(random), 0) != sizeof(random)) return false;
++  constexpr char hex[] = "0123456789abcdef";
++  for (auto v : random) {
++    nonce += hex[v >> 4];
++    nonce += hex[v & 15];
++  }
++  if (!Build(request, slot, nonce, &token, &next) || !read_bootloader_message(&before, &error) ||
++      memcmp(&before, &zero, sizeof(before)) || !Put(dir, token)) return false;
++  if (write_bootloader_message(next, &error) && read_bootloader_message(&check, &error) &&
++      !memcmp(&next, &check, sizeof(next))) return true;
++  // Never erase a competing OTA. Keep an ambiguous journal locked down.
++  if (read_bootloader_message(&check, &error) &&
++      (!memcmp(&check, &zero, sizeof(check)) || (!memcmp(&check, &next, sizeof(check)) &&
++                                               write_bootloader_message(zero, &error)))) {
++    unlinkat(dir, kJob, 0);
++    fsync(dir);
++  }
++  return false;
++}
++
++// Only the early Android init service may turn a pending token into a result.
++// Recovery neither mounts /data nor obtains its instructions from this file.
++inline bool Collect(bool cancel) {
++  unique_fd dir = OpenState();
++  std::string token, error;
++  if (dir < 0) return false;
++  if (!Load(dir, &token)) return !cancel && errno == ENOENT;
++  const std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
++  bootloader_message b{}, zero{};
++  if (!read_bootloader_message(&b, &error)) return false;
++  if (cancel) {
++    return headless::Request(b, slot, token) && write_bootloader_message(zero, &error) &&
++           !unlinkat(dir, kJob, 0) && !fsync(dir);
++  }
++  const std::string result = Result(b, slot, token);
++  if (result.empty() || !Put(dir, result)) return false;
++  return write_bootloader_message(zero, &error);
++}
++}  // namespace mint::job
+diff --git a/uncrypt/uncrypt.cpp b/uncrypt/uncrypt.cpp
+index c798e31..731c251 100644
+--- a/uncrypt/uncrypt.cpp
++++ b/uncrypt/uncrypt.cpp
+@@ -112,6 +112,7 @@
+ #include <android-base/strings.h>
+ #include <android-base/unique_fd.h>
+ #include <bootloader_message/bootloader_message.h>
++#include "mint_job.h"
+ #include <cutils/android_reboot.h>
+ #include <cutils/sockets.h>
+ #include <fs_mgr.h>
+@@ -572,6 +573,10 @@ static bool setup_bcb(const int socket) {
+         return false;
+     }
+     length = ntohl(length);
++    if (length <= 0 || length > 65536) {
++        write_status_to_socket(-1, socket);
++        return false;
++    }
+ 
+     // c7. receive message
+     std::string content;
+@@ -580,6 +585,16 @@ static bool setup_bcb(const int socket) {
+         PLOG(ERROR) << "failed to read the message";
+         return false;
+     }
++    if (mint::headless::Reserved(content)) {
++        const bool ok = content == "MG41:CANCEL"
++                ? mint::job::FromSystem(socket) && mint::job::Collect(true)
++                : mint::job::Schedule(socket, content);
++        if (!write_status_to_socket(ok ? 100 : -1, socket) && ok && content != "MG41:CANCEL") {
++            mint::job::Collect(true);
++            return false;
++        }
++        return ok;
++    }
+     LOG(INFO) << "  received command: [" << content << "] (" << content.size() << ")";
+     std::vector<std::string> options = android::base::Split(content, "\n");
+     std::string wipe_package;
+@@ -619,6 +634,9 @@ static void usage(const char* exename) {
+ }
+ 
+ int main(int argc, char** argv) {
++    if (argc == 2 && !strcmp(argv[1], "--mint-result")) {
++        return mint::job::Collect(false) ? 0 : 1;
++    }
+     enum { UNCRYPT, SETUP_BCB, CLEAR_BCB, UNCRYPT_DEBUG } action;
+     const char* input_path = nullptr;
+     const char* map_file = CACHE_BLOCK_MAP.c_str();

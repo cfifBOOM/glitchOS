@@ -20,7 +20,7 @@ final class ActionJournal {
         Entry(long time, String text, String kind, String prev, boolean undone) {
             this.time = time; this.text = text; this.kind = kind; this.prev = prev; this.undone = undone;
         }
-        boolean canUndo() { return kind != null && prev != null && !undone; }
+        boolean canUndo() { return kind != null && !"dnd".equals(kind) && !"ringer".equals(kind) && prev != null && !undone; }
     }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }

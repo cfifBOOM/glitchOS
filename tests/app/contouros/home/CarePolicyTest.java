@@ -46,6 +46,65 @@ public final class CarePolicyTest {
         if (CarePolicy.shouldSendMorningSummary(14 * 60, 2026333L, 2026334L))
             throw new AssertionError("Afternoon must not send morning summary");
 
-        System.out.println("PASS: CarePolicy bedtime, night DND, auto battery saver, screen time and morning brief");
+        // 5. Battery-before-alarm warning (Decisions §6 / Master Spec §4)
+        long fiveHoursMs = 5L * 3600000L;
+        if (!CarePolicy.shouldWarnBatteryBeforeAlarm(20, false, fiveHoursMs, 0L, now))
+            throw new AssertionError("20% unplugged with alarm in 5h must warn");
+        if (CarePolicy.shouldWarnBatteryBeforeAlarm(20, true, fiveHoursMs, 0L, now))
+            throw new AssertionError("Charging must not warn before alarm");
+        if (CarePolicy.shouldWarnBatteryBeforeAlarm(65, false, fiveHoursMs, 0L, now))
+            throw new AssertionError("65% unplugged is plenty for 5h and must not warn");
+        if (CarePolicy.shouldWarnBatteryBeforeAlarm(20, false, 15L * 3600000L, 0L, now))
+            throw new AssertionError("Alarm 15h away is outside overnight window");
+        if (CarePolicy.shouldWarnBatteryBeforeAlarm(20, false, fiveHoursMs, now, now + 30L * 60000L))
+            throw new AssertionError("Cooldown must prevent repeat alarm-battery warning");
+
+        personalAsides(now);
+        System.out.println("PASS: CarePolicy bedtime, night DND, battery-before-alarm, auto battery saver, screen time, morning brief and personal asides");
+    }
+
+    private static void personalAsides(long now) {
+        long minute = 60_000L, hour = 60 * minute;
+        if (!CarePolicy.personalAsideDue(now, 0, 0)
+                || !CarePolicy.personalAsideDue(now, now - 3 * hour, now - 30 * minute)
+                || CarePolicy.personalAsideDue(now, now - 3 * hour + 1, 0)
+                || CarePolicy.personalAsideDue(now, 0, now - 30 * minute + 1)
+                || CarePolicy.personalAsideDue(now, now + 1, 0)
+                || CarePolicy.personalAsideDue(now, 0, now + 1))
+            throw new AssertionError("Separate cooldowns, including clock rollback");
+
+        int night = 2 * 60, morning = 7 * 60;
+        String low = CarePolicy.alarmAside(night, morning, 5 * hour, 20, true);
+        if (!low.contains("07:00") || !low.contains("20%")
+                || !low.equals(CarePolicy.alarmAside(night, morning, 5 * hour, 20, false)))
+            throw new AssertionError("Actual low battery takes precedence");
+        String sleep = CarePolicy.alarmAside(night, morning, 5 * hour, -1, true);
+        if (!sleep.contains("07:00") || sleep.contains("%")
+                || !sleep.equals(CarePolicy.alarmAside(night, morning, 5 * hour, 21, true)))
+            throw new AssertionError("Sleep aside independent of battery access");
+        if (!CarePolicy.alarmAside(night, morning, 5 * hour, -1, false).isEmpty()
+                || !CarePolicy.alarmAside(night, -1, 5 * hour, 4, true).isEmpty()
+                || !CarePolicy.alarmAside(night, morning, -hour, 4, true).isEmpty()
+                || !CarePolicy.alarmAside(night, morning, 12 * hour, 4, true).isEmpty()
+                || !CarePolicy.alarmAside(night, morning, 29 * minute, 4, true).isEmpty()
+                || !CarePolicy.alarmAside(night, 4 * 60, 2 * hour, -1, true).isEmpty()
+                || !CarePolicy.alarmAside(5 * 60, morning, 2 * hour, -1, true).isEmpty()
+                || !CarePolicy.alarmAside(23 * 60, morning, 8 * hour, -1, true).isEmpty())
+            throw new AssertionError("No guessed alarms or unsupported sleep nudges");
+
+        if (!CarePolicy.inRecentWindow(now - 10 * minute, now)
+                || CarePolicy.inRecentWindow(now - 10 * minute - 1, now)
+                || CarePolicy.inRecentWindow(now + 1, now)
+                || CarePolicy.inRecentWindow(0, now))
+            throw new AssertionError("Only valid notification timestamps count");
+        String burst = CarePolicy.activityAside(now, 8, 0, 0);
+        String session = CarePolicy.activityAside(now, 7, now - hour, now);
+        if (burst.isEmpty() || session.isEmpty() || session.equals(burst)
+                || !burst.equals(CarePolicy.activityAside(now, 8, now - hour, now))
+                || !CarePolicy.activityAside(now, 7, 0, now).isEmpty()
+                || !CarePolicy.activityAside(now, 0, now - hour + 1, now).isEmpty()
+                || !CarePolicy.activityAside(now, 0, now - 2 * hour, now - 13 * minute).isEmpty()
+                || !CarePolicy.activityAside(now, 0, now - 2 * hour, now + 1).isEmpty())
+            throw new AssertionError("Ignore short, missing, stale and future sessions");
     }
 }

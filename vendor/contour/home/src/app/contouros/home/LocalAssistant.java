@@ -14,6 +14,16 @@ final class LocalAssistant {
         long age = System.currentTimeMillis() - pending;
         if (command.kind == OfflineCommand.Kind.UNKNOWN && pending > 0 && age >= 0 && age < 120000) command = OfflineCommand.timeReply(input);
         if (command.kind != OfflineCommand.Kind.NEED_TIME) state.edit().remove("awaiting_time").apply();
+        if (ConversationRules.discussion(input)) {
+            switch(command.kind) {
+                case AT: case DELAY: case NEED_TIME: case CANCEL:
+                    state.edit().remove("awaiting_time").apply();
+                    return "Будильники не меняла. Если нужно действие, напиши отдельную команду.";
+                case YES: case GLITCH_ON: case GLITCH_OFF: case RETURN: case LEAVE: case NEW_DIALOG:
+                    return "Ничего не меняла. Скажи прямо, если хочешь, чтобы я это сделала.";
+                default: break;
+            }
+        }
         switch (command.kind) {
             case DELAY: case AT: return SystemAlarms.set(c, command);
             case NEED_TIME:

@@ -66,8 +66,9 @@ final class CareConsentChecks extends ContextWrapper {
                 receiver.onReceive(c, new Intent(CareReceiver.ACTION_REMINDER).putExtra("text", "test"));
                 require(c.notificationRequests == 1 && "Напоминаю: test".equals(CareReceiver.consumeDialogHint(c)),
                         "scheduled reminder in " + mode);
-                receiver.onReceive(c, new Intent(CareReceiver.ACTION_DND_OFF));
-                require(c.notificationRequests == 2, "scheduled DND end in " + mode);
+                // An old alarm can still arrive after an in-place update. Never mutate Android DND.
+                receiver.onReceive(c, new Intent("app.contouros.home.ACTION_DND_OFF"));
+                require(c.notificationRequests == 1, "stale DND timer touched notifications in " + mode);
             }
             presence.edit().putString(AssistantPresence.KEY, PresenceMode.HERE.name()).apply();
             CareReceiver.setEnabled(c, false);

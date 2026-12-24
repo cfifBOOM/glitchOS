@@ -23,6 +23,9 @@ public final class AgentToolsTest {
         if (!ToolCatalog.known("adblock") || !ToolCatalog.known("vpn_tethering") || !ToolCatalog.known("do_not_disturb"))
             throw new AssertionError("Required tools missing");
 
+        if (ToolCatalog.known("ringer") || ToolCatalog.compactToolsBlock().contains("do_not_disturb(state"))
+            throw new AssertionError("Models must not switch Android sound or DND modes");
+
         // 3. Qwen local tool call parsing + dropping unknown/hallucinated tools
         String raw = "Сейчас включу. <tool_call>{\"name\":\"wifi\",\"arguments\":{\"state\":\"on\"}}</tool_call>"
                 + "<tool_call>{\"name\":\"rm_rf\",\"arguments\":{}}</tool_call>"
@@ -53,6 +56,6 @@ public final class AgentToolsTest {
         if (ToolCatalog.extractHostDomain("8.8.8.8 dns.google") != null)
             throw new AssertionError("Non-sinkhole IP must be ignored");
 
-        System.out.println("PASS: MiniJson, ToolCatalog (17 tools), Qwen tool parser and HostsBlocker parser");
+        System.out.println("PASS: MiniJson, ToolCatalog, Qwen tool parser and HostsBlocker parser");
     }
 }

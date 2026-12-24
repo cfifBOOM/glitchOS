@@ -19,6 +19,10 @@ final class OfflineCommand {
     private static final String REQUEST="(?:(?:поставь|установи|заведи)(?: мне)?(?:,? пожалуйста)? будильник|будильник|(?:разбуди|буди)(?: меня)?)";
     private static final Pattern DELAY=Pattern.compile("(?:"+REQUEST+" через (.+)|через (.+) "+REQUEST+")");
     private static final Pattern AT=Pattern.compile(REQUEST+" (?:на|в) ([0-9]{1,2})[:.]([0-9]{2})");
+    // Only strip an unambiguous purpose after an alarm request. Never discard a second instruction.
+    private static final Pattern PURPOSE=Pattern.compile("^(?:мята[, ]+)?(?="+REQUEST+" )(.+?),? чтобы (?:я )?не "
+            +"(?:проспать|проспал[а]?|опоздать|опоздал[а]?|забыть|забыл[а]?)(?: (?:на работу|на встречу|на учебу))?$");
+    private static final Pattern AT_SPOKEN=Pattern.compile(REQUEST+" (?:на|в) (.+?) (утр[ао]|дня|вечера|ночи)");
     private static final Pattern QUANTITY=Pattern.compile("(?:(.+?) )?(минут[ауы]?|час(?:а|ов)?)");
     static String normalize(String input){
         return Normalizer.normalize(input,Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replace('ё','е').trim()
@@ -29,6 +33,8 @@ final class OfflineCommand {
         if(input==null||input.length()>1000)return simple(Kind.UNKNOWN);
         String text=normalize(input);
         if (text.matches("нет|без подсказок|не надо|не сейчас")) return simple(Kind.NO);
+        Matcher purpose = PURPOSE.matcher(text);
+        if (purpose.matches() && !ConversationRules.discussion(input)) text = purpose.group(1);
         if(text.matches(".*(?:^| )не(?: |$).*"))return simple(Kind.UNKNOWN);
         if (text.matches("(?:(?:начни|начнем|начать) )?новый (?:разговор|диалог)")) return simple(Kind.NEW_DIALOG);
         Matcher m=DELAY.matcher(text);
@@ -42,6 +48,11 @@ final class OfflineCommand {
             int h=Integer.parseInt(m.group(1)),min=Integer.parseInt(m.group(2));
             return h<24&&min<60?new OfflineCommand(Kind.AT,0,h,min):simple(Kind.NEED_TIME);
         }
+        m=AT_SPOKEN.matcher(text);
+        if(m.matches()){
+            int h = parseSpokenHour(m.group(1), m.group(2));
+            return h >= 0 && h < 24 ? new OfflineCommand(Kind.AT, 0, h, 0) : simple(Kind.NEED_TIME);
+        }
         if(text.matches("(?:отмени|отключи|убери)(?: мой| этот| свой| последний)? будильник"
                 +"|(?:отмени|отключи|убери) будильники"))return simple(Kind.CANCEL);
         if(text.matches("(?:открой|покажи) (?:мои |мой )?будильники?|открой часы|будильники"))return simple(Kind.SHOW);
@@ -53,13 +64,35 @@ final class OfflineCommand {
         if(text.matches("оставь меня(?: в покое)?"))return simple(Kind.LEAVE);
         if(text.matches("вернись|возвращайся|побудь рядом|позвать обратно"))return simple(Kind.RETURN);
         if(text.matches("да|да,? можно"))return simple(Kind.YES);
-        if(text.matches("побудь тихо|звук помощницы"))return simple(Kind.SOUND);
+        if(text.matches("побудь тихо|звук помощницы|звук мяты"))return simple(Kind.SOUND);
         if(text.matches("стоп(?:,? возвращаю управление)?|stop"))return simple(Kind.STOP);
         if(text.matches("(?:это )?правда или шутка|это шутка|это постановка|ты шутишь|что это было|что за глич|это глич|ты глючишь|экран глючит|почему глючит"))return simple(Kind.GLITCH_QUERY);
         if(text.matches("без гличей|без глюков|(?:убери|выключи|отключи|хватит) (?:гличи|гличей|глюки|глюков)"))return simple(Kind.GLITCH_OFF);
         if(text.matches("(?:включи|верни|можно) (?:гличи|глюки)"))return simple(Kind.GLITCH_ON);
         return simple(Kind.UNKNOWN);
     }
+
+    private static int parseSpokenHour(String rawHour, String period) {
+        String hStr = rawHour.replaceAll("\\s*час(?:а|ов)?$", "").trim();
+        int h = hStr.isEmpty() || "час".equals(hStr) ? 1 : number(hStr);
+        if (h < 1 || h > 12) return -1;
+        if (period.startsWith("утр")) {
+            return h == 12 ? 0 : h;
+        }
+        if ("дня".equals(period)) {
+            if (h == 12) return 12;
+            return h <= 6 ? h + 12 : -1;
+        }
+        if ("вечера".equals(period)) {
+            return (h >= 5 && h <= 11) ? h + 12 : -1;
+        }
+        if ("ночи".equals(period)) {
+            if (h == 12) return 0;
+            return h <= 4 ? h : (h == 11 ? 23 : -1);
+        }
+        return -1;
+    }
+
     // Keep ambiguous alarm requests and unsupported device actions on the factual command path.
     static boolean needsDeviceReply(String input) {
         String text = normalize(input);

@@ -15,6 +15,26 @@
         <item name="android:alertDialogTheme">@style/GlitchDialog</item>
     </style>
 
+    <style name="ObsidianSettings" parent="@style/ContourTheme">
+        <item name="android:windowBackground">#0D1119</item>
+        <item name="android:colorBackground">#0D1119</item>
+        <item name="android:statusBarColor">#0D1119</item>
+        <item name="android:navigationBarColor">#0D1119</item>
+        <item name="android:colorPrimary">#1A222D</item>
+        <item name="android:colorAccent">#89F4CE</item>
+        <item name="android:colorControlActivated">#89F4CE</item>
+        <item name="android:textColorPrimary">#F1F6F5</item>
+        <item name="android:textColorSecondary">#B9C9C8</item>
+        <item name="android:alertDialogTheme">@style/ObsidianDialog</item>
+    </style>
+    <style name="ObsidianDialog" parent="@style/GlitchDialog">
+        <item name="android:colorBackground">#1A222D</item>
+        <item name="android:colorAccent">#89F4CE</item>
+        <item name="android:colorControlActivated">#89F4CE</item>
+        <item name="android:textColorPrimary">#F1F6F5</item>
+        <item name="android:textColorSecondary">#B9C9C8</item>
+    </style>
+
     <style name="GlitchDialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
         <item name="android:windowBackground">@drawable/bg_glitch_dialog</item>
         <item name="android:colorBackground">#131A23</item>
@@ -24,8 +44,34 @@
         <item name="android:dialogCornerRadius">18dp</item>
     </style>
 
-    <string name="app_name">glitchOS</string>
+    <style name="ContourHomeTheme" parent="@style/ContourTheme">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <string name="app_name">MintGlitchØS</string>
     <string name="quiet_tile">Пауза анимации</string>
-    <string name="home_settings_title">Рабочий стол glitchOS</string>
-    <string name="home_settings_summary">Плитки, свайпы, анимация и гличи</string>
+    <string name="section_display">Обои и оформление</string>
+    <string name="section_display_summary">Обои, значки, точечный шрифт и анимация</string>
+    <string name="section_desktop">Рабочий стол</string>
+    <string name="section_desktop_summary">Жесты, сетка, плитки и виджеты</string>
+    <string name="section_notifications">Шторка и Центр управления</string>
+    <string name="section_notifications_summary">Жесты, колонки, яркость и плитка Мяты</string>
+    <string name="section_network">Умный VPN</string>
+    <string name="section_network_summary">Профили, приложения и раздача через точку доступа</string>
+    <string name="section_hosts">Фильтр доменов</string>
+    <string name="section_hosts_summary">Списки блокировки и исключения</string>
+    <string name="section_battery">Производительность</string>
+    <string name="section_battery_summary">Режим процессора и профили приложений</string>
+    <string name="section_ai">Мята</string>
+    <string name="section_ai_summary">Чат, выбор модели, голосовой поиск и возрастной профиль</string>
+    <string name="section_apps">Выбор приложений</string>
+    <string name="section_apps_summary">Браузер, YouTube, Telegram и сервисы Google</string>
+    <string name="section_privacy">Приватность системы и Мяты</string>
+    <string name="section_privacy_summary">Разрешения, подсказки и журналы действий</string>
+    <string name="section_security">Root и защита Recovery</string>
+    <string name="section_security_summary">Режим доступа и настройки восстановления</string>
+    <string name="home_settings_title">@string/section_desktop</string>
 </resources>

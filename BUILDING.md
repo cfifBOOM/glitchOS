@@ -1,4 +1,4 @@
-# Сборка glitchOS для OnePlus 6T
+# Сборка MintGlitchØS для OnePlus 6T
 
 Дерево Android: `$HOME/android/lineage`. Рабочие исходники помощницы:
 `$HOME/android/glitchos-dialog`. Результат: `../out/fajita`.
@@ -39,6 +39,7 @@ DIALOG_ABI=x86_64 bash tools/Build-Dialog.sh
 
 ```bash
 cd $HOME/android/glitchos-dialog
+bash tools/Build-Rom.sh check
 bash tools/Build-Rom.sh modules
 ```
 
@@ -57,7 +58,7 @@ bash tools/Build-Rom.sh modules
 bash tools/Build-Rom.sh ota
 ```
 
-Используются прежние ключи и Updater, имя сборки `glitchOS-0.5.0` с датой и
+Используются прежние ключи и Updater, имя сборки `MintGlitchOS-<версия>` (актуально `MintGlitchOS-2.0.0`) с датой и
 временем. Оба режима собирают файлы на ПК; на телефон ничего не отправляют.
 Перед полной сборкой сохранять предыдущий target-files вне `out`.
 Для 0.3 он сохранён в `G:\glitchOS\baseline-fajita\target-files-0.3`;

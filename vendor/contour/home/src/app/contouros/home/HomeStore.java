@@ -60,20 +60,48 @@ final class HomeStore {
 
     int columns() { return prefs.getInt("grid_columns", 4) == 6 ? 6 : 4; }
     void setColumns(int columns) { prefs.edit().putInt("grid_columns", columns == 6 ? 6 : 4).apply(); }
+    String focusNote() { return prefs.getString("widget_focus_note", "Нажми, чтобы записать заметку или попроси Мяту"); }
+    void setFocusNote(String note) { prefs.edit().putString("widget_focus_note", note == null ? "" : note.trim()).apply(); }
 
-    // A removed tile stays removed on subsequent scans. Only previously unseen apps are appended.
+    boolean addWidget(String slug) {
+        TileSpec spec = WidgetCatalog.toTile(slug);
+        if (spec == null) return false;
+        List<TileSpec> cur = read();
+        for (TileSpec t : cur) if (t.key().equals(spec.key())) return false;
+        if (cur.size() >= MAX_TILES) return false;
+        cur.add(spec);
+        write(cur);
+        return true;
+    }
+
+    boolean removeWidget(String slug) {
+        String key = TileSpec.WIDGET + ":" + slug;
+        List<TileSpec> cur = read();
+        boolean removed = false;
+        for (int i = cur.size() - 1; i >= 0; i--) {
+            if (cur.get(i).key().equals(key)) { cur.remove(i); removed = true; }
+        }
+        if (removed) write(cur);
+        return removed;
+    }
+
+    // A removed tile stays removed on subsequent scans. Only previously unseen apps are appended when autoAdd is enabled.
     List<TileSpec> syncApps(List<TileSpec> installed) {
+        return syncApps(installed, true);
+    }
+
+    List<TileSpec> syncApps(List<TileSpec> installed, boolean autoAdd) {
         Set<String> available = new HashSet<>();
         for (TileSpec app : installed) available.add(app.component);
         List<TileSpec> result = new ArrayList<>();
         for (TileSpec tile : read()) {
             if (!TileSpec.APP.equals(tile.kind) || available.contains(tile.component)) result.add(tile);
         }
-        Set<String> seen = new HashSet<>(prefs.getStringSet("seen_apps_v2", new HashSet<>()));
+        Set<String> seen = new HashSet<>(prefs.getStringSet("seen_apps_v2", new HashSet<String>()));
         Set<String> pinned = new HashSet<>();
         for (TileSpec tile : result) pinned.add(tile.key());
         for (TileSpec app : installed) {
-            if (!seen.contains(app.component) && !pinned.contains(app.key()) && result.size() < MAX_TILES) {
+            if (autoAdd && !seen.contains(app.component) && !pinned.contains(app.key()) && result.size() < MAX_TILES) {
                 result.add(app); pinned.add(app.key());
             }
             seen.add(app.component);
@@ -89,9 +117,9 @@ final class HomeStore {
 
     static List<TileSpec> defaults() {
         List<TileSpec> tiles = new ArrayList<>();
-        tiles.add(new TileSpec(TileSpec.PRESENCE, "", "Помощница", TileSpec.MEDIUM));
+        tiles.add(new TileSpec(TileSpec.PRESENCE, "", "Мята", TileSpec.MEDIUM));
         tiles.add(new TileSpec(TileSpec.BATTERY, "", "Заряд", TileSpec.MEDIUM));
-        tiles.add(new TileSpec(TileSpec.ALARM, "", "Будильник", TileSpec.MEDIUM));
+        tiles.add(new TileSpec(TileSpec.ALARM, "", "Будильник", TileSpec.STRIP));
         tiles.add(new TileSpec(TileSpec.STORAGE, "", "Память", TileSpec.SMALL));
         tiles.add(new TileSpec(TileSpec.NETWORK, "", "Связь", TileSpec.SMALL));
         return tiles;

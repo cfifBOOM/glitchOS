@@ -1,5 +1,396 @@
+diff --git a/core/java/android/widget/MintShellFonts.java b/core/java/android/widget/MintShellFonts.java
+new file mode 100644
+index 0000000..aa2bb28
+--- /dev/null
++++ b/core/java/android/widget/MintShellFonts.java
+@@ -0,0 +1,124 @@
++/*
++ * Copyright 2026 MintGlitchOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package android.widget;
++
++import android.app.ActivityThread;
++import android.content.BroadcastReceiver;
++import android.content.ContentResolver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.database.ContentObserver;
++import android.graphics.Typeface;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.UserHandle;
++import android.provider.Settings;
++
++import java.io.File;
++import java.util.WeakHashMap;
++
++/** One font observer per shell process, never per row or notification. */
++final class MintShellFonts {
++    private static final String KEY = "glitchos_heading_font";
++    private static final String SYSTEM_UI = "com.android.systemui";
++    private static final WeakHashMap<TextView, Boolean> sViews = new WeakHashMap<>();
++    private static final Typeface[] sFaces = new Typeface[3];
++    private static volatile ContentResolver sResolver;
++    private static boolean sCurrentUser;
++    private static Typeface sFace;
++
++    private MintShellFonts() {}
++
++    // Use the host process, not the package of a RemoteViews resource context.
++    static boolean accepts(String host, boolean server, String windowPackage) {
++        if (server) return "android".equals(windowPackage);
++        return SYSTEM_UI.equals(host) || "com.android.settings".equals(host)
++                || "app.contouros.home".equals(host)
++                || "com.android.permissioncontroller".equals(host)
++                || "com.android.intentresolver".equals(host);
++    }
++
++    static void attach(TextView view) {
++        String host = ActivityThread.currentPackageName();
++        boolean server = ActivityThread.isSystem();
++        if (!accepts(host, server, server ? view.getRootView().getContext().getPackageName() : null)) {
++            return;
++        }
++        Context app = ActivityThread.currentApplication();
++        if (app == null || (!server && !app.getApplicationInfo().isSystemApp()
++                && !app.getApplicationInfo().isUpdatedSystemApp())) return;
++        synchronized (sViews) {
++            if (sResolver == null) start(app, server || SYSTEM_UI.equals(host));
++            sViews.put(view, Boolean.TRUE);
++            view.applyMintFace(sFace);
++        }
++    }
++
++    static void detach(TextView view) {
++        if (sResolver == null) return;
++        synchronized (sViews) {
++            sViews.remove(view);
++        }
++    }
++
++    private static void start(Context context, boolean current) {
++        sResolver = context.getContentResolver();
++        sCurrentUser = current;
++        Handler handler = new Handler(Looper.getMainLooper());
++        try {
++            sResolver.registerContentObserver(Settings.Secure.getUriFor(KEY), false,
++                    new ContentObserver(handler) {
++                        @Override public void onChange(boolean selfChange) { refresh(); }
++                    }, current ? UserHandle.USER_ALL : UserHandle.myUserId());
++            if (current) {
++                context.registerReceiverAsUser(new BroadcastReceiver() {
++                    @Override public void onReceive(Context c, Intent i) { refresh(); }
++                }, UserHandle.ALL, new IntentFilter(Intent.ACTION_USER_SWITCHED), null, handler);
++            }
++        } catch (RuntimeException unavailable) {
++            // SettingsProvider may not be ready during early system boot.
++        }
++        sFace = read();
++    }
++
++    private static Typeface read() {
++        try {
++            int user = sCurrentUser ? UserHandle.USER_CURRENT : UserHandle.myUserId();
++            int mode = Settings.Secure.getIntForUser(sResolver, KEY, 0, user);
++            if (mode != 1 && mode != 2) return null;
++            if (sFaces[mode] == null) {
++                String filename = mode == 1 ? "MintDot-Regular.ttf" : "MintCut-Regular.ttf";
++                File file = new File("/system/fonts", filename);
++                if (!file.isFile()) file = new File("/product/fonts", filename);
++                if (file.isFile()) {
++                    sFaces[mode] = new Typeface.Builder(file).setFallback("sans-serif").build();
++                }
++            }
++            return sFaces[mode];
++        } catch (RuntimeException unavailable) {
++            return null;
++        }
++    }
++
++    private static void refresh() {
++        TextView[] targets;
++        synchronized (sViews) {
++            Typeface next = read();
++            if (next == sFace) return;
++            sFace = next;
++            targets = sViews.keySet().toArray(new TextView[0]);
++        }
++        for (TextView view : targets) {
++            // Some system dialogs belong to a different UI thread.
++            Handler handler = view.getHandler();
++            if (handler != null) handler.post(() -> {
++                synchronized (sViews) {
++                    if (sViews.containsKey(view)) view.applyMintFace(sFace);
++                }
++            });
++        }
++    }
++}
+diff --git a/core/java/android/widget/TextView.java b/core/java/android/widget/TextView.java
+index 71a832d..aba1a3d 100644
+--- a/core/java/android/widget/TextView.java
++++ b/core/java/android/widget/TextView.java
+@@ -870,6 +870,14 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
+     // more bold.
+     private int mFontWeightAdjustment;
+     private Typeface mOriginalTypeface;
++    private Typeface mMintShellFace;
++
++    // Keep the requested typeface intact, including text appearances applied after attachment.
++    final void applyMintFace(@Nullable Typeface face) {
++        if (mMintShellFace == face) return;
++        mMintShellFace = face;
++        updateTextPaintTypeface(face == null ? mOriginalTypeface : face);
++    }
+ 
+     // True if setKeyListener() has been explicitly called
+     private boolean mListenerChanged = false;
+@@ -4831,6 +4839,10 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
+      */
+     public void setTypeface(@Nullable Typeface tf) {
+         mOriginalTypeface = tf;
++        updateTextPaintTypeface(mMintShellFace == null ? tf : mMintShellFace);
++    }
++
++    private void updateTextPaintTypeface(@Nullable Typeface tf) {
+         if (mFontWeightAdjustment != 0
+                 && mFontWeightAdjustment != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
+             if (tf == null) {
+@@ -8826,6 +8838,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
+     @Override
+     protected void onAttachedToWindow() {
+         super.onAttachedToWindow();
++        MintShellFonts.attach(this);
+ 
+         if (mEditor != null) mEditor.onAttachedToWindow();
+ 
+@@ -8847,6 +8860,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
+ 
+         if (mEditor != null) mEditor.onDetachedFromWindow();
+ 
++        MintShellFonts.detach(this);
+         super.onDetachedFromWindowInternal();
+     }
+ 
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/MaterialColors.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/MaterialColors.kt
+index d6704a5..0d0f547 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/MaterialColors.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/MaterialColors.kt
+@@ -30,8 +30,20 @@ import androidx.compose.ui.platform.LocalContext
+ @Composable
+ internal fun materialColorScheme(isDarkTheme: Boolean): ColorScheme {
+     val context = LocalContext.current
+-    return remember(isDarkTheme) {
++    val obsidian = context.packageName == "com.android.settings"
++    return remember(isDarkTheme, obsidian) {
+         when {
++            obsidian -> darkColorScheme(
++                background = Color(0xFF0D1119), surface = Color(0xFF0D1119),
++                surfaceContainer = Color(0xFF1A222D), surfaceContainerHigh = Color(0xFF202C37),
++                surfaceContainerLowest = Color(0xFF0D1119), surfaceContainerLow = Color(0xFF1A222D),
++                surfaceContainerHighest = Color(0xFF263440), surfaceVariant = Color(0xFF263440),
++                onSurface = Color(0xFFF1F6F5), onSurfaceVariant = Color(0xFFB9C9C8),
++                onBackground = Color(0xFFF1F6F5), primary = Color(0xFF89F4CE),
++                primaryContainer = Color(0xFF1D3935), onPrimaryContainer = Color(0xFFB7F9E3),
++                onPrimary = Color(0xFF092C24), secondary = Color(0xFF89F4CE),
++                secondaryContainer = Color(0xFF1D3935), onSecondaryContainer = Color(0xFFB7F9E3),
++            )
+             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                 if (isDarkTheme) dynamicDarkColorScheme(context)
+                 else dynamicLightColorScheme(context)
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsFontFamily.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsFontFamily.kt
+index 9479228..9581b08 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsFontFamily.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsFontFamily.kt
+@@ -20,6 +20,16 @@ package com.android.settingslib.spa.framework.theme
+ 
+ import android.annotation.SuppressLint
+ import android.content.Context
++import android.database.ContentObserver
++import android.graphics.Typeface
++import android.os.Handler
++import android.os.Looper
++import android.provider.Settings
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.mutableIntStateOf
++import java.io.File
++import androidx.compose.runtime.remember
++import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.text.ExperimentalTextApi
+ import androidx.compose.ui.text.font.DeviceFontFamilyName
+@@ -67,5 +77,41 @@ private fun Context.getAndroidConfig(configName: String): String {
+ 
+ @Composable
+ internal fun rememberSettingsFontFamily(): SettingsFontFamily {
++    val family = rememberMintFamily(LocalContext.current)
++    if (family != null) return remember(family) { SettingsFontFamily(family, family) }
+     return rememberContext(Context::getSettingsFontFamily)
+ }
++
++// Keep the selection local to the shell, including when a library is reused by another app.
++@Composable
++private fun rememberMintFamily(context: Context): FontFamily? {
++    if (context.packageName != "com.android.settings") return null
++    val resolver = context.contentResolver
++    val key = "glitchos_heading_font"
++    fun mode() = runCatching { Settings.Secure.getInt(resolver, key, 0) }.getOrDefault(0)
++    val selected = remember(resolver) { mutableIntStateOf(mode()) }
++    DisposableEffect(resolver) {
++        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
++            override fun onChange(selfChange: Boolean) { selected.intValue = mode() }
++        }
++        val observing = runCatching {
++            resolver.registerContentObserver(Settings.Secure.getUriFor(key), false, observer)
++        }.isSuccess
++        selected.intValue = mode()
++        onDispose {
++            if (observing) resolver.unregisterContentObserver(observer)
++        }
++    }
++    return remember(selected.intValue) {
++        val name = when (selected.intValue) {
++            1 -> "MintDot-Regular.ttf"
++            2 -> "MintCut-Regular.ttf"
++            else -> return@remember null
++        }
++        val file = File("/system/fonts", name).takeIf { it.isFile } ?: File("/product/fonts", name)
++        if (!file.isFile) return@remember null
++        runCatching {
++            Typeface.Builder(file).setFallback("sans-serif").build()?.let { FontFamily(it) }
++        }.getOrNull()
++    }
++}
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTypography.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTypography.kt
+index 965c971..19f2200 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTypography.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTypography.kt
+@@ -156,7 +156,7 @@ private class SettingsTypography(settingsFontFamily: SettingsFontFamily) {
+ @Composable
+ internal fun rememberSettingsTypography(): Typography {
+     val settingsFontFamily = rememberSettingsFontFamily()
+-    return remember { SettingsTypography(settingsFontFamily).typography }
++    return remember(settingsFontFamily) { SettingsTypography(settingsFontFamily).typography }
+ }
+ 
+ /** Creates a new [TextStyle] which font weight set to medium. */
+diff --git a/packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt b/packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt
+index 71ec63c..abeaf02 100644
+--- a/packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt
++++ b/packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt
+@@ -17,6 +17,19 @@
+ package com.android.compose.theme
+ 
+ import android.content.Context
++import android.database.ContentObserver
++import android.graphics.Typeface
++import android.os.Handler
++import android.os.Looper
++import android.provider.Settings
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.mutableIntStateOf
++import java.io.File
++import android.content.BroadcastReceiver
++import android.content.Intent
++import android.content.IntentFilter
++import android.os.UserHandle
++import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.foundation.isSystemInDarkTheme
+ import androidx.compose.material3.ColorScheme
+ import androidx.compose.material3.MaterialTheme
+@@ -44,9 +57,10 @@ fun PlatformTheme(isDarkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
+     val colorScheme = remember(context, isDarkTheme) { platformColorScheme(isDarkTheme, context) }
+     val androidColorScheme = remember(context) { AndroidColorScheme(context) }
+     val typefaceNames = remember(context) { TypefaceNames.get(context) }
++    val shellFamily = rememberMintFamily(context)
+     val typography =
+-        remember(typefaceNames) {
+-            platformTypography(TypographyTokens(TypeScaleTokens(TypefaceTokens(typefaceNames))))
++        remember(typefaceNames, shellFamily) {
++            platformTypography(TypographyTokens(TypeScaleTokens(TypefaceTokens(typefaceNames, shellFamily))))
+         }
+     val windowSizeClass = calculateWindowSizeClass()
+ 
+@@ -84,3 +98,46 @@ private fun platformColorScheme(isDarkTheme: Boolean, context: Context): ColorSc
+             )
+     }
+ }
++
++// Keep the selection local to the shell, including when a library is reused by another app.
++@Composable
++private fun rememberMintFamily(context: Context): FontFamily? {
++    if (context.packageName != "com.android.systemui") return null
++    val resolver = context.contentResolver
++    val key = "glitchos_heading_font"
++    fun mode() = runCatching { Settings.Secure.getIntForUser(resolver, key, 0, UserHandle.USER_CURRENT) }.getOrDefault(0)
++    val selected = remember(resolver) { mutableIntStateOf(mode()) }
++    DisposableEffect(resolver) {
++        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
++            override fun onChange(selfChange: Boolean) { selected.intValue = mode() }
++        }
++        val observing = runCatching {
++            resolver.registerContentObserver(
++                Settings.Secure.getUriFor(key), false, observer, UserHandle.USER_ALL)
++        }.isSuccess
++        val receiver = object : BroadcastReceiver() {
++            override fun onReceive(c: Context, i: Intent) { selected.intValue = mode() }
++        }
++        val listening = runCatching {
++            context.registerReceiverAsUser(receiver, UserHandle.ALL,
++                IntentFilter(Intent.ACTION_USER_SWITCHED), null, null)
++        }.isSuccess
++        selected.intValue = mode()
++        onDispose {
++            if (listening) context.unregisterReceiver(receiver)
++            if (observing) resolver.unregisterContentObserver(observer)
++        }
++    }
++    return remember(selected.intValue) {
++        val name = when (selected.intValue) {
++            1 -> "MintDot-Regular.ttf"
++            2 -> "MintCut-Regular.ttf"
++            else -> return@remember null
++        }
++        val file = File("/system/fonts", name).takeIf { it.isFile } ?: File("/product/fonts", name)
++        if (!file.isFile) return@remember null
++        runCatching {
++            Typeface.Builder(file).setFallback("sans-serif").build()?.let { FontFamily(it) }
++        }.getOrNull()
++    }
++}
+diff --git a/packages/SystemUI/compose/core/src/com/android/compose/theme/typography/TypefaceTokens.kt b/packages/SystemUI/compose/core/src/com/android/compose/theme/typography/TypefaceTokens.kt
+index 13acfd6..ee5f48b 100644
+--- a/packages/SystemUI/compose/core/src/com/android/compose/theme/typography/TypefaceTokens.kt
++++ b/packages/SystemUI/compose/core/src/com/android/compose/theme/typography/TypefaceTokens.kt
+@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.Font
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.font.FontWeight
+ 
+-internal class TypefaceTokens(typefaceNames: TypefaceNames) {
++internal class TypefaceTokens(typefaceNames: TypefaceNames, shellFamily: FontFamily? = null) {
+     companion object {
+         val WeightMedium = FontWeight.Medium
+         val WeightRegular = FontWeight.Normal
+@@ -34,13 +34,11 @@ internal class TypefaceTokens(typefaceNames: TypefaceNames) {
+     private val brandFont = DeviceFontFamilyName(typefaceNames.brand)
+     private val plainFont = DeviceFontFamilyName(typefaceNames.plain)
+ 
+-    val brand =
+-        FontFamily(
++    val brand = shellFamily ?: FontFamily(
+             Font(brandFont, weight = WeightMedium),
+             Font(brandFont, weight = WeightRegular),
+         )
+-    val plain =
+-        FontFamily(
++    val plain = shellFamily ?: FontFamily(
+             Font(plainFont, weight = WeightMedium),
+             Font(plainFont, weight = WeightRegular),
+         )
 diff --git a/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java b/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java
-index f8db9ee036a9..d78d1d499c9d 100644
+index f8db9ee..d78d1d4 100644
 --- a/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java
 +++ b/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java
 @@ -663,8 +663,9 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {

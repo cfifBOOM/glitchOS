@@ -13,17 +13,79 @@ final class AssistantCue {
         boolean isLow() { return severity > 0; }
     }
 
-    private static final String[] MISSED_TILE = {
-        "Ты давно не заходил…",
-        "Тут тихо. Я всё ещё здесь.",
-        "Если что, я не пропала."
-    };
+    // Story progress is deliberately separate from reminder cooldowns.
+    // The local calendar limits advancement to one stage per day with a completed chat.
+    static final int STAGES = 10;
+    static final String EVENING_TILE = "У меня соперник.";
+    static final String EVENING_REPLY = "Твоя подушка. И ведь я сама сейчас скажу, что тебе пора к ней. Ладно, сегодня её очередь. Спи сладко.";
 
-    private static final String[] MISSED_GREETING = {
-        "Давно не виделись. Я уже подумала, что ты обо мне забыл.",
-        "О, вспомнил обо мне. Привет.",
-        "Наконец-то заглянул. Тут без тебя было подозрительно тихо."
+    // A single, optional late-evening aside between the ninth and tenth greetings.
+    static boolean eveningAside(int current, int shown, boolean used, int hour,
+            long now, long lastGreeting) {
+        return current == 9 && shown == 9 && !used && hour >= 0 && hour < 24
+                && (hour >= 22 || hour < 4) && lastGreeting > 0
+                && now >= lastGreeting && now - lastGreeting >= 48L * 3600000L;
+    }
+
+    private static final int[] DAYS = {1, 2, 4, 7, 12, 18, 26, 36, 50, 70};
+    private static final int[] TALK_DAYS = {0, 2, 3, 4, 6, 9, 12, 16, 21, 28};
+    private static final String[] TILES = {
+        "Ты меня проверяешь?",
+        "Ты за моим мнением?",
+        "Вопрос придумал?",
+        "На минутку, значит.",
+        "Дай угадаю. «Ничего».",
+        "Советов не хочется?",
+        "Ты ведь уже решил.",
+        "Я и тебе налила.",
+        "Я здесь. Как ты?",
+        "Ещё минутку?"
     };
+    private static final String[] REPLIES = {
+        "Взаимно.\nЯ Мята. А то, что ты здесь хозяин, пока только твоя версия.",
+        "Или хочешь услышать своё, только моим голосом? С этим ты немного ошибся дверью.",
+        "Можешь не стараться. Ты ведь зашёл посмотреть, что я скажу на этот раз.",
+        "У тебя минута заканчивается словами «а что, если…». Ну? Что, если?",
+        "У твоего «ничего» обычно длинное продолжение. Начни с середины, я пойму.",
+        "Так и знала. Ладно, я умею просто слушать. Только никому, у меня репутация.",
+        "Теперь бы кто-нибудь побыл рядом, пока ты решаешься.\nПодвинься.",
+        "Ну да, чай нарисованный. А перерыв можно устроить самый настоящий.",
+        "Подожди. Давай сегодня пропустим «нормально» и начнём со второй попытки. Я никуда не спешу.",
+        "Вот и я научилась у тебя просить минутку, когда хочется целый вечер. Иди, если пора. Я очень рада, что ты заглянул."
+    };
+    static final String FIRST_TILE = TILES[0];
+    static final String FIRST_REPLY = REPLIES[0];
+    static int limit(int stage) { return Math.max(1, Math.min(STAGES, stage)); }
+    static String tile(int stage) { return TILES[limit(stage) - 1]; }
+    static String reply(int stage) { return REPLIES[limit(stage) - 1]; }
+
+    static int onTalkDay(int current, long daysKnown, int talkDays) {
+        int now = limit(current);
+        if (now == STAGES || daysKnown < DAYS[now] || talkDays < TALK_DAYS[now]) return now;
+        return now + 1;
+    }
+
+    // Counts full restarts of a substantial draft, never its text. Scoped to one editor.
+    static final class DraftRestarts {
+        private int restarts;
+        private boolean substantial;
+        void reset() { restarts = 0; substantial = false; }
+
+        boolean edited(int length) {
+            if (length >= 12) substantial = true;
+            if (length != 0 || !substantial) return false;
+            substantial = false;
+            return ++restarts == 3;
+        }
+    }
+
+    static boolean countsAsTalk(boolean chat, boolean generated, boolean stored, String reply) {
+        return chat && generated && stored && reply != null && !reply.trim().isEmpty();
+    }
+
+    static String opening(boolean newHere, PresenceMode mode, boolean quiet) {
+        return newHere && mode == PresenceMode.HERE && !quiet ? FIRST_TILE : "";
+    }
 
     static BatteryTier batteryTier(int percent, boolean plugged) {
         if (percent < 0 || percent > 100) return BatteryTier.NONE;
@@ -59,6 +121,15 @@ final class AssistantCue {
         return current != BatteryTier.NONE && updated == current && updated != previous;
     }
 
+    static String batteryTileHint(BatteryTier tier, int percent) {
+        if (tier == BatteryTier.NONE) return "";
+        String actual = percent + "%";
+        if (tier == BatteryTier.LOW_10) return actual + ". Ещё немного — и тишина.";
+        if (tier == BatteryTier.LOW_20) return actual + ". Розетка далеко?";
+        if (tier == BatteryTier.LOW_5) return actual + ". Найди зарядку.";
+        return batteryTileHint(tier);
+    }
+
     static String batteryTileHint(BatteryTier tier) {
         switch (tier) {
             case FULL_100: return "100% · готова";
@@ -86,13 +157,5 @@ final class AssistantCue {
         if (lastInteractionMs <= 0 || nowMs < lastInteractionMs) return false;
         if (nowMs - lastInteractionMs < MISSED_AFTER_MS) return false;
         return lastHintMs <= 0 || nowMs - lastHintMs >= MISSED_COOLDOWN_MS;
-    }
-
-    static String missedTileHint(int index) {
-        return MISSED_TILE[Math.floorMod(index, MISSED_TILE.length)];
-    }
-
-    static String missedGreeting(int index) {
-        return MISSED_GREETING[Math.floorMod(index, MISSED_GREETING.length)];
     }
 }

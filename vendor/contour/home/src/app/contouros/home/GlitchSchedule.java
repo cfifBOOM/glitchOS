@@ -1,6 +1,6 @@
 package app.contouros.home;
 
-/** Pure host-testable scheduler for 6 varied Simulacra glitch bursts with truly uneven 5..46 s gaps. */
+/** Pure host-testable scheduler for 6 varied glitch bursts with uneven 0.5..60 s gaps. */
 final class GlitchSchedule {
     static final int TYPE_SCANLINE_TEAR = 0;
     static final int TYPE_CRT_ROLL = 1;
@@ -10,12 +10,11 @@ final class GlitchSchedule {
     static final int TYPE_WHISPER_HEX = 5;
     static final int TYPE_COUNT = 6;
 
-    // 12 irregular cumulative offsets (ms) inside a 1032 s (~17.2 min) macro-cycle:
-    // gaps = 18s, 14s, 42s, 11s, 118s, 27s, 245s (~4m), 9s, 84s, 295s (~5m), 19s, 150s
-    static final long MACRO_MS = 1032000L;
+    // 12 irregular cumulative offsets (ms) strictly inside 0.5..60 s gaps (worst-case ±250ms jitter => 550ms..59500ms)
+    static final long MACRO_MS = 251650L;
     private static final long[] BASE_OFFSETS = {
-        6000L, 20000L, 62000L, 73000L, 191000L, 218000L,
-        463000L, 472000L, 556000L, 851000L, 870000L, 1020000L
+        1050L, 42050L, 45250L, 104250L, 116750L, 117900L,
+        144900L, 151300L, 200300L, 202100L, 235100L, 250600L
     };
 
     static final class Burst {
@@ -82,21 +81,30 @@ final class GlitchSchedule {
     static long eventStartMs(long eventIndex) {
         long macro = eventIndex / BASE_OFFSETS.length;
         int local = (int) (eventIndex % BASE_OFFSETS.length);
-        long jitter = (hash(eventIndex * 43L + 5L) % 3400L) - 1700L;
+        long jitter = (hash(eventIndex * 43L + 5L) % 501L) - 250L;
         return macro * MACRO_MS + BASE_OFFSETS[local] + jitter;
     }
 
     static Burst activeAt(long uptimeMs) {
+        return activeAt(uptimeMs, 1000, 0x3F);
+    }
+
+    static Burst activeAt(long uptimeMs, int speedScalePermille, int allowedTypesMask) {
         if (uptimeMs < 0) return null;
-        long macro = uptimeMs / MACRO_MS;
+        int scale = Math.max(250, Math.min(4000, speedScalePermille));
+        int mask = allowedTypesMask & 0x3F;
+        if (mask == 0) return null;
+        long scaledTime = scale == 1000 ? uptimeMs : (uptimeMs * 1000L) / scale;
+        long macro = scaledTime / MACRO_MS;
         long baseIdx = macro * BASE_OFFSETS.length;
         for (int i = -1; i <= BASE_OFFSETS.length; i++) {
             long idx = baseIdx + i;
             if (idx < 0) continue;
             long start = eventStartMs(idx);
             int type = typeForEvent(idx);
+            if ((mask & (1 << type)) == 0) continue;
             long dur = durationForType(type);
-            long elapsed = uptimeMs - start;
+            long elapsed = scaledTime - start;
             if (elapsed >= 0 && elapsed < dur) {
                 return new Burst(type, elapsed, dur, hash(idx * 131L + (elapsed / 42L)));
             }

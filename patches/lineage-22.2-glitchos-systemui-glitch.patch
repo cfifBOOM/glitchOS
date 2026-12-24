@@ -1,9 +1,9 @@
 diff --git a/packages/SystemUI/src/com/android/systemui/GlitchSystemOverlay.java b/packages/SystemUI/src/com/android/systemui/GlitchSystemOverlay.java
 new file mode 100644
-index 000000000000..4eb98d418ff7
+index 0000000..72567ae
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/GlitchSystemOverlay.java
-@@ -0,0 +1,293 @@
+@@ -0,0 +1,327 @@
 +package com.android.systemui;
 +
 +import android.animation.ValueAnimator;
@@ -38,7 +38,12 @@ index 000000000000..4eb98d418ff7
 +        463_000L, 472_000L, 556_000L, 851_000L, 870_000L, 1032_000L
 +    };
 +    private static final long[] DURATIONS_MS = { 210L, 330L, 250L, 180L, 240L, 360L };
-+    private static final String[] WHISPERS = { "0x7F::SYNC", "SIG/LOST", "FRAME_DRIFT", "MEM::ECHO", "GLITCH//09" };
++    private static final String[] WHISPERS = { "MintGlitchØS", "0x7F::SYNC", "SIG/LOST", "FRAME_DRIFT", "МЯТА::09" };
++    private static final long MIN_RANDOM_GAP_MS = 500L;
++    private static final long MAX_RANDOM_GAP_MS = 60_000L;
++    private final java.util.Random mRng = new java.util.Random();
++    private long mNextGlitchAtMs = 0L;
++    private long mBurstEndAtMs = 0L;
 +
 +    private static volatile boolean sInstalled;
 +
@@ -95,7 +100,13 @@ index 000000000000..4eb98d418ff7
 +    private GlitchSystemOverlay(Context context) {
 +        super(context);
 +        mPrefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-+        mTextPaint.setTypeface(Typeface.MONOSPACE);
++        refreshFont();
++        // This layer draws into a Canvas. It has no TextViews to pick up a changed font.
++        context.getContentResolver().registerContentObserver(
++                android.provider.Settings.Secure.getUriFor("glitchos_heading_font"), false,
++                new android.database.ContentObserver(new Handler(Looper.getMainLooper())) {
++                    @Override public void onChange(boolean selfChange) { refreshFont(); }
++                }, android.os.UserHandle.USER_ALL);
 +        PowerManager pm = context.getSystemService(PowerManager.class);
 +        mScreenOn = pm == null || pm.isInteractive();
 +
@@ -104,10 +115,12 @@ index 000000000000..4eb98d418ff7
 +                String action = intent.getAction();
 +                if (Intent.ACTION_SCREEN_OFF.equals(action)) mScreenOn = false;
 +                else if (Intent.ACTION_SCREEN_ON.equals(action)) mScreenOn = true;
++                if (Intent.ACTION_USER_SWITCHED.equals(action)) refreshFont();
 +                refreshState();
 +            }
 +        };
 +        IntentFilter sysFilter = new IntentFilter();
++        sysFilter.addAction(Intent.ACTION_USER_SWITCHED);
 +        sysFilter.addAction(Intent.ACTION_SCREEN_OFF);
 +        sysFilter.addAction(Intent.ACTION_SCREEN_ON);
 +        sysFilter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
@@ -124,6 +137,23 @@ index 000000000000..4eb98d418ff7
 +        };
 +        context.registerReceiver(stateReceiver, new IntentFilter(ACTION_GLITCH_STATE),
 +                Context.RECEIVER_EXPORTED);
++    }
++
++    private void refreshFont() {
++        Typeface face = Typeface.MONOSPACE;
++        try {
++            int mode = android.provider.Settings.Secure.getIntForUser(
++                    getContext().getContentResolver(), "glitchos_heading_font", 0,
++                    android.os.UserHandle.USER_CURRENT);
++            if (mode == 1 || mode == 2) {
++                String name = mode == 1 ? "MintDot-Regular.ttf" : "MintCut-Regular.ttf";
++                java.io.File file = new java.io.File("/system/fonts", name);
++                if (!file.isFile()) file = new java.io.File("/product/fonts", name);
++                if (file.isFile()) face = Typeface.createFromFile(file);
++            }
++        } catch (RuntimeException ignored) { }
++        mTextPaint.setTypeface(face);
++        invalidate();
 +    }
 +
 +    private void refreshState() {
@@ -151,27 +181,31 @@ index 000000000000..4eb98d418ff7
 +    }
 +
 +    private long evaluate(long nowMs) {
-+        long macro = nowMs / MACRO_MS;
-+        long inMacro = nowMs % MACRO_MS;
-+        for (int i = 0; i < OFFSETS_MS.length; i++) {
-+            long start = OFFSETS_MS[i];
-+            long slot = macro * OFFSETS_MS.length + i;
-+            int type = typeForSlot(slot);
-+            long dur = DURATIONS_MS[type];
-+            if (inMacro >= start && inMacro < start + dur) {
-+                mActiveType = type;
-+                mActiveElapsed = inMacro - start;
-+                mActiveDuration = dur;
-+                mActiveSeed = hash(slot * 997L + 17L);
-+                return Math.min(34L, Math.max(16L, dur - mActiveElapsed));
-+            }
-+            if (inMacro < start) {
-+                mActiveType = -1;
-+                return start - inMacro;
-+            }
++        if (mNextGlitchAtMs == 0L) {
++            mNextGlitchAtMs = nowMs + MIN_RANDOM_GAP_MS + mRng.nextInt(12_000);
 +        }
-+        mActiveType = -1;
-+        return (MACRO_MS - inMacro) + OFFSETS_MS[0];
++        if (nowMs >= mNextGlitchAtMs && mActiveType < 0) {
++            int type = mRng.nextInt(TYPE_COUNT);
++            long dur = DURATIONS_MS[type];
++            mActiveType = type;
++            mActiveDuration = dur;
++            mActiveElapsed = 0L;
++            mActiveSeed = hash(nowMs * 997L + mRng.nextLong());
++            mBurstEndAtMs = nowMs + dur;
++            return 22L;
++        }
++        if (mActiveType >= 0) {
++            if (nowMs < mBurstEndAtMs) {
++                mActiveElapsed = mActiveDuration - (mBurstEndAtMs - nowMs);
++                return Math.min(28L, Math.max(16L, mBurstEndAtMs - nowMs));
++            }
++            mActiveType = -1;
++            long span = MAX_RANDOM_GAP_MS - MIN_RANDOM_GAP_MS;
++            long gap = MIN_RANDOM_GAP_MS + (long) (mRng.nextDouble() * span);
++            mNextGlitchAtMs = nowMs + gap;
++            return gap;
++        }
++        return Math.max(50L, mNextGlitchAtMs - nowMs);
 +    }
 +
 +    private static long hash(long x) {
@@ -298,7 +332,7 @@ index 000000000000..4eb98d418ff7
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/ScreenDecorations.java b/packages/SystemUI/src/com/android/systemui/ScreenDecorations.java
-index 66b3e189b6c9..290aac31096b 100644
+index 66b3e18..290aac3 100644
 --- a/packages/SystemUI/src/com/android/systemui/ScreenDecorations.java
 +++ b/packages/SystemUI/src/com/android/systemui/ScreenDecorations.java
 @@ -501,6 +501,7 @@ public class ScreenDecorations implements

@@ -3,7 +3,7 @@
 > Ниже сохранено руководство процесса OTA; пустой шаблон `fajita.json`
 > не заменяет действующую ленту GitHub.
 
-# Обновления glitchOS для OnePlus 6T
+# Обновления MintGlitchØS для OnePlus 6T
 
 Встроенный Updater LineageOS 22.2 проверяет список обновлений и показывает
 новую сборку в системных настройках. Для первого испытания владелец запускает
@@ -24,7 +24,7 @@ LineageOS планируем одну чистую установку экспе
 export PATH="$HOME/bin:$PATH"
 export OUT_DIR="$HOME/android/out/fajita"
 cd "$HOME/android/lineage"
-tools=/mnt/c/Users/aucab/Documents/Codex/2026-11-12/new-chat/work/contour-os/tools
+tools="$HOME/android/glitchos-dialog/tools"
 repo_name=cfifBOOM/glitchOS-ota
 python3 "$tools/Configure-Ota.py" "$PWD" "$repo_name"
 ```
@@ -88,8 +88,8 @@ openssl x509 -in "$cert" -pubkey -noout > "$HOME/android/glitchOS-ota-public.pem
 подписанной сборке в переменной `zip`:
 
 ```bash
-zip=/путь/к/lineage-22.2-ДАТА-UNOFFICIAL-fajita.zip
-python3 "$tools/Make-OtaFeed.py" "$zip" "$cert" "$repo_name" fajita-v0.1.1 \
+zip=/путь/к/MintGlitchOS-2.0.0-20261223_101957-fajita.zip
+python3 "$tools/Make-OtaFeed.py" --legacy-bridge "$zip" "$cert" cfifBOOM/glitchOS fajita-v2.0.0 \
   > "$HOME/android/fajita.json"
 ```
 

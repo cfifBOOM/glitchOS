@@ -54,7 +54,8 @@ public final class SystemGlitchService extends Service {
     static void sync(Context context) {
         Context app = context.getApplicationContext();
         SharedPreferences p = app.getSharedPreferences(QuietTile.PREFERENCES, MODE_PRIVATE);
-        boolean enabled = AssistantPresence.glitchesEnabled(app)
+        boolean enabled = ChoiceProfile.glitchesAllowed(app)
+                && ChoiceProfile.glitchSystemWide(app)
                 && !p.getBoolean(QuietTile.QUIET, false)
                 && !AssistantPresence.read(app).isAway();
         try {
@@ -131,7 +132,8 @@ public final class SystemGlitchService extends Service {
         boolean quiet = prefs.getBoolean(QuietTile.QUIET, false);
         boolean allowed = screenOn && !powerSave && !quiet
                 && ValueAnimator.areAnimatorsEnabled()
-                && AssistantPresence.glitchesEnabled(this)
+                && ChoiceProfile.glitchesAllowed(this)
+                && ChoiceProfile.glitchSystemWide(this)
                 && !AssistantPresence.read(this).isAway();
         overlay.setActive(allowed);
     }

@@ -14,6 +14,42 @@ public final class OfflineCommandTest {
         for (String text : new String[]{"Почему появляется роса?", "Как называлась лодка?", "Я не знаю ответа"})
             eq(OfflineCommand.needsDeviceReply(text), false);
 
+        for(String text:new String[]{"поставь будильник на 07:00, чтобы я не проспал",
+                "Поставь будильник на 07:00 чтобы не опоздать на работу!",
+                "Мята, поставь будильник на 07:00, чтобы не проспать",
+                "Заведи будильник на 07:00, чтобы я не проспала."}) {
+            OfflineCommand cmd=OfflineCommand.parse(text);
+            eq(cmd.kind,OfflineCommand.Kind.AT);
+            eq(cmd.hour,7); eq(cmd.minute,0);
+            eq(ConversationRules.mayUseTools(text),true);
+        }
+        String torch="Включи фонарик, ничего не видно";
+        eq(ConversationRules.canUseQuickAction(torch),true);
+        eq(ConversationRules.wantsOn("включи фонарик, ничего не видно"),true);
+        eq(ConversationRules.wantsOff("включи фонарик, ничего не видно"),false);
+        eq(ConversationRules.wantsOff("выключи фонарик"),true);
+        eq(ConversationRules.wantsOn("перевключи фонарик"),false);
+        eq(ConversationRules.mayUseTools(torch),true);
+        for(String text:new String[]{"Приложение не открывается", "Мята, приложение не грузится!",
+                "Приложение не открывается через VPN"}) {
+            eq(ConversationRules.discussion(text),false);
+            eq(ConversationRules.canUseQuickAction(text),true);
+            eq(ConversationRules.mayUseTools(text),false);
+        }
+        eq(ConversationRules.mayUseTools("Пусти приложение через VPN, оно не открывается"),true);
+        for(String text:new String[]{"Не ставь будильник на 07:00, чтобы я не проспал",
+                "Поставь будильник на 07:00, чтобы я не проспал?", "Не включай фонарик",
+                "Включи фонарик, ничего не делай", "Включи фонарик, ничего не видно, но не включай",
+                "Включи фонарик, не надо", "Включи фонарик, не выключай", "Включи фонарик, не трогай VPN",
+                "Ничего не ставь", "«Поставь будильник на 07:00, чтобы я не проспал»",
+                "Включи ‘фонарик’", "Не отключай Wi-Fi", "Включи фонарик？", "Не надо, включи свет",
+                "Включи фонарик, если я попрошу", "Поставь будильник на 07:00, чтобы не проспать, не ставь",
+                "Приложение не открывается?", "Пусти через VPN, не открывай приложение"}) {
+            eq(ConversationRules.discussion(text),true);
+            eq(ConversationRules.canUseQuickAction(text),false);
+            eq(ConversationRules.mayUseTools(text),false);
+            eq(OfflineCommand.parse(text).kind==OfflineCommand.Kind.AT,false);
+        }
         eq(OfflineCommand.parse("Поставь будильник через минуту").kind,OfflineCommand.Kind.DELAY);
         eq(OfflineCommand.parse("Пожалуйста, поставь мне будильник через 2 минуты!").minutes,2);
         eq(OfflineCommand.parse("разбуди меня через час, пожалуйста").minutes,60);
@@ -89,6 +125,16 @@ public final class OfflineCommandTest {
             eq(OfflineCommand.parse(text).kind, OfflineCommand.Kind.GLITCH_ON);
         for (String text : new String[]{"не включай гличи", "не выключай гличи"})
             eq(OfflineCommand.parse(text).kind, OfflineCommand.Kind.UNKNOWN);
+        // Spoken Russian alarm hours ("на 7 утра", "на час дня", "на 11 вечера")
+        OfflineCommand morning = OfflineCommand.parse("поставь будильник на 7 утра");
+        eq(morning.kind, OfflineCommand.Kind.AT);
+        eq(morning.hour, 7); eq(morning.minute, 0);
+        OfflineCommand noonish = OfflineCommand.parse("разбуди на час дня");
+        eq(noonish.kind, OfflineCommand.Kind.AT);
+        eq(noonish.hour, 13); eq(noonish.minute, 0);
+        OfflineCommand evening = OfflineCommand.parse("поставь будильник на 11 вечера");
+        eq(evening.kind, OfflineCommand.Kind.AT);
+        eq(evening.hour, 23); eq(evening.minute, 0);
         System.out.println("PASS: "+count+" offline command/time assertions");
     }
 }

@@ -1,0 +1,142 @@
+diff --git a/tools/releasetools/add_img_to_target_files.py b/tools/releasetools/add_img_to_target_files.py
+index 6a9cd70..86fe309 100644
+--- a/tools/releasetools/add_img_to_target_files.py
++++ b/tools/releasetools/add_img_to_target_files.py
+@@ -52,6 +52,7 @@ from __future__ import print_function
+ 
+ import avbtool
+ import datetime
++import hashlib
+ import logging
+ import os
+ import shlex
+@@ -70,6 +71,7 @@ import ota_metadata_pb2
+ import rangelib
+ import sparse_img
+ from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
+ from apex_utils import GetApexInfoFromTargetFiles
+ from common import ZipDelete, PARTITIONS_WITH_CARE_MAP, ExternalError, RunAndCheckOutput, IsSparseImage, MakeTempFile, ZipWrite
+ from build_image import FIXED_FILE_TIMESTAMP
+@@ -265,6 +267,104 @@ class OutputFile(object):
+                       self._zip_name, compress_type=compress_type)
+ 
+ 
++def _StageMint41Reference(output_zip, boot_image, fresh_boot, has_system, has_product):
++  """Install the final A/B boot bytes before system.img and its AVB tree are built."""
++  root = Path(OPTIONS.input_tmp)
++  base = root / "SYSTEM/product/etc/glitchos"
++  dest = base / "mint41"
++  if not os.path.lexists(dest):
++    return
++
++  # Only the marked fajita profile embeds product under system. A second
++  # add_missing run would silently reuse stale boot/system images.
++  def require(ok, reason):
++    if not ok:
++      raise ExternalError("Mint41: " + reason)
++
++  def regular(path):
++    require(path.resolve() == root.resolve() / path.relative_to(root)
++            and path.is_file(), "missing or linked input: " + str(path))
++    return path
++
++  require(regular(dest / "enabled").read_bytes() == b"MG41-fajita\n",
++          "invalid product marker")
++  info = OPTIONS.info_dict
++  props = info.get("system.build.prop")
++  require(props and props.GetProp("ro.lineage.device") == "fajita"
++          and has_system and not has_product
++          and all(info.get(k) == "true" for k in (
++              "recovery_as_boot", "no_recovery", "ab_update", "avb_enable"))
++          and info.get("boot_images") == "boot.img"
++          and str(info.get("boot_size")) == "67108864",
++          "unsupported device, partition layout or AVB settings")
++  require(fresh_boot and boot_image and boot_image.name == "IMAGES/boot.img"
++          and not any(os.path.lexists(root / name) for name in (
++              "BOOTABLE_IMAGES/boot.img", "PREBUILT_IMAGES/boot.img",
++              "IMAGES/system.img", "PREBUILT_IMAGES/system.img")),
++          "rebuild boot and system from source together")
++  for item in ("bin/init", "bin/recovery", "etc/recovery.fstab"):
++    regular(root / "BOOT/RAMDISK/system" / item)
++
++  boot = regular(root / boot_image.name)
++  raw = boot_image.data
++  require(len(raw) == 67108864 and raw[:8] == b"ANDROID!"
++          and raw[40:44] == b"\x01\x00\x00\x00" and any(raw[16:20])
++          and boot.stat().st_size == len(raw) and ParseAvbFooter(str(boot)),
++          "invalid fajita boot image or missing AVB footer")
++  RunAndCheckOutput([info["avb_avbtool"], "verify_image", "--image", str(boot)])
++
++  def digest(path):
++    h = hashlib.sha256()
++    with path.open("rb") as stream:
++      for block in iter(lambda: stream.read(1024 * 1024), b""):
++        h.update(block)
++    return (h.hexdigest() + "\n").encode("ascii")
++
++  boot_digest = digest(boot)
++  require(boot_digest == (hashlib.sha256(raw).hexdigest() + "\n").encode("ascii"),
++          "boot differs from the target-files image")
++  apk = regular(base / "Magisk.apk")
++  with zipfile.ZipFile(apk) as archive:
++    entries = archive.namelist()
++    require(all(entries.count("lib/arm64-v8a/lib" + lib + ".so") == 1
++                for lib in ("magiskboot", "magiskinit", "magisk", "init-ld"))
++            and archive.testzip() is None, "corrupt or incompatible Magisk.apk")
++
++  files = {dest / "clean.img": raw, dest / "clean.sha256": boot_digest,
++           dest / "magisk.sha256": digest(apk)}
++  # fs_config was generated before AddImagesToTargetFiles. Recreate these
++  # entries on signing as well, without duplicating an older target-files set.
++  fs = regular(root / "META/filesystem_config.txt")
++  prefix = "system/product/etc/glitchos/mint41/"
++  entries = {prefix + path.name for path in files}
++  config = [line for line in fs.read_text(encoding="utf-8").splitlines()
++            if line.partition(" ")[0] not in entries]
++  config.extend(entry + " 0 0 644 capabilities=0x0" for entry in sorted(entries))
++  files[fs] = ("\n".join(config) + "\n").encode("utf-8")
++
++  members = output_zip.namelist() if output_zip else []
++  for path, data in files.items():
++    arc = path.relative_to(root).as_posix()
++    require(members.count(arc) <= 1, "duplicate member: " + arc)
++    if os.path.lexists(path):
++      regular(path)
++    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
++      try:
++        tmp.write(data)
++        tmp.flush()
++        os.fchmod(tmp.fileno(), 0o644)
++        os.replace(tmp.name, path)
++      finally:
++        if os.path.exists(tmp.name):
++          os.unlink(tmp.name)
++    if output_zip:
++      if arc in members:
++        OPTIONS.replace_updated_files_list.append(arc)
++      else:
++        common.ZipWrite(output_zip, str(path), arc)
++  logger.info("Mint41: embedded verified OTA boot %s", boot_digest.decode().strip())
++
++
+ def AddSystem(output_zip, recovery_img=None, boot_img=None):
+   """Turn the contents of SYSTEM into a system image and store it in
+   output_zip. Returns the name of the system image file."""
+@@ -954,6 +1054,7 @@ def AddImagesToTargetFiles(filename):
+   def banner(s):
+     logger.info("\n\n++++ %s  ++++\n\n", s)
+ 
++  fresh_boot = not os.path.lexists(os.path.join(images_dir, "boot.img"))
+   boot_image = None
+   if has_boot:
+     banner("boot")
+@@ -1041,6 +1142,8 @@ def AddImagesToTargetFiles(filename):
+         if output_zip:
+           recovery_two_step_image.AddToZip(output_zip)
+ 
++  _StageMint41Reference(output_zip, boot_image, fresh_boot, has_system, has_product)
++
+   def add_partition(partition, has_partition, add_func, add_args):
+     if has_partition:
+       banner(partition)

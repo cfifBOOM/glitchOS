@@ -27,12 +27,13 @@ final class ToolCatalog {
         add("set_timer", "Поставить таймер на N минут", "{\"minutes\":{\"type\":\"integer\",\"description\":\"1..1440\"},\"label\":{\"type\":\"string\"}}", "minutes");
         add("set_alarm", "Поставить будильник на время HH:MM", "{\"time\":{\"type\":\"string\",\"description\":\"HH:MM, 24ч\"},\"label\":{\"type\":\"string\"}}", "time");
         add("set_reminder", "Напомнить через N минут текстом", "{\"minutes\":{\"type\":\"integer\"},\"text\":{\"type\":\"string\"}}", "minutes,text");
-        add("do_not_disturb", "Режим «Не беспокоить»: on/off, можно до времени HH:MM", "{\"state\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]},\"until\":{\"type\":\"string\",\"description\":\"HH:MM\"}}", "state");
+        add("do_not_disturb", "Только узнать текущий режим «Не беспокоить» в Android", "{}", "");
         add("wifi", "Включить или выключить Wi-Fi", "{\"state\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]}}", "state");
         add("bluetooth", "Включить или выключить Bluetooth", "{\"state\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]}}", "state");
         add("brightness", "Яркость экрана 0..100 или авто", "{\"level\":{\"type\":\"integer\",\"description\":\"0..100\"},\"auto\":{\"type\":\"boolean\"}}", "");
         add("flashlight", "Фонарик", "{\"state\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]}}", "state");
-        add("ringer", "Режим звонка", "{\"mode\":{\"type\":\"string\",\"enum\":[\"normal\",\"vibrate\",\"silent\"]}}", "mode");
+        add("volume", "Громкость медиа 0..100 или шаг up/down/mute", "{\"level\":{\"type\":\"integer\",\"description\":\"0..100\"},\"step\":{\"type\":\"string\",\"enum\":[\"up\",\"down\",\"mute\"]}}", "");
+        add("media", "Управление музыкой: next, prev, pause, play", "{\"action\":{\"type\":\"string\",\"enum\":[\"next\",\"prev\",\"pause\",\"play\"]}}", "action");
         add("battery_saver", "Экономия заряда", "{\"state\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]}}", "state");
         add("adblock", "Системная блокировка рекламы (Private DNS)", "{\"state\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]},\"provider\":{\"type\":\"string\",\"enum\":[\"adguard\",\"mullvad\"]}}", "state");
         add("vpn_tethering", "Раздача VPN через точку доступа", "{\"state\":{\"type\":\"string\",\"enum\":[\"on\",\"off\"]}}", "state");
@@ -41,6 +42,13 @@ final class ToolCatalog {
         add("screen_time", "Сколько сегодня экранного времени и топ приложений", "{}", "");
         add("notifications_summary", "Кратко пересказать свежие уведомления", "{}", "");
         add("device_status", "Заряд, сеть, память, ближайший будильник", "{}", "");
+        add("open_setup_wizard", "Открыть экран первичной настройки MintGlitchØS заново", "{\"category\":{\"type\":\"string\"}}", "");
+        add("configure_system", "Изменить системную настройку MintGlitchØS (3 выбора: quality/familiar/custom)", "{\"category\":{\"type\":\"string\"},\"option\":{\"type\":\"string\"}}", "category");
+        add("widget_manage", "Добавить/убрать специфичный виджет на рабочий стол или записать заметку", "{\"action\":{\"type\":\"string\",\"enum\":[\"add\",\"remove\",\"list\",\"note\"]},\"widget\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"}}", "action");
+        add("power_mode", "Настроить аппаратную мощность CPU (auto/max/balanced/eco), глобально или для приложения", "{\"mode\":{\"type\":\"string\",\"enum\":[\"auto\",\"max\",\"balanced\",\"eco\"]},\"app\":{\"type\":\"string\"}}", "mode");
+        add("vpn_route", "Умный VPN и обход по приложениям: on, off, add_app, remove_app, status", "{\"action\":{\"type\":\"string\",\"enum\":[\"on\",\"off\",\"add_app\",\"remove_app\",\"status\"]},\"app\":{\"type\":\"string\"}}", "action");
+        add("open_console", "Открыть встроенную консоль", "{}", "");
+        add("open_games", "Игры с Мятой", "{}", "");
     }
 
     private static void add(String name, String desc, String props, String required) {

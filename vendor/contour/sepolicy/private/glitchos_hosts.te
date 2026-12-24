@@ -2,3 +2,7 @@ allow netd glitchos_hosts_file:dir search;
 allow netd glitchos_hosts_file:file r_file_perms;
 allow priv_app glitchos_hosts_file:dir { search write add_name remove_name getattr open read };
 allow priv_app glitchos_hosts_file:file create_file_perms;
+allow init mnt_vendor_file:dir search;
+allow system_server unencrypted_data_file:dir search;
+allow system_server glitchos_hosts_file:dir create_dir_perms;
+allow system_server glitchos_hosts_file:file create_file_perms;

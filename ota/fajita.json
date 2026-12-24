@@ -1,3 +1,22 @@
 {
-  "response": []
+  "response": [
+    {
+      "datetime": 1798018692,
+      "filename": "MintGlitchOS-2.0.0-20261223_101957-fajita.zip",
+      "id": "5c3771ce286fb51805cb7afb68ed22475e39b78b720b0e0bf9a9fdc9cacdd5ae",
+      "romtype": "MintGlitchOS",
+      "size": 2033334634,
+      "url": "https://github.com/cfifBOOM/glitchOS/releases/download/fajita-v2.0.0/MintGlitchOS-2.0.0-20261223_101957-fajita.zip",
+      "version": "2.0.0"
+    },
+    {
+      "datetime": 1798018692,
+      "filename": "MintGlitchOS-2.0.0-20261223_101957-fajita.zip",
+      "id": "5c3771ce286fb51805cb7afb68ed22475e39b78b720b0e0bf9a9fdc9cacdd5ae",
+      "romtype": "unofficial",
+      "size": 2033334634,
+      "url": "https://github.com/cfifBOOM/glitchOS/releases/download/fajita-v2.0.0/MintGlitchOS-2.0.0-20261223_101957-fajita.zip",
+      "version": "22.2"
+    }
+  ]
 }

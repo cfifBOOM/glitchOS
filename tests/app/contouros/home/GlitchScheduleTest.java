@@ -35,8 +35,8 @@ public final class GlitchScheduleTest {
         if (seen.size() != GlitchSchedule.TYPE_COUNT) {
             throw new AssertionError("Expected all 6 glitch types, got " + seen.size());
         }
-        if (minGap < 3000L || maxGap < 240000L || maxGap > 305000L) {
-            throw new AssertionError("Expected organic 4s..300s gaps, got " + minGap + ".." + maxGap);
+        if (minGap < 500L || maxGap > 60000L) {
+            throw new AssertionError("Expected 0.5s..60s gaps, got " + minGap + ".." + maxGap);
         }
         System.out.println("PASS: 48 organic bursts (" + (minGap / 1000L) + "s.." + (maxGap / 1000L)
                 + "s gaps), all 6 types, zero repeats");

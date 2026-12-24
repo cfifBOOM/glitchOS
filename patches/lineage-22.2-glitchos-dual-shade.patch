@@ -12,6 +12,25 @@ index d3218ad8c9fb..1ee1efe48c00 100644
      /**
       * Sets the progress of the transition to full shade on the lockscreen.
       *
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
+index c1604f90735b..8e65e13499e8 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
+@@ -1138,6 +1138,14 @@ public class EdgeBackGestureHandler implements PluginListener<NavigationEdgeBack
+                 mAllowGesture = isBackAllowedCommon && !mUsingThreeButtonNav && isWithinInsets
+                         && isWithinTouchRegion((int) ev.getX(), (int) ev.getY())
+                         && !isButtonPressFromTrackpad(ev);
++                if (mAllowGesture
++                        && (mSysUiFlags & QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED) != 0
++                        && (mSysUiFlags & QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING) == 0
++                        && android.provider.Settings.Secure.getInt(
++                                mContext.getContentResolver(), "glitchos_shade_mode", 1) != 0) {
++                    // MintGlitchØS Dual Shade: yield horizontal edge swipe on open shade to switch Notifications <-> Control Center.
++                    mAllowGesture = false;
++                }
+             }
+             if (mAllowGesture) {
+                 mEdgeBackPlugin.setIsLeftPanel(mIsOnLeftEdge);
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSAnimator.java b/packages/SystemUI/src/com/android/systemui/qs/QSAnimator.java
 index 0cb695cc3553..f07d7bf54538 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/QSAnimator.java
@@ -233,34 +252,55 @@ index 8fde52c910da..3dfa390be1d0 100644
          mHeaderQsPanel.setLayoutParams(qqsLP);
      }
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
-index 84af3a08ac10..bc1c974e3fe3 100644
+index 84af3a08ac10..ff45b069819f 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
-@@ -405,10 +405,28 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -244,6 +244,11 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+     private boolean mTwoFingerExpandPossible;
+     /** Whether the ongoing gesture might both trigger the expansion in both the view and QS. */
+     private boolean mConflictingExpansionGesture;
++    private boolean mLeftEdgeToQsCandidate;
++    private boolean mQsToNotifSwipeCandidate;
++    private boolean mSwitchingDualShadePane;
++    private float mEdgeSwipeDownX;
++    private float mEdgeSwipeDownY;
+     /**
+      * If we are in a panel collapsing motion, we reset scrollY of our scroll view but still
+      * need to take this into account in our panel height calculation.
+@@ -405,10 +410,36 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
          mOneFingerQuickSettingsInterceptObserver = new ContentObserver(null) {
              @Override
              public void onChange(boolean selfChange) {
 -                mOneFingerQuickSettingsIntercept = LineageSettings.System.getIntForUser(
-+                int userId = selectedUserInteractor.getSelectedUserId();
-+                int mode = LineageSettings.System.getIntForUser(
-                         mPanelView.getContext().getContentResolver(),
+-                        mPanelView.getContext().getContentResolver(),
 -                        LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN, 0,
 -                        selectedUserInteractor.getSelectedUserId());
-+                        LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN, 1,
-+                        userId);
-+                android.content.SharedPreferences glitchPrefs =
-+                        mPanelView.getContext().getSharedPreferences(
-+                                "glitchos_shade", android.content.Context.MODE_PRIVATE);
-+                if (!glitchPrefs.getBoolean("dual_shade_v1_migrated", false)) {
-+                    glitchPrefs.edit().putBoolean("dual_shade_v1_migrated", true).apply();
-+                    if (mode == 0) {
-+                        mode = 1;
-+                        try {
-+                            LineageSettings.System.putIntForUser(
-+                                    mPanelView.getContext().getContentResolver(),
-+                                    LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN,
-+                                    1, userId);
-+                        } catch (SecurityException ignored) { }
++                int userId = selectedUserInteractor.getSelectedUserId();
++                android.content.ContentResolver cr = mPanelView.getContext().getContentResolver();
++                int secureMode = android.provider.Settings.Secure.getIntForUser(
++                        cr, "glitchos_shade_mode", -1, userId);
++                int mode;
++                if (secureMode >= 0 && secureMode <= 2) {
++                    mode = secureMode;
++                } else {
++                    mode = LineageSettings.System.getIntForUser(
++                            cr,
++                            LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN, 1,
++                            userId);
++                    android.content.SharedPreferences glitchPrefs =
++                            mPanelView.getContext().getSharedPreferences(
++                                    "glitchos_shade", android.content.Context.MODE_PRIVATE);
++                    if (!glitchPrefs.getBoolean("dual_shade_v1_migrated", false)) {
++                        glitchPrefs.edit().putBoolean("dual_shade_v1_migrated", true).apply();
++                        if (mode == 0) {
++                            mode = 1;
++                            try {
++                                LineageSettings.System.putIntForUser(
++                                        cr,
++                                        LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN,
++                                        1, userId);
++                            } catch (SecurityException ignored) { }
++                        }
 +                    }
 +                }
 +                mOneFingerQuickSettingsIntercept = mode;
@@ -268,7 +308,7 @@ index 84af3a08ac10..bc1c974e3fe3 100644
              }
          };
  
-@@ -460,6 +478,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -460,6 +491,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
          mSplitShadeEnabled = mSplitShadeStateController.shouldUseSplitNotificationShade(mResources);
          if (mQs != null) {
              mQs.setInSplitShade(mSplitShadeEnabled);
@@ -276,17 +316,26 @@ index 84af3a08ac10..bc1c974e3fe3 100644
          }
          mSplitShadeNotificationsScrimMarginBottom =
                  mResources.getDimensionPixelSize(
-@@ -616,7 +635,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -614,20 +646,21 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+                         MotionEvent.BUTTON_SECONDARY) || event.isButtonPressed(
+                         MotionEvent.BUTTON_TERTIARY));
  
-         final float w = mQs.getView().getMeasuredWidth();
-         final float x = event.getX();
+-        final float w = mQs.getView().getMeasuredWidth();
+-        final float x = event.getX();
 -        float region = w * 1.f / 4.f; // TODO overlay region fraction?
-+        float region = w * 0.5f; // glitchOS 50/50 split: Notifications vs Control Center
++        final float w = mPanelView.getResources().getDisplayMetrics().widthPixels;
++        final float x = event.getRawX();
++        float region = w * 0.5f; // MintGlitchØS 50/50 split: Notifications vs Control Center
          boolean showQsOverride = false;
  
          switch (mOneFingerQuickSettingsIntercept) {
-@@ -627,7 +646,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
-                 showQsOverride = mQs.getView().isLayoutRtl() ? w - region < x : x < region;
+             case 1: // Right side pulldown
+-                showQsOverride = mQs.getView().isLayoutRtl() ? x < region : w - region < x;
++                showQsOverride = mQs.getView().isLayoutRtl() ? x <= region : x >= w - region;
+                 break;
+             case 2: // Left side pulldown
+-                showQsOverride = mQs.getView().isLayoutRtl() ? w - region < x : x < region;
++                showQsOverride = mQs.getView().isLayoutRtl() ? x >= w - region : x <= region;
                  break;
          }
 -        showQsOverride &= mBarState == StatusBarState.SHADE;
@@ -295,7 +344,7 @@ index 84af3a08ac10..bc1c974e3fe3 100644
  
          return twoFingerDrag || showQsOverride || stylusButtonClickDrag || mouseButtonClickDrag;
      }
-@@ -660,6 +680,21 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -660,6 +693,33 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
          mShadeRepository.setLegacyQsTracking(tracking);
      }
  
@@ -314,10 +363,22 @@ index 84af3a08ac10..bc1c974e3fe3 100644
 +        }
 +    }
 +
++    private void switchDualShadePane(boolean toControlCenter) {
++        mSwitchingDualShadePane = true;
++        if (toControlCenter) {
++            mNotificationStackScrollLayoutController.cancelLongPress();
++            onExpansionStarted();
++            flingQs(0f, FLING_EXPAND, () -> mSwitchingDualShadePane = false, true);
++        } else {
++            setExpandImmediate(false);
++            flingQs(0f, FLING_COLLAPSE, () -> mSwitchingDualShadePane = false, true);
++        }
++    }
++
      private boolean isQsFragmentCreated() {
          return mQs != null;
      }
-@@ -710,6 +745,9 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -710,6 +770,9 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                  && mKeyguardBypassController.getBypassEnabled()) || mSplitShadeEnabled) {
              return false;
          }
@@ -327,7 +388,7 @@ index 84af3a08ac10..bc1c974e3fe3 100644
          int headerTop, headerBottom;
          if (keyguardShowing || mQs == null) {
              headerTop = mKeyguardStatusBar.getTop();
-@@ -1688,14 +1726,18 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -1688,14 +1751,53 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
          if (isSplitShadeAndTouchXOutsideQs(event.getX())) {
              return false;
          }
@@ -341,6 +402,41 @@ index 84af3a08ac10..bc1c974e3fe3 100644
              mStatusBarLongPressGestureDetector.get().handleTouch(event);
          }
          final int action = event.getActionMasked();
++        if (action == MotionEvent.ACTION_DOWN) {
++            float d = mResources.getDisplayMetrics().density;
++            float edgeZonePx = 72f * d;
++            float panelW = mResources.getDisplayMetrics().widthPixels;
++            mEdgeSwipeDownX = event.getRawX();
++            mEdgeSwipeDownY = event.getRawY();
++            boolean inOpenShade = hasSeparateNotificationShade() && !isFullyCollapsed
++                    && mShadeExpandedFraction > 0.5f && isExpansionEnabled();
++            boolean onNotifEdgeOrHeader = mEdgeSwipeDownX <= edgeZonePx
++                    || (panelW > 0 && mEdgeSwipeDownX >= panelW - edgeZonePx)
++                    || mEdgeSwipeDownY <= 190f * d;
++            mLeftEdgeToQsCandidate = inOpenShade && !getExpanded() && onNotifEdgeOrHeader;
++            // Inside Control Center: allow horizontal swipe anywhere below top brightness slider band (~290dp..bottom) or edges
++            boolean avoidBrightness = mEdgeSwipeDownY >= 140f * d && mEdgeSwipeDownY <= 255f * d
++                    && mEdgeSwipeDownX > edgeZonePx && (panelW <= 0 || mEdgeSwipeDownX < panelW - edgeZonePx);
++            mQsToNotifSwipeCandidate = inOpenShade && getExpanded() && !avoidBrightness;
++        } else if (action == MotionEvent.ACTION_MOVE && (mLeftEdgeToQsCandidate || mQsToNotifSwipeCandidate)) {
++            float dx = event.getRawX() - mEdgeSwipeDownX;
++            float dy = event.getRawY() - mEdgeSwipeDownY;
++            float absDx = Math.abs(dx);
++            float absDy = Math.abs(dy);
++            if (absDx > mTouchSlop * 2.2f && absDx > absDy * 1.35f) {
++                boolean toQs = mLeftEdgeToQsCandidate;
++                mLeftEdgeToQsCandidate = false;
++                mQsToNotifSwipeCandidate = false;
++                switchDualShadePane(toQs);
++                return true;
++            } else if (absDy > mTouchSlop * 2f && absDy > absDx) {
++                mLeftEdgeToQsCandidate = false;
++                mQsToNotifSwipeCandidate = false;
++            }
++        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++            mLeftEdgeToQsCandidate = false;
++            mQsToNotifSwipeCandidate = false;
++        }
          boolean collapsedQs = !getExpanded() && !mSplitShadeEnabled;
          boolean expandedShadeCollapsedQs = mShadeExpandedFraction == 1f
 -                && mBarState != KEYGUARD && collapsedQs && isExpansionEnabled();
@@ -349,7 +445,7 @@ index 84af3a08ac10..bc1c974e3fe3 100644
          if (action == MotionEvent.ACTION_DOWN && expandedShadeCollapsedQs) {
              // Down in the empty area while fully expanded - go to QS.
              mShadeLog.logMotionEvent(event, "handleQsTouch: down action, QS tracking enabled");
-@@ -1725,8 +1767,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -1725,8 +1827,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
          if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
              mConflictingExpansionGesture = false;
          }
@@ -360,7 +456,58 @@ index 84af3a08ac10..bc1c974e3fe3 100644
          }
          if (mTwoFingerExpandPossible && isOpenQsEvent(event) && isInStatusBar) {
              mMetricsLogger.count(COUNTER_PANEL_OPEN_QS, 1);
-@@ -2253,6 +2295,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -1854,6 +1956,13 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+             case MotionEvent.ACTION_DOWN:
+                 mInitialTouchY = y;
+                 mInitialTouchX = x;
++                mEdgeSwipeDownX = event.getRawX();
++                mEdgeSwipeDownY = event.getRawY();
++                mLeftEdgeToQsCandidate = hasSeparateNotificationShade()
++                        && !getExpanded()
++                        && mShadeExpandedFraction > 0.5f
++                        && isExpansionEnabled()
++                        && mEdgeSwipeDownX <= (56f * mResources.getDisplayMetrics().density);
+                 initVelocityTracker();
+                 trackMovement(event);
+                 float qsExpansionFraction = computeExpansionFraction();
+@@ -1897,6 +2006,22 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+             case MotionEvent.ACTION_MOVE:
+                 final float h = y - mInitialTouchY;
+                 trackMovement(event);
++                if (mLeftEdgeToQsCandidate || mQsToNotifSwipeCandidate) {
++                    float dx = event.getRawX() - mEdgeSwipeDownX;
++                    float dy = event.getRawY() - mEdgeSwipeDownY;
++                    float absDx = Math.abs(dx);
++                    float absDy = Math.abs(dy);
++                    if (absDx > mTouchSlop * 2.2f && absDx > absDy * 1.35f) {
++                        boolean toQs = mLeftEdgeToQsCandidate;
++                        mLeftEdgeToQsCandidate = false;
++                        mQsToNotifSwipeCandidate = false;
++                        switchDualShadePane(toQs);
++                        return true;
++                    } else if (absDy > mTouchSlop * 2f && absDy > absDx) {
++                        mLeftEdgeToQsCandidate = false;
++                        mQsToNotifSwipeCandidate = false;
++                    }
++                }
+                 if (isTracking()) {
+                     // Already tracking because onOverscrolled was called. We need to update here
+                     // so we don't stop for a frame until the next touch event gets handled in
+@@ -1995,6 +2120,13 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+                 if (mSplitShadeEnabled) {
+                     Log.wtfStack(TAG, "FLING_COLLAPSE called in split shade");
+                 }
++                if (hasSeparateNotificationShade() && !mSwitchingDualShadePane) {
++                    // MintGlitchØS: swiping up from Control Center closes the entire shade directly
++                    // instead of dropping into the Notification list!
++                    setExpandImmediate(true);
++                    mPanelViewControllerLazy.get().collapse(false, 1.0f);
++                    return;
++                }
+                 setExpandImmediate(false);
+                 target = getMinExpansionHeight();
+                 break;
+@@ -2253,6 +2385,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
              mQs.setHeaderClickable(isExpansionEnabled());
              mQs.setOverscrolling(mStackScrollerOverscrolling);
              mQs.setInSplitShade(mSplitShadeEnabled);
@@ -368,7 +515,18 @@ index 84af3a08ac10..bc1c974e3fe3 100644
              mQs.setIsNotificationPanelFullWidth(mIsFullWidth);
  
              // recompute internal state when qspanel height changes
-@@ -2387,8 +2430,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -2292,6 +2425,10 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+                             LineageSettings.System.STATUS_BAR_QUICK_QS_PULLDOWN),
+                     false, mOneFingerQuickSettingsInterceptObserver,
+                     UserHandle.USER_ALL);
++            mPanelView.getContext().getContentResolver().registerContentObserver(
++                    android.provider.Settings.Secure.getUriFor("glitchos_shade_mode"),
++                    false, mOneFingerQuickSettingsInterceptObserver,
++                    UserHandle.USER_ALL);
+             mOneFingerQuickSettingsInterceptObserver.onChange(true);
+             updateExpansion();
+         }
+@@ -2387,8 +2524,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
              NotificationStackScrollLayout.OnOverscrollTopChangedListener {
          @Override
          public void onOverscrollTopChanged(float amount, boolean isRubberbanded) {
@@ -379,7 +537,7 @@ index 84af3a08ac10..bc1c974e3fe3 100644
                  return;
              }
              cancelExpansionAnimation();
-@@ -2406,7 +2449,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+@@ -2406,7 +2543,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
          @Override
          public void flingTopOverscroll(float velocity, boolean open) {
              // in split shade mode we want to expand/collapse QS only when touch happens within QS

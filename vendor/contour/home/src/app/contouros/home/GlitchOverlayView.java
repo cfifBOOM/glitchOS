@@ -3,7 +3,6 @@ package app.contouros.home;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -30,7 +29,7 @@ final class GlitchOverlayView extends View {
         setClickable(false);
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        textPaint.setTypeface(Typeface.MONOSPACE);
+        MintTypography.bindCanvas(this, textPaint);
     }
 
     void setActive(boolean value) {
@@ -51,7 +50,10 @@ final class GlitchOverlayView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         if (!active) return;
-        GlitchSchedule.Burst burst = GlitchSchedule.activeAt(SystemClock.uptimeMillis());
+        GlitchSchedule.Burst burst = GlitchSchedule.activeAt(
+                SystemClock.uptimeMillis(),
+                ChoiceProfile.glitchSpeedPermille(getContext()),
+                ChoiceProfile.glitchTypeMask(getContext()));
         if (burst == null) return;
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;

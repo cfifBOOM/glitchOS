@@ -1,0 +1,53 @@
+# The only persistent verifier is owned by system_server. Recovery only reads it.
+type glitchos_recovery_file, file_type, data_file_type, core_data_file_type;
+allow system_server glitchos_recovery_file:dir { search read open getattr write add_name remove_name };
+allow system_server glitchos_recovery_file:file create_file_perms;
+recovery_only(`
+    allow recovery glitchos_recovery_file:dir r_dir_perms;
+    allow recovery glitchos_recovery_file:file r_file_perms;
+')
+
+# In the recovery image AOSP already grants the updater its boot/misc I/O,
+# tmpfs work area and read-only system payload. No new writer is needed.
+# Keep the Android entry points out of both raw partitions. Requests to
+# the standard BCB service go through system_server and uncrypt.
+neverallow { glitchos_perfd appdomain system_server }
+    { boot_block_device misc_block_device }:blk_file { write append };
+neverallow { glitchos_perfd appdomain system_server recovery }
+    { adb_data_file glitchos_ksud_file }:file { execute execute_no_trans };
+not_recovery(`
+    neverallow recovery { boot_block_device misc_block_device }:blk_file { write append };
+')
+
+# A typed request/result is written atomically by the OS's BCB service.
+# The mode daemon may consume the result, but cannot mint a request.
+type glitchos_job_file, file_type, data_file_type, core_data_file_type;
+not_recovery(`
+    # read_misc_partition() waits for the device with stat() before opening it.
+    allow uncrypt misc_block_device:blk_file { read getattr };
+    # Open, verify and fsync the containing directory after atomic rename.
+    allow uncrypt glitchos_mode_file:dir { search open read getattr write add_name remove_name };
+    # Also force the protected label on direct creates by the daemon,
+    # which has no create or write permission for this type.
+    type_transition { uncrypt glitchos_perfd } glitchos_mode_file:file glitchos_job_file "mint_job.tmp";
+    type_transition { uncrypt glitchos_perfd } glitchos_mode_file:file glitchos_job_file "mint_job";
+    allow uncrypt glitchos_job_file:file create_file_perms;
+    allow glitchos_perfd glitchos_job_file:file { open read getattr unlink };
+')
+neverallow { glitchos_perfd appdomain system_server recovery } glitchos_job_file:file
+    { create write append rename setattr relabelto relabelfrom execute execute_no_trans };
+neverallow uncrypt { glitchos_mode_file glitchos_status_file }:file
+    { open read create write append rename unlink setattr };
+
+# Recovery owns a fresh 0700 /tmp/mint41 directory on tmpfs. Its data
+# files inherit a non-executable label. Only the fixed, verified helper
+# uses the existing AOSP tmpfs execution rule. Nothing is granted to
+# recovery in the running OS.
+recovery_only(`
+    type glitchos_mint41_tmp, file_type;
+    type_transition recovery tmpfs:dir glitchos_mint41_tmp "mint41";
+    type_transition recovery glitchos_mint41_tmp:file tmpfs "magiskboot";
+    allow recovery glitchos_mint41_tmp:dir create_dir_perms;
+    allow recovery glitchos_mint41_tmp:file create_file_perms;
+    neverallow domain glitchos_mint41_tmp:file { execute execute_no_trans };
+')

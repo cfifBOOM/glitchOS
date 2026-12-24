@@ -1,13 +1,14 @@
 diff --git a/BoardConfig.mk b/BoardConfig.mk
-index f235e43..0721afb 100644
+index 2d9e602..9ebdfb2 100644
 --- a/BoardConfig.mk
 +++ b/BoardConfig.mk
-@@ -25,5 +25,8 @@ DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml
+@@ -31,5 +31,9 @@ DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml
  # Properties
  TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
  
-+# glitchOS native hosts blocker SELinux policy
++# MintGlitchOS local product policy, including userdebug Recovery.
 +PRODUCT_PRIVATE_SEPOLICY_DIRS += vendor/contour/sepolicy/private
++BOARD_SEPOLICY_M4DEFS += mintglitch_recovery_enforcing=1
 +
  # inherit from the proprietary version
  include vendor/oneplus/fajita/BoardConfigVendor.mk
