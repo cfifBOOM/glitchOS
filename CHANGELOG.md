@@ -1,6 +1,17 @@
-# История версий glitchOS
+# История версий MintGlitchØS
 
-Все ключевые вехи развития **glitchOS** для **OnePlus 6T / McLaren Edition (`fajita`)**.
+Все ключевые вехи развития **MintGlitchØS** (ранее **glitchOS**) для **OnePlus 6T / McLaren Edition (`fajita`)**.
+
+---
+
+## [`2.0.0`](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v2.0.0) — 24 декабря 2026 *(крупный стабильный релиз)*
+
+- **Полный переход на `MintGlitchØS 2.0.0` (`ContourHome versionCode=27`):** новое имя во всех видимых экранах (`MintGlitchØS`, ASCII `MintGlitchOS` для имён файлов, технических ключей и Recovery), обновлённая OTA-лента [`fajita.json`](fajita.json) с мостом обновления с `1.0.0`.
+- **Интерфейс «Обсидиан» и системные шрифты:** двухколоночная главная страница Настроек с живыми карточками сети, батареи, яркости, громкости и хранилища; обновлённый Центр управления (`2×2` связь, медиаплеер, мятные ползунки, автояркость, микшер активных приложений, карточка Мяты и плитка показа экрана); выбор системных шрифтов **MintDot** (кириллица, латиница и `Ø`) и **MintCut**; экран «Недавние» (`TrebuchetQuickStep`) сохранён без изменений оформления и жестов.
+- **Изолированный headless Recovery (`Mint41`) для Magisk и живое переключение `KernelSU-Next`:** переключение `Без root` ↔ `KernelSU-Next v3.4.2` работает на лету через `/product/bin/ksud` (без обхода `sucompat` и исполнения из `/data/adb`); установка и удаление `Magisk` перенесены в изолированный headless-режим Recovery без доступа к меню, Wipe, ADB и Sideload (`SELinux Enforcing`, перенос AVB1-футера `AVB0`/`AVBf`, проверка 598 записей ramdisk и автооткат на чистый `boot.img`).
+- **Единый замок Lockscreen + Recovery (`MG2`):** один пароль / PIN / графический ключ системы для Android и Recovery (`PBKDF2-HMAC-SHA256`, 200 000 итераций, 32-байтная соль, `recovery` в `SELinux Enforcing`, прогрессивная задержка `2..60` с). Отдельный PIN Recovery удалён; после обновления с `1.x` достаточно один раз разблокировать экран Android для записи `recovery_lock.v2`.
+- **Мята, память (`SystemGuard`) и приватность:** допуск `Qwen3.5-9B Q3_K_M` на 10 ГБ ОЗУ с мягким системным освобождением фонового кэша (`SystemGuard` + список «Не выгружать», защита закреплённых задач, служб и `Termux`; штатная модель осталась `4B Q4_K_M`); шифрование API-ключей в `AndroidKeyStore` (`AES/GCM`); строгий фильтр LAN/HTTPS; передача XML экрана через unlinked-дескриптор без PNG и консервативный фильтр одноразовых кодов; защита 13 точек входа Настроек через `WRITE_SECURE_SETTINGS`; улучшенные команды, память и глитчи (вариант А — штатный, Б изолирован).
+- **Исходники и проверка:** опубликован срез [`source-2.0.0`](https://github.com/cfifBOOM/glitchOS/tree/source-2.0.0), обновлена ветка `device/oneplus-6t-fajita`, пройдены preflight-проверки обеих подписей, `apksigner` 4 системных APK и живая проверка на OnePlus 6T (`fajita`, слот `_a`, `SELinux Enforcing`, `SHA-256: 5c3771ce286fb51805cb7afb68ed22475e39b78b720b0e0bf9a9fdc9cacdd5ae`).
 
 ---
 

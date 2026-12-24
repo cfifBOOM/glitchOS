@@ -4,32 +4,34 @@
 
 **Экспериментальная прошивка Android 15 для OnePlus 6T на базе LineageOS 22.2.** В центре системы — Мята: помощница с локальной моделью, системными командами и собственным интерфейсом.
 
-[**Скачать релиз 1.0.0**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v1.0.0) · [Перед установкой](docs/INSTALL.md#русский) · [Инструкция по сборке](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/BUILDING.md) · [Журнал изменений](CHANGELOG.md) · [Поддержать донатом](https://www.donationalerts.com/r/cfifboom)
+[**Скачать релиз 2.0.0**](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v2.0.0) · [Перед установкой](docs/INSTALL.md#русский) · [Инструкция по сборке](https://github.com/cfifBOOM/glitchOS/blob/source-2.0.0/BUILDING.md) · [Журнал изменений](CHANGELOG.md) · [Поддержать донатом](https://www.donationalerts.com/r/cfifboom)
 
 > ZIP выпущен для **OnePlus 6T / 6T McLaren Edition**, кодовое имя **`fajita`**. Для **POCO F7 Ultra и других телефонов** сборок MintGlitchØS пока нет. Не устанавливайте этот ZIP на другое устройство.
 
-## Что есть в версии 1.0.0
+## Что есть в версии 2.0.0
 
-- **Мята.** Диалог, локальная модель Qwen3.5‑4B и опциональный облачный режим. Подключение локальной модели описано [отдельно](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/FIRST-ASSISTANT.md).
-- **Системные действия.** Будильники, таймеры, яркость, «Не беспокоить» и другие команды. Для поддерживаемых обратимых действий есть журнал отмены.
-- **Свой интерфейс.** Плиточный домашний экран, раздельные уведомления и Центр управления, тёмная OLED-палитра.
+- **Мята и локальный ИИ.** Локальная модель `Qwen3.5-4B` по умолчанию, допуск `Qwen3.5-9B Q3_K_M` на 10 ГБ ОЗУ с мягким системным освобождением фонового кэша (`SystemGuard` + список «Не выгружать», защита закреплённых задач, системных служб и `Termux`), шифрование ключей провайдеров в `AndroidKeyStore` (`AES/GCM`), строгие проверки LAN/HTTPS и передача XML экрана без PNG с фильтром одноразовых кодов. Подключение локальной модели описано [отдельно](https://github.com/cfifBOOM/glitchOS/blob/source-2.0.0/FIRST-ASSISTANT.md).
+- **Интерфейс «Обсидиан» и шрифты.** Двухколоночная главная страница Настроек, обновлённый Центр управления (`2×2` связь, плеер, микшер приложений, мятные ползунки, мини-карточка Мяты и плитка показа экрана), системный выбор шрифтов **MintDot** (кириллица, латиница и `Ø`) и **MintCut**, сохранены плиточный рабочий стол и привычные «Недавние».
+- **Root и безопасность (`SELinux Enforcing`).** Живое переключение `Без root` ↔ `KernelSU-Next v3.4.2` через `/product/bin/ksud`, изолированный headless-режим Recovery (`Mint41`, без меню/Wipe/ADB) для установки и снятия `Magisk` при сохранении запрета записи в `boot` из рабочей ОС, а также единая защита экрана блокировки и Recovery (`MG2`, `PBKDF2-HMAC-SHA256`, 200 000 итераций, `recovery` в `SELinux Enforcing`).
 
 ![Интерфейс и помощница в сборке для OnePlus 6T](assets/visual-showcase.png)
 
 ## Перед установкой
 
 1. Убедитесь, что у вас **OnePlus 6T (`fajita`)**, и сделайте резервную копию данных.
-2. Откройте [страницу релиза 1.0.0](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v1.0.0). Скачайте именно ZIP прошивки и файл SHA‑256 из раздела **Assets**, не архив **Source code**.
+2. Откройте [страницу релиза 2.0.0](https://github.com/cfifBOOM/glitchOS/releases/tag/fajita-v2.0.0). Скачайте именно `MintGlitchOS-2.0.0-20261223_101957-fajita.zip` и файл `.sha256` из раздела **Assets**, не архив **Source code**.
 3. Сверьте SHA‑256 и прочитайте [памятку по установке](docs/INSTALL.md#русский). **Если установщик сообщает о несовместимом устройстве или подписи, остановитесь. Не обходите проверку.** Обновление уже установленной прошивки и первая установка со сторонней системы — разные сценарии.
+4. **При обновлении с `1.x` на `2.0.0`:** после первой загрузки в `2.0.0` один раз разблокируйте экран Android своим PIN, паролем или графическим ключом, чтобы записалась единая защита Recovery (`recovery_lock.v2`).
 
-У выпущенной сборки сохранены прежние имя **glitchOS**, адрес репозитория и [лента OTA](fajita.json). **MintGlitchØS** (ASCII: **MintGlitchOS**) — новое имя проекта; оно ещё не означает, что опубликован новый образ.
+Прошивка теперь выходит под именем **MintGlitchØS** (ASCII: **MintGlitchOS**), при этом прежний адрес репозитория и [лента OTA](fajita.json) сохранены для бесшовного обновления с `1.0.0` и `1.x`.
 
 ## Исходники и статус
 
 | Где | Для чего |
 | --- | --- |
-| [Снимок `source-1.0.0`](https://github.com/cfifBOOM/glitchOS/tree/source-1.0.0) | Исходники опубликованной сборки; [журнал проверок](https://github.com/cfifBOOM/glitchOS/blob/source-1.0.0/VALIDATION.md) |
-| [Ветка `device/oneplus-6t-fajita`](https://github.com/cfifBOOM/glitchOS/tree/device/oneplus-6t-fajita) | Разработка для OnePlus 6T от снимка 1.0.0; не канал обновлений |
+| [Снимок `source-2.0.0`](https://github.com/cfifBOOM/glitchOS/tree/source-2.0.0) | Исходники опубликованной сборки `2.0.0`; [журнал проверок](https://github.com/cfifBOOM/glitchOS/blob/source-2.0.0/VALIDATION.md) |
+| [Снимок `source-1.0.0`](https://github.com/cfifBOOM/glitchOS/tree/source-1.0.0) | Замороженный снимок предыдущего релиза `1.0.0` |
+| [Ветка `device/oneplus-6t-fajita`](https://github.com/cfifBOOM/glitchOS/tree/device/oneplus-6t-fajita) | Разработка для OnePlus 6T (`fajita`); не канал обновлений |
 | [`experimental-patches`](https://github.com/cfifBOOM/glitchOS/tree/experimental-patches) | Эксперименты; изменения отсюда не считаются выпущенными |
 | [Архитектура и планы](docs/ARCHITECTURE.md) | Как связаны Мята, интерфейс и системные компоненты; что пока не готово |
 
